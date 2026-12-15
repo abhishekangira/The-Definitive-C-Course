@@ -1,5 +1,356 @@
 {
-  "generatedBy": "tools/verify; gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; clang22: Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80); wasm: yowasp-clang 22.0.0-git20542-10",
+  "generatedBy": "tools/verify; gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; clang22: Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80); wasm: yowasp-clang 22.0.0-git20542-10",
   "module": "m03",
-  "samples": {}
+  "samples": {
+    "m03-pipeline-demo": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "5 squared is 25\n"
+        },
+        "outcome": "runs",
+        "stdout": "5 squared is 25\n"
+      },
+      "code": "#include <stdio.h>\n\nint square(int x) {\n    return x * x;\n}\n\nint main(void) {\n    int n = 5;\n    int sq = square(n);\n    printf(\"%d squared is %d\\n\", n, sq);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "f3e08ef03de1d64e",
+      "id": "m03-pipeline-demo",
+      "lesson": "02-compiling-by-hand",
+      "meta": {
+        "id": "m03-pipeline-demo",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5 squared is 25\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5 squared is 25\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5 squared is 25\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-sizes-table": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "char        1\nshort       2\nint         4\nlong        8\nlong long   8\nvoid *      8\nsize_t      8\nfloat       4\ndouble      8\nlong double 16\n"
+        },
+        "outcome": "runs",
+        "stdout": "char        1\nshort       2\nint         4\nlong        4\nlong long   8\nvoid *      4\nsize_t      4\nfloat       4\ndouble      8\nlong double 16\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"char        %zu\\n\", sizeof(char));\n    printf(\"short       %zu\\n\", sizeof(short));\n    printf(\"int         %zu\\n\", sizeof(int));\n    printf(\"long        %zu\\n\", sizeof(long));\n    printf(\"long long   %zu\\n\", sizeof(long long));\n    printf(\"void *      %zu\\n\", sizeof(void *));\n    printf(\"size_t      %zu\\n\", sizeof(size_t));\n    printf(\"float       %zu\\n\", sizeof(float));\n    printf(\"double      %zu\\n\", sizeof(double));\n    printf(\"long double %zu\\n\", sizeof(long double));\n    return 0;\n}\n",
+      "diffs": [
+        {
+          "diff": "  outcome: runs\n  char        1\n  short       2\n  int         4\n- long        4\n+ long        8\n  long long   8\n- void *      4\n- size_t      4\n+ void *      8\n+ size_t      8\n  float       4\n  double      8\n  long double 16\n  ",
+          "target": "linux-x86_64-gcc13"
+        }
+      ],
+      "flagged": true,
+      "hash": "3984e7c6f57744fb",
+      "id": "m03-sizes-table",
+      "lesson": "02-compiling-by-hand",
+      "meta": {
+        "id": "m03-sizes-table",
+        "platform": true,
+        "predict": "output",
+        "predict64": "On a 64-bit Linux or Mac (x86-64 or arm64) machine, which rows differ from the browser's table, and what do they print?"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "char        1\nshort       2\nint         4\nlong        8\nlong long   8\nvoid *      8\nsize_t      8\nfloat       4\ndouble      8\nlong double 16\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "char        1\nshort       2\nint         4\nlong        8\nlong long   8\nvoid *      8\nsize_t      8\nfloat       4\ndouble      8\nlong double 16\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "char        1\nshort       2\nint         4\nlong        4\nlong long   8\nvoid *      4\nsize_t      4\nfloat       4\ndouble      8\nlong double 16\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-stage-compile-fixed": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "5\n"
+        },
+        "outcome": "runs",
+        "stdout": "5\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    int n = 5;\n    printf(\"%d\\n\", n);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "d8a7a2f239acc1b8",
+      "id": "m03-stage-compile-fixed",
+      "lesson": "02-compiling-by-hand",
+      "meta": {
+        "id": "m03-stage-compile-fixed",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "5\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-stage-link-wasm": {
+      "answer": {
+        "native": {
+          "outcome": "compile-error",
+          "stdout": ""
+        },
+        "outcome": "compile-error",
+        "stdout": ""
+      },
+      "code": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "bd87710bdf05189e",
+      "id": "m03-stage-link-wasm",
+      "lesson": "02-compiling-by-hand",
+      "meta": {
+        "expect": "compile-error",
+        "id": "m03-stage-link-wasm",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": false,
+            "raw": "/usr/bin/ld: /tmp/main-d29b52.o: in function `main':\nmain.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n"
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": false,
+            "raw": "/usr/bin/ld: /tmp/ccGaXzae.o: in function `main':\nmain.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n"
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": false,
+            "raw": "wasm-ld: error: /tmp/main-62bf3f.o: undefined symbol: area\n"
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-stage-preprocess-fixed": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "ready\n"
+        },
+        "outcome": "runs",
+        "stdout": "ready\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"ready\\n\");\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "0fc1855642447340",
+      "id": "m03-stage-preprocess-fixed",
+      "lesson": "02-compiling-by-hand",
+      "meta": {
+        "id": "m03-stage-preprocess-fixed",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ready\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ready\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ready\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    }
+  }
 }
