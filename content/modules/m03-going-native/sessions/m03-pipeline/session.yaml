@@ -1,0 +1,11 @@
+# Native panes for V7 in lesson 3.2: -S -g with .loc line info, nm, and objdump -d -l.
+steps:
+  all:
+    - run: $CC $CFLAGS -fno-ident -c main.c -o main.o
+    - run: $CC $CFLAGS -fno-ident -S main.c -o main.s
+    - run: sed '/^\t\.section\t\.debug_/,$d' main.s
+      as: asm
+    - run: nm main.o
+      as: nm
+    - run: objdump -d -l main.o
+      as: objdump

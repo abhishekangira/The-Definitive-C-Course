@@ -1,0 +1,279 @@
+---
+id: m03-l2
+title: Compiling by hand
+minutes: 45
+summary: Shell redirection and stderr, the strict compiler command line, the four build stages and nm, -lm placement, 64-bit type sizes, reading V7's native panes, and classifying stage errors.
+---
+
+## Terminal basics you will use next
+
+Before running the compiler by hand, you need six shell pieces that every later lesson uses:
+
+- `./prog` runs `prog` in the current folder. Unlike Windows, the current folder is not on `PATH`, so a bare `prog` fails with command not found.
+- `echo $?` prints the previous command's **exit status** — the integer `main` returned (`0` for success, non-zero for failure).
+- `./prog < in.txt` feeds `in.txt` into `stdin`; `./prog > out.txt` sends `stdout` to `out.txt`; `cmd1 | cmd2` pipes `cmd1`'s `stdout` into `cmd2`'s `stdin`.
+- **Standard error (`stderr`)** is a separate output stream (file descriptor `2`). Compiler messages, sanitizers and Valgrind write to `stderr`, not `stdout`. So `./prog > out.txt` saves the program's normal output in `out.txt` while leaving error reports on screen. Use `2> err.txt` to capture `stderr` alone, or `> all.txt 2>&1` to capture both streams in one file.
+
+<Choice
+  question="You run `./prog > out.txt` on a program that triggers a sanitizer report. Where does the report go?"
+  options={[
+    "Into `out.txt`, mixed with `printf` output",
+    "To the terminal (`stderr`), while `out.txt` holds only `stdout`",
+    "Nowhere: `>` discards `stderr`",
+    "Into a file named `out.err`",
+  ]}
+  answer={1}
+  explain="Redirection with `>` only redirects file descriptor 1 (`stdout`). Compiler, sanitizer and Valgrind reports go to descriptor 2 (`stderr`), so they stay on screen unless you redirect them with `2>` or `2>&1`."
+/>
+
+## The strict command line
+
+Every build in this course starts from one command line:
+
+```sh
+cc -std=c17 -Wall -Wextra -pedantic -Werror -g -O0 -o prog prog.c
+```
+
+Each flag has one job:
+
+- `-std=c17` selects the ISO C17 standard.
+- `-Wall -Wextra -pedantic` turns on strict warnings and rejects non-standard extensions.
+- `-Werror` turns every warning into a compile error so nothing slips past.
+- `-g` embeds debug information (file names, line numbers and variable locations) for the debugger and sanitizers.
+- `-O0` disables optimisation so every C line maps cleanly to instructions while debugging; when you want a fast release build, switch to `-O2`.
+- `-o prog` names the output executable. Leave `-o` out and the compiler writes a default file named `a.out`.
+
+<Analogy
+  js="Source maps (`app.js.map`) alongside a bundle"
+  c="`-g` debug info in the binary"
+  breaksDown="A bundler can emit a separate source map on save with hot reload. In C, `-g` is baked in when you compile, so any edit requires rebuilding, and turning on `-O2` can fold or remove local variables so the debugger reports them as optimised out."
+/>
+
+<Choice
+  question="You compile with `cc -std=c17 -Wall -Wextra -pedantic prog.c` and omit `-o`. What file does the compiler produce?"
+  options={["`prog`", "`prog.out`", "`a.out`", "It refuses to compile without `-o`"]}
+  answer={2}
+  explain="When `-o` is omitted, `cc` (both gcc and clang) writes the linked executable to `a.out` by historical Unix convention."
+/>
+
+## The four stages, once by hand
+
+When you run `cc prog.c -o prog`, the driver runs four steps in sequence. You can stop after each one:
+
+1. **Preprocess** (`-E`): pastes `#include` headers, strips comments and expands macros into a `.i` file.
+2. **Compile** (`-S`): translates preprocessed C into target assembly in a `.s` file.
+3. **Assemble** (`-c`): turns assembly into machine code in a relocatable object file (`.o`).
+4. **Link** (no stop flag): combines object files and libraries into a runnable executable.
+
+Run `nm` on a `.o` file to see its symbol table: `T` marks a function defined in this object (`T main`), and `U` marks an undefined symbol (`U printf`) that the linker must resolve. The numbers `nm` prints next to defined symbols are **offsets in the object file**, not memory addresses. Notice that `hello.c` passes a format argument to `printf`; with a plain string ending in `\n`, gcc 13 rewrites `printf` into `puts`.
+
+<Transcript session="m03-four-stages" />
+
+<Choice
+  question="In `nm hello.o`, `main` is marked `T` and `printf` is marked `U`. What does `U` mean?"
+  options={[
+    "`printf` is unused and will be deleted",
+    "`printf` is referenced here but not defined in `hello.o`; the linker must find it",
+    "`printf` caused an undefined-behaviour warning",
+    "`printf` is private to `hello.o`",
+  ]}
+  answer={1}
+  explain="`T` means defined in the text (code) section of this object file; `U` means undefined. Leaving `printf` as `U` is normal after `-c` — resolving `U` symbols from the C library or other `.o` files is the linker's job."
+/>
+
+## Linking libraries: `-lm` and flag order
+
+Standard I/O lives in `libc`, which `cc` links automatically. On Linux, `<math.h>` functions such as `sqrt` live in a separate math library, `libm`, requested with `-lm`.
+
+Where you put `-lm` matters. The GNU linker scans inputs left to right and pulls from a library only what an earlier object file already marked `U`:
+
+- On **Linux with gcc**, `cc -lm main.c -o prog` fails because `-lm` appears before `main.c` asks for `sqrt`; `cc main.c -o prog -lm` succeeds.
+- On **Linux with clang**, clang forwards `-lm` in a way that still links when placed early, so a command that works in clang can fail in gcc.
+- On **macOS**, math functions live inside `libSystem`, so no `-lm` is needed at all.
+
+This session passes a **runtime** argument (`argv[1]`) to `sqrt`. With a compile-time constant like `sqrt(2.0)`, gcc folds the call away and links without `-lm`, hiding the rule. Put `-l` flags **after** the source and object files that use them.
+
+<Transcript session="m03-libm" />
+
+<Choice
+  question="On Linux with gcc, `main.c` calls `sqrt(x)` on a runtime `double x`. Which command links cleanly?"
+  options={[
+    "`cc -std=c17 -Wall -Wextra -pedantic main.c -o prog`",
+    "`cc -std=c17 -Wall -Wextra -pedantic -lm main.c -o prog`",
+    "`cc -std=c17 -Wall -Wextra -pedantic main.c -o prog -lm`",
+    "`cc -std=c17 -Wall -Wextra -pedantic -E main.c -o prog -lm`",
+  ]}
+  answer={2}
+  explain="On Linux with gcc, `-lm` must come after the file that references `sqrt`. Without `-lm`, or with `-lm` before `main.c`, GNU ld reports an undefined reference to `sqrt`. `-E` stops after preprocessing."
+/>
+
+## 64-bit native sizes vs the 32-bit browser
+
+In Module 2 you ran the `sizeof` table in your 32-bit WebAssembly browser. Now that you are building natively on a 64-bit machine, run the table again and compare both platforms. Remember: `char` is always 1 byte, and `int` stays 4 bytes on both targets, while pointer-sized types grow on 64-bit Linux and macOS.
+
+Predict the browser output first, then predict which rows change on 64-bit Linux or macOS.
+
+```c id=m03-sizes-table platform predict64="On a 64-bit Linux or Mac (x86-64 or arm64) machine, which rows differ from the browser's table, and what do they print?"
+#include <stdio.h>
+
+int main(void) {
+    printf("char        %zu\n", sizeof(char));
+    printf("short       %zu\n", sizeof(short));
+    printf("int         %zu\n", sizeof(int));
+    printf("long        %zu\n", sizeof(long));
+    printf("long long   %zu\n", sizeof(long long));
+    printf("void *      %zu\n", sizeof(void *));
+    printf("size_t      %zu\n", sizeof(size_t));
+    printf("float       %zu\n", sizeof(float));
+    printf("double      %zu\n", sizeof(double));
+    printf("long double %zu\n", sizeof(long double));
+    return 0;
+}
+```
+
+## Inside the pipeline: browser and native panes
+
+The explorer below runs your browser's clang live across all seven views — source, `-E`, `-S`, `objdump -t`, `objdump -d -l`, `nm` and `link` — and pairs them with the **stored native panes** (`-S -g`, `nm` and `objdump -d -l`) recorded on a real machine. Remember that `nm` values and `objdump` offsets in `main.o` are offsets inside the object file, not runtime addresses.
+
+In the native `-S -g` or `objdump -d -l` pane, click any source line to highlight the instructions it produced, or click an instruction to jump back to its C line. You will read assembly in depth in Module 10; for now, practise mapping one instruction back to its C line.
+
+<PipelineExplorer stages="source,E,S,objdump-t,objdump-d,nm,link" session="m03-pipeline">
+
+```c id=m03-pipeline-demo predict=none
+#include <stdio.h>
+
+int square(int x) {
+    return x * x;
+}
+
+int main(void) {
+    int n = 5;
+    int sq = square(n);
+    printf("%d squared is %d\n", n, sq);
+    return 0;
+}
+```
+
+</PipelineExplorer>
+
+<Choice
+  question="In the native `-S -g` or `objdump -d -l` pane above, select the instruction that calls `square` (`call square` on x86-64 Linux). Which C line produced it?"
+  options={[
+    "Line 3 (`int square(int x) {`)",
+    "Line 4 (`return x * x;`)",
+    "Line 9 (`int sq = square(n);`)",
+    "Line 10 (`printf(\"%d squared is %d\\n\", n, sq);`)",
+  ]}
+  answer={2}
+  explain="The line info (`.loc` in `-S -g`, `main.c:9` in `objdump -d -l`) maps the call to `square` directly to line 9, where `main` invokes `square(n)`. Line 4 produces the multiply inside `square`, and line 10 calls `printf`."
+/>
+
+## From source to a loaded process
+
+Watch the full chain on x86-64 Linux with gcc 13: `source`, `preprocess`, `compile`, `assemble`, `link` and `load`. Notice that even after linking, `printf` stays undefined in the executable until the dynamic loader resolves it at load time.
+
+<Animation id="a02-build-and-load" />
+
+Now classify three real failures by stage. Start with the first: read the stored compiler report, pick the line, what went wrong, and which stage stopped, then fix it.
+
+<CompilerError
+  session="m03-stage-preprocess"
+  stage="preprocess"
+  fix="compile"
+  question="What stopped the build?"
+  options={[
+    "The preprocessor could not find the header named in `#include`",
+    "The linker could not find `printf`",
+    "`main` has a syntax error on its return statement",
+    "The assembler rejected an unknown instruction",
+  ]}
+  answer={0}
+  explain="`#include` is resolved during **preprocessing**. Because `<no_such_header.h>` does not exist, the preprocessor aborts at line 1 before the compiler ever sees `main`."
+>
+
+```c id=m03-stage-preprocess-fixed predict=none
+#include <stdio.h>
+
+int main(void) {
+    printf("ready\n");
+    return 0;
+}
+```
+
+</CompilerError>
+
+## Failure 2: after preprocessing succeeds
+
+This program includes `<stdio.h>` cleanly, so preprocessing finishes. Read the report to see which line, which kind of error and which stage failed, then fix it.
+
+<CompilerError
+  session="m03-stage-compile"
+  stage="compile"
+  fix="compile"
+  question="What is wrong on the reported line?"
+  options={[
+    "`n` is not declared anywhere in `main`",
+    "The code accesses a struct member (`.digits`) on a plain `int`",
+    "`printf` is missing a format specifier",
+    "The linker cannot find `digits`",
+  ]}
+  answer={1}
+  explain="Member access with `.` applies only to structs and unions, not to an `int`. Type checking happens in the **compile** stage, so no `.o` file is produced."
+>
+
+```c id=m03-stage-compile-fixed predict=none
+#include <stdio.h>
+
+int main(void) {
+    int n = 5;
+    printf("%d\n", n);
+    return 0;
+}
+```
+
+</CompilerError>
+
+## Failure 3: compiling succeeds, linking fails
+
+Here `area` is declared with a prototype, so `cc -c` compiles and assembles `main.o` with no errors — it simply records `U area` in the symbol table. Only when the linker tries to build the executable does it fail, and different linkers phrase the error slightly differently: GNU `ld` says **undefined reference**, while the browser's `wasm-ld` says **undefined symbol**.
+
+Open the **2. nm** and **3. Link** tabs below to see `wasm-ld`'s live message, then answer the question on the native linker report underneath.
+
+<PipelineExplorer stages="source,nm,link">
+
+```c id=m03-stage-link-wasm predict=none expect=compile-error
+#include <stdio.h>
+
+int area(int w, int h);
+
+int main(void) {
+    printf("%d\n", area(3, 4));
+    return 0;
+}
+```
+
+</PipelineExplorer>
+
+<CompilerError
+  session="m03-stage-link"
+  step={2}
+  stage="link"
+  fix={false}
+  question="Why did the build fail at step 2?"
+  options={[
+    "`area` was declared with a prototype, so compiling worked, but no object file or library defines `area`",
+    "The preprocessor could not find `<stdio.h>`",
+    "`area(3, 4)` passed the wrong number of arguments",
+    "`main` was declared twice",
+  ]}
+  answer={0}
+  explain="A prototype satisfies the compiler (`-c` succeeds and emits `U area` in `main.o`). The **linker** fails because nothing provides a definition (`T area`) — GNU ld reports `undefined reference` and wasm-ld reports `undefined symbol`. Link errors have no source line to fix in place; you supply the missing definition or object file."
+/>
+
+## Build all four stages yourself
+
+Now run the pipeline on your own machine. Download the project below, unzip it in your home folder, and create `hello.i`, `hello.s`, `hello.o` and `hello` one command at a time. Then run `./hello` and `make test` to verify each file and paste the codes `check.mjs` prints.
+
+<Exercise id="m03-stages" />
+
+**What you know now:** how `./prog`, `echo $?`, `<`, `>`, `|` and `stderr` redirection (`2>`, `2>&1`) work; what every flag in the strict command line does (`a.out`, `-g`, `-O0`, `-O2`); how `-E`, `-S`, `-c`, `nm` (`T` vs `U`) and linking fit together; why `-lm` goes after the files that use it on Linux with gcc; which `sizeof` rows grow on 64-bit native targets; how to map an instruction in V7 back to its C line; and how to tell preprocess, compile and link errors apart.

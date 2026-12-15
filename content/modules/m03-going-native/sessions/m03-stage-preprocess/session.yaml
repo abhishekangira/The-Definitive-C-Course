@@ -1,0 +1,6 @@
+# Missing header: the preprocessor stops before the compiler sees main.
+bug: main.c:1
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c
+      exit: fail

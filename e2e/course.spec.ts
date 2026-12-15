@@ -80,7 +80,14 @@ for (const mod of modules) {
       test(`lesson: ${lesson.title}`, async () => {
         await completeLesson(page, mod, lesson.stem);
         expect((await progress()).lessons?.[lesson.id], 'lesson marked complete').toBeTruthy();
-        if (lesson === mod.lessons[0]) await expectAccessible(page, `lesson ${lesson.stem}`);
+        if (lesson === mod.lessons[0] || mod.id === 'm03') {
+          await expectAccessible(page, `lesson ${lesson.stem} (light)`);
+          if (mod.id === 'm03') {
+            await page.emulateMedia({ colorScheme: 'dark' });
+            await expectAccessible(page, `lesson ${lesson.stem} (dark)`);
+            await page.emulateMedia({ colorScheme: null });
+          }
+        }
       });
     }
 

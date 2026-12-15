@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "sources": [
+    "greet.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "stage build target runs",
+      "make": {
+        "target": "stages"
+      }
+    },
+    {
+      "name": "greet.i is preprocessed C",
+      "file": {
+        "path": "greet.i",
+        "expect": {
+          "contains": [
+            "int main(void)",
+            "printf"
+          ],
+          "notContains": [
+            "#include"
+          ]
+        }
+      },
+      "hint": "Preprocess greet.c with -E: cc -E greet.c -o greet.i"
+    },
+    {
+      "name": "greet.s is assembly",
+      "file": {
+        "path": "greet.s",
+        "expect": {
+          "contains": [
+            "main"
+          ],
+          "notContains": [
+            "#include",
+            "return 0;"
+          ],
+          "matches": "\\.(text|globl|global|section)"
+        }
+      },
+      "hint": "Compile greet.i to assembly with -S: cc -std=c17 -Wall -Wextra -pedantic -g -O0 -S greet.i -o greet.s"
+    },
+    {
+      "name": "greet.o is an object file",
+      "file": {
+        "path": "greet.o",
+        "binary": true,
+        "expect": {
+          "matches": "^(\\x7fELF|\\xcf\\xfa\\xed\\xfe)"
+        }
+      },
+      "hint": "Assemble greet.s into an object file with -c: cc -c greet.s -o greet.o"
+    },
+    {
+      "name": "greet is a linked executable",
+      "file": {
+        "path": "greet",
+        "binary": true,
+        "expect": {
+          "matches": "^(\\x7fELF|\\xcf\\xfa\\xed\\xfe)"
+        }
+      },
+      "hint": "Link greet.o into the executable: cc greet.o -o greet"
+    },
+    {
+      "name": "prints the stage check message",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "Stage check: 42\n",
+        "exit": 0
+      },
+      "hint": "Keep greet.c printing Stage check: 42"
+    }
+  ]
+}
