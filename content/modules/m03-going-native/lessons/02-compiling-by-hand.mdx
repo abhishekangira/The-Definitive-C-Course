@@ -85,10 +85,10 @@ Run `nm` on a `.o` file to see its symbol table: `T` marks a function defined in
 
 Standard I/O lives in `libc`, which `cc` links automatically. On Linux, `<math.h>` functions such as `sqrt` live in a separate math library, `libm`, requested with `-lm`.
 
-Where you put `-lm` matters. The GNU linker scans inputs left to right and pulls from a library only what an earlier object file already marked `U`:
+Where you put `-lm` matters. The GNU linker scans its inputs left to right, and on Linux with gcc a shared library such as `libm` is kept only if it supplies a symbol that is still undefined when the linker reaches it (gcc passes the linker `--as-needed`):
 
 - On **Linux with gcc**, `cc -lm main.c -o prog` fails because `-lm` appears before `main.c` asks for `sqrt`; `cc main.c -o prog -lm` succeeds.
-- On **Linux with clang**, clang forwards `-lm` in a way that still links when placed early, so a command that works in clang can fail in gcc.
+- On **Linux with clang**, clang does not pass `--as-needed`, so an early `-lm` is kept and `cc -lm main.c -o prog` still links. A command that works with clang can therefore fail with gcc.
 - On **macOS**, math functions live inside `libSystem`, so no `-lm` is needed at all.
 
 This session passes a **runtime** argument (`argv[1]`) to `sqrt`. With a compile-time constant like `sqrt(2.0)`, gcc folds the call away and links without `-lm`, hiding the rule. Put `-l` flags **after** the source and object files that use them.
@@ -239,20 +239,18 @@ Here `area` is declared with a prototype, so `cc -c` compiles and assembles `mai
 
 Open the **2. nm** and **3. Link** tabs below to see `wasm-ld`'s live message, then answer the question on the native linker report underneath.
 
-<PipelineExplorer stages="source,nm,link">
-
-```c id=m03-stage-link-wasm predict=none expect=compile-error
-#include <stdio.h>
+<PipelineExplorer
+  stages="source,nm,link"
+  code={`#include <stdio.h>
 
 int area(int w, int h);
 
 int main(void) {
-    printf("%d\n", area(3, 4));
+    printf("%d\\n", area(3, 4));
     return 0;
 }
-```
-
-</PipelineExplorer>
+`}
+/>
 
 <CompilerError
   session="m03-stage-link"

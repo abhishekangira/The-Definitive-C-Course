@@ -50,7 +50,7 @@
         "path": "greet.o",
         "binary": true,
         "expect": {
-          "matches": "^(\\x7fELF|\\xcf\\xfa\\xed\\xfe)"
+          "matches": "^(\\x7fELF[\\s\\S]{12}\\x01\\x00|\\xcf\\xfa\\xed\\xfe[\\s\\S]{8}\\x01\\x00\\x00\\x00)"
         }
       },
       "hint": "Assemble greet.s into an object file with -c: cc -c greet.s -o greet.o"
