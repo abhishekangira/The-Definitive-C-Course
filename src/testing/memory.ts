@@ -337,7 +337,7 @@ export function parseValgrindReport(stderr: string, sources: readonly string[] =
 
 /**
  * Parses `leaks --atExit -- ./prog` output (macOS). The summary line is "Process 123: 2 leaks for 32 total leaked bytes.".
- * Verified on real macOS: the `project-runner (macos-14, caesar)` job in targets.yml parses real `leaks` output on every run.
+ * Verified on real macOS: the `project-runner (macos-15, caesar)` job in targets.yml parses real `leaks` output on every run.
  * Returns undefined when that summary line is missing: `leaks` did not report, which is not the same as "0 leaks".
  */
 export function parseLeaksReport(stdout: string, sources: readonly string[] = []): MemoryIssue[] | undefined {

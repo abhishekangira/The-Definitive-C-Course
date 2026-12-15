@@ -46,7 +46,7 @@ jobs:
       matrix:
         include:
           - target: macos-arm64-appleclang
-            os: macos-14
+            os: macos-15
           - target: linux-aarch64-gcc
             os: ubuntu-24.04-arm
           - target: windows-x64-msvc
@@ -92,14 +92,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, ubuntu-24.04-arm]
+        os: [macos-15, ubuntu-24.04-arm]
         project: [mario-more, credit, caesar, m03-doctor, m03-gdb-hunt]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
           - project: credit
             path: content/modules/m02-bits-bytes-numbers/project/credit
-          # The runner's own fixture, with a memory check: on macos-14 it runs the real `leaks` (issue #101).
+          # The runner's own fixture, with a memory check: on macos-15 it runs the real `leaks` (issue #101).
           - project: caesar
             path: tools/check/fixtures/caesar
           # An LT exercise: its codes name the exercise id, not project/<id>. Its memory check is the ASan smoke test.
