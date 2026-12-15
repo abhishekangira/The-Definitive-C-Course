@@ -4,7 +4,7 @@
 // remark-gfm), its ```c fences are turned into <CodeSample>/<CodeBlock> exactly as tools/mdx/remark-course.ts does
 // (but reporting instead of throwing), and the top-level nodes are grouped into cards with groupCards(): so the
 // word budget is measured on the cards learners see.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
@@ -20,6 +20,8 @@ import { isLinkerReport } from '../../src/interactions/report-questions';
 import { floatDrillBits, floatFromBits, hasExactDecimal } from '../../src/visualizers/numbers';
 import { lowerCodeFence } from '../mdx/remark-course';
 import { parseFenceMeta } from '../verify/meta';
+import { discoverSessions, SESSION_CFLAGS, stepsFor, type SessionSpec } from '../verify/session';
+import { TRACE_CFLAGS } from '../trace/trace';
 import type { ModuleCtx, SiteCtx } from './context';
 import { attr, hasSpread, isJsx, jsxElements, line, nestedLowered, UNKNOWN, type JsxNode, type Literal } from './jsx';
 import type { Collector, FileReporter } from './messages';
@@ -258,6 +260,70 @@ function checkSampleSource(node: JsxNode, el: string, mod: ModuleCtx, site: Site
   }
 }
 
+/** A module's sessions on disk (session.yaml and its files), read once per module. */
+const sessionSpecs = new Map<string, SessionSpec[]>();
+function moduleSessions(site: SiteCtx, module: string): SessionSpec[] {
+  const key = `${site.contentRoot}\0${module}`;
+  if (!sessionSpecs.has(key)) sessionSpecs.set(key, discoverSessions(site.contentRoot, module).sessions);
+  return sessionSpecs.get(key)!;
+}
+
+/** The flags a session step passes to the compiler: its words, with `$CFLAGS` expanded to what sessions get. */
+function compileFlags(run: string): string[] {
+  return run.split(/\s+/).flatMap(w => (w === '$CFLAGS' || w === '${CFLAGS}' || w === '"$CFLAGS"' ? SESSION_CFLAGS.split(' ') : [w]));
+}
+
+/**
+ * The V3 bridge (issue #92): a card that shows a <Stepper> trace and a <Transcript> of a gdb session puts the two side by
+ * side as the same program, so both must be the same build of the same source. The session's one `.c` file equals the
+ * trace fence byte for byte (apart from the final newline), and its gcc compile step names every flag tools/trace builds
+ * with (TRACE_CFLAGS), directly or through `$CFLAGS`.
+ */
+function checkBridge(nodes: RootContent[], mod: ModuleCtx, site: SiteCtx, r: FileReporter): void {
+  const els = jsxElements({ type: 'root', children: nodes }).map(e => e.node).filter(n => !n.data?.lowered);
+  const steppers = els.filter(n => n.name === 'Stepper');
+  const transcripts = els.filter(n => n.name === 'Transcript');
+  if (!steppers.length || !transcripts.length) return;
+  for (const stepper of steppers) {
+    const nested = nestedLowered(stepper)[0]?.data?.sample as SampleInfo | undefined;
+    const ref = str(attr(stepper, 'sample').value);
+    const sample = nested ?? (ref ? mod.samples.get(ref)?.[0] : undefined);
+    if (!sample) continue; // a missing sample is the sample-ref rule's error
+    for (const t of transcripts) {
+      const id = str(attr(t, 'session').value);
+      const spec = id ? moduleSessions(site, mod.id).find(s => s.id === id) : undefined;
+      if (!spec) continue;
+      const at = line(t);
+      const where = `<Transcript session="${spec.id}"> beside <Stepper> ("${sample.id}")`;
+      const sources = readdirSync(spec.dir).filter(n => n.endsWith('.c')).sort();
+      if (sources.length !== 1) {
+        r.error(at, 'v3-bridge', `${where}: the session must have exactly one .c file, the traced program (it has ${sources.length ? sources.join(', ') : 'none'})`);
+        continue;
+      }
+      const trimNl = (s: string) => (s.endsWith('\n') ? s.slice(0, -1) : s);
+      const own = trimNl(readFileSync(path.join(spec.dir, sources[0]), 'utf8'));
+      const traced = trimNl(sample.code);
+      if (own !== traced) {
+        const a = own.split('\n');
+        const b = traced.split('\n');
+        let i = 0;
+        while (i < Math.max(a.length, b.length) && a[i] === b[i]) i++;
+        r.error(at, 'v3-bridge', `${where}: ${spec.rel}/${sources[0]} differs from the trace fence at line ${i + 1}; the bridge shows the same program twice, so copy the fence into the session (or the session's file into the fence)`);
+      }
+      const compile = stepsFor(spec, 'linux-gcc').find(s => /\$\{?CC\b/.test(s.run));
+      if (!compile) {
+        r.error(at, 'v3-bridge', `${where}: the session has no gcc compile step (\`$CC …\`), so it can't be the build the trace steps through`);
+        continue;
+      }
+      const flags = compileFlags(compile.run);
+      const missing = TRACE_CFLAGS.filter(fl => !flags.includes(fl));
+      if (missing.length) {
+        r.error(at, 'v3-bridge', `${where}: the gcc compile step \`${compile.run}\` lacks ${missing.join(' ')}; the trace is built with ${TRACE_CFLAGS.join(' ')} (tools/trace/trace.ts TRACE_CFLAGS), so add them for the same build`);
+      }
+    }
+  }
+}
+
 export const STAGES = ['preprocess', 'compile', 'assemble', 'link', 'run'];
 const FIX_CHECKS = [false, 'compile', 'ubsan', 'leak'];
 
@@ -442,6 +508,7 @@ export function checkLesson(lesson: LoadedLesson, mod: ModuleCtx, site: SiteCtx,
     if (media.length > 1) {
       r.error(line(media[1].node), 'media-per-card', `card ${i + 1} has ${media.length} animations/videos: at most one per card, each followed by an interaction`);
     }
+    checkBridge(card.nodes, mod, site, r);
     if (media.length >= 1 && !card.interaction) {
       const m = media[0].node;
       r.error(line(m), 'media-needs-interaction', `<${m.name}> is in the last card, which has no interaction: follow every animation or video with a prediction, question or exercise`);
