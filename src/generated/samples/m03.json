@@ -254,7 +254,7 @@
           "compile": {
             "diagnostics": [],
             "ok": false,
-            "raw": "/usr/bin/ld: /tmp/main-d29b52.o: in function `main':\nmain.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n"
+            "raw": "/usr/bin/ld: /tmp/main-c24173.o: in function `main':\nmain.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n"
           },
           "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
           "target": "linux-x86_64-clang22"
@@ -263,7 +263,7 @@
           "compile": {
             "diagnostics": [],
             "ok": false,
-            "raw": "/usr/bin/ld: /tmp/ccGaXzae.o: in function `main':\nmain.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n"
+            "raw": "/usr/bin/ld: /tmp/ccIwV75L.o: in function `main':\nmain.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n"
           },
           "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
           "target": "linux-x86_64-gcc13"
