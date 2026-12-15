@@ -229,56 +229,6 @@
         }
       }
     },
-    "m03-stage-link-wasm": {
-      "answer": {
-        "native": {
-          "outcome": "compile-error",
-          "stdout": ""
-        },
-        "outcome": "compile-error",
-        "stdout": ""
-      },
-      "code": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n",
-      "flagged": false,
-      "hash": "bd87710bdf05189e",
-      "id": "m03-stage-link-wasm",
-      "lesson": "02-compiling-by-hand",
-      "meta": {
-        "expect": "compile-error",
-        "id": "m03-stage-link-wasm",
-        "predict": "none"
-      },
-      "module": "m03",
-      "results": {
-        "linux-x86_64-clang22": {
-          "compile": {
-            "diagnostics": [],
-            "ok": false,
-            "raw": "/usr/bin/ld: /tmp/main-d78843.o: in function `main':\nmain.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n"
-          },
-          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
-          "target": "linux-x86_64-clang22"
-        },
-        "linux-x86_64-gcc13": {
-          "compile": {
-            "diagnostics": [],
-            "ok": false,
-            "raw": "/usr/bin/ld: /tmp/ccgyogHs.o: in function `main':\nmain.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n"
-          },
-          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
-          "target": "linux-x86_64-gcc13"
-        },
-        "wasm32-clang22": {
-          "compile": {
-            "diagnostics": [],
-            "ok": false,
-            "raw": "wasm-ld: error: /tmp/main-62bf3f.o: undefined symbol: area\n"
-          },
-          "compiler": "yowasp-clang 22.0.0-git20542-10",
-          "target": "wasm32-clang22"
-        }
-      }
-    },
     "m03-stage-preprocess-fixed": {
       "answer": {
         "native": {
