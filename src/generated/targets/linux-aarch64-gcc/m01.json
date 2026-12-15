@@ -1,5 +1,5 @@
 {
-  "generatedBy": "tools/verify --target-run; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "generatedBy": "tools/verify --target-run; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
   "module": "m01",
   "samples": {
     "add-frames": {
@@ -10,7 +10,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -37,7 +37,7 @@
           "ok": true,
           "raw": "main.c: In function ‘main’:\nmain.c:5:9: warning: suggest parentheses around assignment used as truth value [-Wparentheses]\n    5 |     if (x = 5) {\n      |         ^\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -55,7 +55,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -73,7 +73,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -91,7 +91,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -109,7 +109,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -135,7 +135,7 @@
           "ok": false,
           "raw": "main.c: In function ‘main’:\nmain.c:10:1: error: expected declaration or statement at end of input\n   10 | }\n      | ^\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "target": "linux-aarch64-gcc"
       }
     },
@@ -147,7 +147,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -165,7 +165,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -206,7 +206,7 @@
           "ok": false,
           "raw": "main.c: In function ‘main’:\nmain.c:5:13: warning: unused variable ‘square’ [-Wunused-variable]\n    5 |         int square = i * i;\n      |             ^~~~~~\nmain.c:7:20: error: ‘square’ undeclared (first use in this function)\n    7 |     printf(\"%d\\n\", square);\n      |                    ^~~~~~\nmain.c:7:20: note: each undeclared identifier is reported only once for each function it appears in\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "target": "linux-aarch64-gcc"
       }
     },
@@ -227,7 +227,7 @@
           "ok": true,
           "raw": "main.c: In function ‘main’:\nmain.c:4:14: warning: format ‘%d’ expects argument of type ‘int’, but argument 2 has type ‘double’ [-Wformat=]\n    4 |     printf(\"%d\\n\", 3.5);\n      |             ~^     ~~~\n      |              |     |\n      |              int   double\n      |             %f\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "observed": [
           {
             "exit": 0,
@@ -257,7 +257,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -275,7 +275,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -293,7 +293,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -311,7 +311,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -329,7 +329,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -362,7 +362,7 @@
           "ok": false,
           "raw": "main.c: In function ‘main’:\nmain.c:5:14: error: expected ‘)’ before ‘{’ token\n    5 |     if (n > 3 {\n      |        ~     ^~\n      |              )\nmain.c:9:1: error: expected expression before ‘}’ token\n    9 | }\n      | ^\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "target": "linux-aarch64-gcc"
       }
     },
@@ -374,7 +374,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -400,7 +400,7 @@
           "ok": false,
           "raw": "main.c: In function ‘main’:\nmain.c:4:26: error: expected ‘;’ before ‘return’\n    4 |     printf(\"Compiled!\\n\")\n      |                          ^\n      |                          ;\n    5 |     return 0;\n      |     ~~~~~~                \n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "target": "linux-aarch64-gcc"
       }
     },
@@ -412,7 +412,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -430,7 +430,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -448,7 +448,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -466,7 +466,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -484,7 +484,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -548,7 +548,7 @@
           "ok": true,
           "raw": "main.c: In function ‘main’:\nmain.c:6:17: warning: this statement may fall through [-Wimplicit-fallthrough=]\n    6 |         case 1: printf(\"Mon\\n\");\n      |                 ^~~~~~~~~~~~~~~\nmain.c:7:9: note: here\n    7 |         case 2: printf(\"Tue\\n\");\n      |         ^~~~\nmain.c:7:17: warning: this statement may fall through [-Wimplicit-fallthrough=]\n    7 |         case 2: printf(\"Tue\\n\");\n      |                 ^~~~~~~~~~~~~~~\nmain.c:8:9: note: here\n    8 |         case 3: printf(\"Wed\\n\"); break;\n      |         ^~~~\nmain.c:9:17: warning: this statement may fall through [-Wimplicit-fallthrough=]\n    9 |         case 4: printf(\"Thu\\n\");\n      |                 ^~~~~~~~~~~~~~~\nmain.c:10:9: note: here\n   10 |         default: printf(\"?\\n\");\n      |         ^~~~~~~\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -566,7 +566,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -599,7 +599,7 @@
           "ok": false,
           "raw": "main.c: In function ‘main’:\nmain.c:6:20: error: ‘cuont’ undeclared (first use in this function); did you mean ‘count’?\n    6 |     printf(\"%d\\n\", cuont);\n      |                    ^~~~~\n      |                    count\nmain.c:6:20: note: each undeclared identifier is reported only once for each function it appears in\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "target": "linux-aarch64-gcc"
       }
     },
@@ -611,7 +611,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -629,7 +629,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "observed": [
           {
             "exit": 0,
@@ -659,7 +659,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
@@ -686,7 +686,7 @@
           "ok": true,
           "raw": "main.c: In function ‘main’:\nmain.c:4:9: warning: unused variable ‘unused’ [-Wunused-variable]\n    4 |     int unused = 42;\n      |         ^~~~~~\n"
         },
-        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
         "run": {
           "exit": 0,
           "signal": null,
