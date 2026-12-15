@@ -1,0 +1,18 @@
+id: m03-stages/variants/1
+kind: lt
+title: Build greet in four stages
+prompt: |
+  Download the variant and unzip it in your home folder. Starting from `greet.c`, run each build stage
+  by hand to create `greet.i`, `greet.s`, `greet.o`, and the runnable binary `greet`. Run `./greet`,
+  then `make test`, and paste the codes it prints.
+runsIn: native
+file: greet.c
+hints:
+  - "Each stage feeds its output into the next: `greet.c` -> `greet.i` -> `greet.s` -> `greet.o` -> `greet`."
+  - "Use `-E` for preprocessing, `-S` for assembly, `-c` for the object file, and link `greet.o` with `-o greet`."
+  - |
+    cc -E greet.c -o greet.i
+    cc -std=c17 -Wall -Wextra -pedantic -g -O0 -S greet.i -o greet.s
+    cc -c greet.s -o greet.o
+    cc greet.o -o greet
+variants: []

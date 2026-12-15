@@ -1,0 +1,24 @@
+id: m03-stages
+kind: lt
+title: Build hello in four stages
+prompt: |
+  Download the project and unzip it in your home folder. Starting from `hello.c`, produce each build
+  artefact **by hand**, one stage at a time:
+
+  1. Preprocess `hello.c` into `hello.i`.
+  2. Compile `hello.i` into assembly in `hello.s`.
+  3. Assemble `hello.s` into the object file `hello.o`.
+  4. Link `hello.o` into the runnable executable `hello`.
+
+  Run `./hello` to confirm it prints `Hello, C!`, then run `make test` and paste the codes it prints.
+runsIn: native
+file: hello.c
+hints:
+  - "Each stage takes the previous stage's output file as input and writes the next one with `-o`."
+  - "The four flags in order are `-E` (preprocess), `-S` (compile to assembly), `-c` (assemble to an object file), and no stop flag to link."
+  - |
+    cc -E hello.c -o hello.i
+    cc -std=c17 -Wall -Wextra -pedantic -g -O0 -S hello.i -o hello.s
+    cc -c hello.s -o hello.o
+    cc hello.o -o hello
+variants: ['1']

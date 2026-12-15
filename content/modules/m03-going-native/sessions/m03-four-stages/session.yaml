@@ -1,0 +1,10 @@
+# The four compilation stages by hand, plus nm on the relocatable object.
+# Uses printf with a format argument so gcc 13 keeps U printf instead of rewriting to puts.
+steps:
+  all:
+    - run: $CC -E hello.c -o hello.i
+    - run: $CC $CFLAGS -S hello.i -o hello.s
+    - run: $CC -c hello.s -o hello.o
+    - run: nm hello.o
+      as: nm
+    - run: $CC hello.o -o hello && ./hello
