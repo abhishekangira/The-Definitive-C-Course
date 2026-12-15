@@ -78,6 +78,7 @@ is measured on the cards learners see: a fence that has an `id` ends a card, a `
 | `sample-id` | error | Sample ids are lower-case kebab-case (they name generated files). |
 | `duplicate-sample` | error | Sample ids are unique across the whole course (lessons and quiz code together). |
 | `nested-predict` | error | A fence consumed by `CompilerError`, `MemoryDiagram`, `Stepper` or `PipelineExplorer` must use `predict=none` and no 64-bit question: the component never renders its prediction widget. |
+| `v3-bridge` | error | The V3 bridge (issue #92): when one card holds a `<Stepper>` and a `<Transcript session>`, they show the same build of the same program. The session has exactly one `.c` file, equal to the Stepper's trace fence byte for byte (apart from the final newline), and its gcc compile step (`$CC …`) names every flag of `TRACE_CFLAGS` (`tools/trace/trace.ts`), directly or through `$CFLAGS` (`SESSION_CFLAGS`). |
 | `predict-before-run` | error | A top-level `id` fence is predict-before-run: `predict=none` / `run` is only allowed for fences nested in a component (`<Stepper>`, `<CompilerError>`, `<PipelineExplorer>`, `<MemoryDiagram>`…) or in a quiz item type that has no prediction. |
 | `ub-prediction` | error | A sample with `expect=ub` (also `expect.gcc=ub`…) must not ask for its exact output: use `predict=outcome` or `choices=…` (PLAN §3.4). |
 | `platform-predict64` | error | `platform` needs `predict64="…"` or `predict64=none reason="…"`; `predict64` needs `platform` (PLAN §3.2). |

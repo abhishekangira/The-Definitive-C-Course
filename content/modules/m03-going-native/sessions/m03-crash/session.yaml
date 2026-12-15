@@ -1,0 +1,20 @@
+# Lesson 3.3: a crash is a signal. count_down(-1) never reaches 0, so the recursion overflows the stack.
+# The plain run records the exit status `echo $?` would print (a lone command, so bash runs it in place and prints no
+# job message with a PID). The debuggers show the newest and the oldest frames only (`bt 3`, `bt -3`,
+# `thread backtrace -c 3`): the full backtrace has one frame per call, over 100 000 of them.
+# How deep the stack gets depends on the size of the program's environment, so both debuggers start it with an empty
+# one (gdb: no shell, `unset environment`; lldb: `target.inherit-env false`): otherwise the frame numbers and the
+# values of n change with the caller's environment. lldb -b stops reading -o commands once the process crashes, so its
+# backtrace is a -k (after-crash) command.
+steps:
+  all:
+    - run: $CC $CFLAGS -o prog count.c
+    - run: ./prog
+      exit: any
+    - run: $LLDB -b -x -o 'settings set target.inherit-env false' -o 'process launch' -k 'thread backtrace -c 3' ./prog
+      as: lldb
+      only: clang
+  linux:
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -iex 'set startup-with-shell off' -iex 'unset environment' -ex run -ex 'bt 3' -ex 'bt -3' ./prog
+      as: gdb
+      only: gcc

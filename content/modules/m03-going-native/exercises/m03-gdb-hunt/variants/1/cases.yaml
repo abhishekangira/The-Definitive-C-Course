@@ -1,0 +1,13 @@
+# Cases for `tests.json`. Expected stdout and exit codes are generated: npm run exercises:expect
+cases:
+  - name: a valid Visa number
+    stdin: "4003600000000014\n"
+    hint: "The sum is off. In gdb, `break luhn_sum`, `run < card.txt`, then `watch sum` and `continue`: which change is smaller than the digit it adds?"
+  - name: a valid Mastercard number
+    stdin: "5555555555554444\n"
+  - name: an invalid number
+    stdin: "1234567890\n"
+  - name: no doubled digit over 9
+    stdin: "1111\n"
+  - name: not a number
+    stdin: "card\n"

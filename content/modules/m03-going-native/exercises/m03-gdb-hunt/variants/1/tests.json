@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sources": [
+    "luhn.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "a valid Visa number",
+      "run": {
+        "stdin": "4003600000000014\n"
+      },
+      "expect": {
+        "stdout": "sum 20: VALID\n",
+        "exit": 0
+      },
+      "hint": "The sum is off. In gdb, `break luhn_sum`, `run < card.txt`, then `watch sum` and `continue`: which change is smaller than the digit it adds?"
+    },
+    {
+      "name": "a valid Mastercard number",
+      "run": {
+        "stdin": "5555555555554444\n"
+      },
+      "expect": {
+        "stdout": "sum 60: VALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "an invalid number",
+      "run": {
+        "stdin": "1234567890\n"
+      },
+      "expect": {
+        "stdout": "sum 43: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "no doubled digit over 9",
+      "run": {
+        "stdin": "1111\n"
+      },
+      "expect": {
+        "stdout": "sum 6: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "not a number",
+      "run": {
+        "stdin": "card\n"
+      },
+      "expect": {
+        "stdout": "Number: expected a positive card number\n",
+        "exit": 1
+      }
+    }
+  ]
+}

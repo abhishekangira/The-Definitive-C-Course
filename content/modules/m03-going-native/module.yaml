@@ -26,6 +26,6 @@ lessons:
   - 02-compiling-by-hand
 problemSet: []
 project: toolchain-lab
-coreExercises: []
+coreExercises: [m03-gdb-hunt]
 retrieval:
   sources: [m01, m02]

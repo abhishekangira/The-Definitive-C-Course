@@ -93,7 +93,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04-arm]
-        project: [mario-more, credit, caesar, m03-doctor, m03-stages]
+        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
@@ -109,6 +109,10 @@ jobs:
           - project: m03-stages
             path: content/modules/m03-going-native/exercises/m03-stages
             exercise: m03-stages
+          # Lesson 3.3's LT (no memory check).
+          - project: m03-gdb-hunt
+            path: content/modules/m03-going-native/exercises/m03-gdb-hunt
+            exercise: m03-gdb-hunt
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:

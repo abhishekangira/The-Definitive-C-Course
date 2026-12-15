@@ -1,0 +1,18 @@
+id: m03-gdb-hunt
+kind: lt
+title: Hunt the crash with gdb
+prompt: |
+  `luhn.c` checks a card number with Luhn's algorithm, one digit per recursive call of `luhn_sum`. It crashes on
+  every card number. Download the project, unzip it, and in that folder run `make test` to see the crash. Then find
+  it with the debugger instead of by reading: build with `-g -O0`, put a card number in `card.txt`, and run the
+  program in gdb (`run < card.txt`) or lldb (`process launch -i card.txt`). When it stops, `bt 3` (lldb:
+  `thread backtrace -c 3`) shows the newest calls. Compare `number` and `position` from frame to frame: what never
+  changes? Fix that one line, run `make test` until every test passes, and paste the code it prints.
+runsIn: native
+file: luhn.c
+hints:
+  - "A crash with thousands of frames of the same function is a recursion that never reaches its base case. Look at `bt 3`: which argument should get closer to the base case on each call?"
+  - "The base case is `number == 0`. Each call should hand the next call the number without its last digit, which is `number / 10`."
+  - |
+    return digit + luhn_sum(number / 10, position + 1);
+variants: ['1']

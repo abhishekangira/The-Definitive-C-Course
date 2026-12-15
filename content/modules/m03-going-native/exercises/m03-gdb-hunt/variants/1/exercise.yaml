@@ -1,0 +1,19 @@
+id: m03-gdb-hunt/variants/1
+kind: lt
+title: Watch the sum go wrong
+prompt: |
+  This `luhn.c` doesn't crash: it prints the Luhn sum of a card number and says VALID or INVALID, but the sum is
+  wrong for some numbers. Download the project, unzip it, and run `make test` to see which. Find the bad step with a
+  watchpoint: build with `-g -O0`, put a card number in `card.txt`, stop in `luhn_sum` (`break luhn_sum`,
+  `run < card.txt`), then `watch sum` (lldb: `watchpoint set variable sum`) and `continue` until a change looks
+  wrong. Fix that one line, run `make test` until every test passes, and paste the code it prints.
+runsIn: native
+file: luhn.c
+hints:
+  - "Each stop shows the old and the new value of `sum`. For a doubled digit, the change should be the doubled digit, or its two digits added up when it is over 9."
+  - "A doubled digit is at most 18. Adding its two digits (1 + 8) is the same as subtracting 9, not 10."
+  - |
+    if (digit > 9) {
+        digit -= 9;
+    }
+variants: []

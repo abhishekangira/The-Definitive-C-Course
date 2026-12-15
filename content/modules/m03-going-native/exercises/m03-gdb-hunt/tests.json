@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sources": [
+    "luhn.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "a valid Visa number",
+      "run": {
+        "stdin": "4003600000000014\n"
+      },
+      "expect": {
+        "stdout": "VALID\n",
+        "exit": 0
+      },
+      "hint": "Does the program print anything at all? If it crashes, run it in gdb with `run < card.txt` and look at `bt 3`."
+    },
+    {
+      "name": "a valid Amex number",
+      "run": {
+        "stdin": "378282246310005\n"
+      },
+      "expect": {
+        "stdout": "VALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "an invalid number",
+      "run": {
+        "stdin": "1234567890\n"
+      },
+      "expect": {
+        "stdout": "INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "a one-digit number",
+      "run": {
+        "stdin": "7\n"
+      },
+      "expect": {
+        "stdout": "INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "not a number",
+      "run": {
+        "stdin": "card\n"
+      },
+      "expect": {
+        "stdout": "Number: expected a positive card number\n",
+        "exit": 1
+      }
+    }
+  ]
+}

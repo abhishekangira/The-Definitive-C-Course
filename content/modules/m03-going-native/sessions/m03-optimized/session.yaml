@@ -1,0 +1,21 @@
+# Lesson 3.3: the same breakpoint on a -O0 build (prog) and an -O2 build (prog2). At -O2 the compiler keeps values in
+# registers only while it needs them, so the debugger can no longer show some variables.
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog digits.c && $CC $CFLAGS -O2 -o prog2 digits.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break digits.c:10' -ex 'run < in.txt' -ex 'print start' -ex 'print sum' -ex 'print n' ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break digits.c:10' -ex 'run < in.txt' -ex 'print start' -ex 'print sum' -ex 'print n' ./prog2
+      as: gdb
+      only: gcc
+  all:
+    - run: $CC $CFLAGS -o prog digits.c && $CC $CFLAGS -O2 -o prog2 digits.c
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog2
+      as: lldb
+      only: clang

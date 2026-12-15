@@ -1,0 +1,15 @@
+# Lesson 3.3: a watchpoint on a local, until its function returns. gdb on the gcc build, lldb on the clang build.
+# lldb and gdb report a different number of stops, so the two runs are shown whole, not paired step by step.
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog tour.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:5' -ex 'run < in.txt' -ex 'watch sum' -ex continue -ex continue -ex continue -ex continue ./prog
+      as: gdb
+      only: gcc
+  all:
+    - run: $CC $CFLAGS -o prog tour.c
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 5' -o 'process launch -i in.txt' -o 'watchpoint set variable sum' -o 'breakpoint delete -f' -o continue -o continue -o continue ./prog
+      as: lldb
+      only: clang

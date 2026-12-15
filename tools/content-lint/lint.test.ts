@@ -1323,3 +1323,52 @@ describe('nested prediction inventory', () => {
     expect(errorsOf(result, 'nested-predict')).toHaveLength(1);
   });
 });
+
+
+describe('v3-bridge: a Stepper trace and a session Transcript in one card are the same build of the same program', () => {
+  const frames = `${M1}/lessons/02-frames.mdx`;
+  const fence = /```c id=fx-frames trace predict=none\n([\s\S]*?)```/.exec(readFileSync(path.join(GOOD, frames), 'utf8'))![1];
+  const gdb = "gdb -q -nx -batch -ex 'break frames.c:10' -ex run -ex step -ex bt ./prog";
+  const yaml = (compile: string) => `steps:\n  linux:\n    - run: ${compile}\n      only: gcc\n    - run: ${gdb}\n      as: gdb\n      only: gcc\n`;
+  const SAME_BUILD = '$CC $CFLAGS -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never -o prog frames.c';
+  const withBridge = (source: string, compile = SAME_BUILD, extra: Record<string, Edit> = {}) => lintGoodWith({
+    [`${M1}/sessions/bridge/session.yaml`]: yaml(compile),
+    [`${M1}/sessions/bridge/frames.c`]: source,
+    [frames]: sub('<Stepper>', '<Transcript session="bridge" />\n\n<Stepper>'),
+    ...extra,
+  }).result;
+  const bridgeErrors = (r: LintResult) => errorsOf(r, 'v3-bridge', '02-frames.mdx').map(m => m.message);
+
+  it('passes when the session holds the fence (with or without the final newline) and builds with every TRACE_CFLAGS flag', () => {
+    expect(fence.endsWith('\n')).toBe(true);
+    expect(withBridge(fence).messages).toEqual([]);
+    expect(withBridge(fence.slice(0, -1)).messages).toEqual([]);
+    // Every flag spelled out instead of through $CFLAGS is the same build.
+    expect(withBridge(fence, '$CC -std=c17 -g -O0 -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never -o prog frames.c').messages).toEqual([]);
+  });
+
+  it('fails when one byte of the session source differs from the trace fence, naming the line', () => {
+    const changed = fence.replace('int x = 3;', 'int x = 4;');
+    expect(changed).not.toBe(fence);
+    expect(bridgeErrors(withBridge(changed))).toEqual([expect.stringContaining('modules/m01-basics/sessions/bridge/frames.c differs from the trace fence at line 9')]);
+  });
+
+  it('fails when the gcc compile step lacks a TRACE_CFLAGS flag (-fno-inline dropped)', () => {
+    expect(bridgeErrors(withBridge(fence, SAME_BUILD.replace(' -fno-inline', '')))).toEqual([expect.stringContaining('lacks -fno-inline;')]);
+    expect(bridgeErrors(withBridge(fence, '$CC -std=c17 -Wall -o prog frames.c'))).toEqual([expect.stringContaining('lacks -g -O0 -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never;')]);
+  });
+
+  it('fails when the session has no single .c file or no gcc compile step', () => {
+    expect(bridgeErrors(withBridge(fence, SAME_BUILD, { [`${M1}/sessions/bridge/extra.c`]: 'int extra(void) { return 1; }\n' }))).toEqual([expect.stringContaining('exactly one .c file, the traced program (it has extra.c, frames.c)')]);
+    expect(bridgeErrors(withBridge(fence, 'make prog'))).toEqual([expect.stringContaining('has no gcc compile step')]);
+  });
+
+  it('checks only a Transcript in the same card as the Stepper', () => {
+    const r = lintGoodWith({
+      [`${M1}/sessions/bridge/session.yaml`]: yaml(SAME_BUILD),
+      [`${M1}/sessions/bridge/frames.c`]: 'int main(void) { return 0; }\n',
+      [frames]: sub('Convert a number between bases.', '<Transcript session="bridge" />\n\nConvert a number between bases.'),
+    }).result;
+    expect(bridgeErrors(r)).toEqual([]);
+  });
+});
