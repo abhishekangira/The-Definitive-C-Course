@@ -1,5 +1,5 @@
 {
-  "generatedBy": "tools/verify --target-run; Apple clang version 15.0.0 (clang-1500.3.9.4)",
+  "generatedBy": "tools/verify --target-run; Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "module": "m01",
   "samples": {
     "add-frames": {
@@ -10,7 +10,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -49,9 +49,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:5:11: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]\n    if (x = 5) {\n        ~~^~~\nmain.c:5:11: note: place parentheses around the assignment to silence this warning\n    if (x = 5) {\n          ^\n        (    )\nmain.c:5:11: note: use '==' to turn this assignment into an equality comparison\n    if (x = 5) {\n          ^\n          ==\n1 warning generated.\n"
+          "raw": "main.c:5:11: warning: using the result of an assignment as a condition without parentheses [-Wparentheses]\n    5 |     if (x = 5) {\n      |         ~~^~~\nmain.c:5:11: note: place parentheses around the assignment to silence this warning\n    5 |     if (x = 5) {\n      |           ^  \n      |         (    )\nmain.c:5:11: note: use '==' to turn this assignment into an equality comparison\n    5 |     if (x = 5) {\n      |           ^\n      |           ==\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -69,7 +69,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -87,7 +87,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -105,7 +105,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -123,7 +123,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -154,9 +154,9 @@
             }
           ],
           "ok": false,
-          "raw": "main.c:10:2: error: expected '}'\n}\n ^\nmain.c:3:16: note: to match this '{'\nint main(void) {\n               ^\n1 error generated.\n"
+          "raw": "main.c:10:2: error: expected '}'\n   10 | }\n      |  ^\nmain.c:3:16: note: to match this '{'\n    3 | int main(void) {\n      |                ^\n1 error generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "target": "macos-arm64-appleclang"
       }
     },
@@ -168,7 +168,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -186,7 +186,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -218,9 +218,9 @@
             }
           ],
           "ok": false,
-          "raw": "main.c:5:13: warning: unused variable 'square' [-Wunused-variable]\n        int square = i * i;\n            ^\nmain.c:7:20: error: use of undeclared identifier 'square'\n    printf(\"%d\\n\", square);\n                   ^\n1 warning and 1 error generated.\n"
+          "raw": "main.c:5:13: warning: unused variable 'square' [-Wunused-variable]\n    5 |         int square = i * i;\n      |             ^~~~~~\nmain.c:7:20: error: use of undeclared identifier 'square'\n    7 |     printf(\"%d\\n\", square);\n      |                    ^\n1 warning and 1 error generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "target": "macos-arm64-appleclang"
       }
     },
@@ -239,9 +239,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:4:20: warning: format specifies type 'int' but the argument has type 'double' [-Wformat]\n    printf(\"%d\\n\", 3.5);\n            ~~     ^~~\n            %f\n1 warning generated.\n"
+          "raw": "main.c:4:20: warning: format specifies type 'int' but the argument has type 'double' [-Wformat]\n    4 |     printf(\"%d\\n\", 3.5);\n      |             ~~     ^~~\n      |             %f\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "observed": [
           {
             "exit": 0,
@@ -271,7 +271,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -289,7 +289,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -307,7 +307,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -325,7 +325,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -343,7 +343,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -374,9 +374,9 @@
             }
           ],
           "ok": false,
-          "raw": "main.c:5:15: error: expected ')'\n    if (n > 3 {\n              ^\nmain.c:5:8: note: to match this '('\n    if (n > 3 {\n       ^\n1 error generated.\n"
+          "raw": "main.c:5:15: error: expected ')'\n    5 |     if (n > 3 {\n      |               ^\nmain.c:5:8: note: to match this '('\n    5 |     if (n > 3 {\n      |        ^\n1 error generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "target": "macos-arm64-appleclang"
       }
     },
@@ -388,7 +388,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -412,9 +412,9 @@
             }
           ],
           "ok": false,
-          "raw": "main.c:4:26: error: expected ';' after expression\n    printf(\"Compiled!\\n\")\n                         ^\n                         ;\n1 error generated.\n"
+          "raw": "main.c:4:26: error: expected ';' after expression\n    4 |     printf(\"Compiled!\\n\")\n      |                          ^\n      |                          ;\n1 error generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "target": "macos-arm64-appleclang"
       }
     },
@@ -426,7 +426,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -444,7 +444,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -462,7 +462,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -480,7 +480,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -498,7 +498,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -516,7 +516,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -534,7 +534,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -565,9 +565,9 @@
             }
           ],
           "ok": false,
-          "raw": "main.c:6:20: error: use of undeclared identifier 'cuont'; did you mean 'count'?\n    printf(\"%d\\n\", cuont);\n                   ^~~~~\n                   count\nmain.c:4:9: note: 'count' declared here\n    int count = 3;\n        ^\n1 error generated.\n"
+          "raw": "main.c:6:20: error: use of undeclared identifier 'cuont'; did you mean 'count'?\n    6 |     printf(\"%d\\n\", cuont);\n      |                    ^~~~~\n      |                    count\nmain.c:4:9: note: 'count' declared here\n    4 |     int count = 3;\n      |         ^\n1 error generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "target": "macos-arm64-appleclang"
       }
     },
@@ -579,7 +579,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -611,9 +611,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:6:9: warning: variable 'total' is uninitialized when used here [-Wuninitialized]\n        total += i;\n        ^~~~~\nmain.c:4:14: note: initialize the variable 'total' to silence this warning\n    int total;\n             ^\n              = 0\n1 warning generated.\n"
+          "raw": "main.c:6:9: warning: variable 'total' is uninitialized when used here [-Wuninitialized]\n    6 |         total += i;\n      |         ^~~~~\nmain.c:4:14: note: initialize the variable 'total' to silence this warning\n    4 |     int total;\n      |              ^\n      |               = 0\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "observed": [
           {
             "exit": 0,
@@ -643,7 +643,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -668,9 +668,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:4:9: warning: unused variable 'unused' [-Wunused-variable]\n    int unused = 42;\n        ^\n1 warning generated.\n"
+          "raw": "main.c:4:9: warning: unused variable 'unused' [-Wunused-variable]\n    4 |     int unused = 42;\n      |         ^~~~~~\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,

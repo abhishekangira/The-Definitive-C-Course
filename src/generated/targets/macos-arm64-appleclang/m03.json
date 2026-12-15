@@ -1,6 +1,79 @@
 {
-  "generatedBy": "tools/verify --target-run; Apple clang version 15.0.0 (clang-1500.3.9.4)",
+  "generatedBy": "tools/verify --target-run; Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "module": "m03",
-  "samples": {},
+  "samples": {
+    "m03-pipeline-demo": {
+      "hash": "f3e08ef03de1d64e",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "5 squared is 25\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
+    "m03-sizes-table": {
+      "hash": "3984e7c6f57744fb",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "char        1\nshort       2\nint         4\nlong        8\nlong long   8\nvoid *      8\nsize_t      8\nfloat       4\ndouble      8\nlong double 8\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
+    "m03-stage-compile-fixed": {
+      "hash": "d8a7a2f239acc1b8",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "5\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
+    "m03-stage-preprocess-fixed": {
+      "hash": "0fc1855642447340",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ready\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    }
+  },
   "target": "macos-arm64-appleclang"
 }

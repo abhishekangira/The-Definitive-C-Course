@@ -1,6 +1,79 @@
 {
   "generatedBy": "tools/verify --target-run; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
   "module": "m03",
-  "samples": {},
+  "samples": {
+    "m03-pipeline-demo": {
+      "hash": "f3e08ef03de1d64e",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "5 squared is 25\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m03-sizes-table": {
+      "hash": "3984e7c6f57744fb",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "char        1\nshort       2\nint         4\nlong        8\nlong long   8\nvoid *      8\nsize_t      8\nfloat       4\ndouble      8\nlong double 16\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m03-stage-compile-fixed": {
+      "hash": "d8a7a2f239acc1b8",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "5\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m03-stage-preprocess-fixed": {
+      "hash": "0fc1855642447340",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ready\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    }
+  },
   "target": "linux-aarch64-gcc"
 }
