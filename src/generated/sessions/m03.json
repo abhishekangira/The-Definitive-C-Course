@@ -1,0 +1,393 @@
+{
+  "generatedBy": "tools/verify sessions; gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; clang22: Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80); gdb: GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1; valgrind: valgrind-3.22.0; lldb: lldb version 22.1.8; make: GNU Make 4.3",
+  "module": "m03",
+  "sessions": {
+    "m03-bridge": {
+      "dir": "sessions/m03-bridge",
+      "hash": "27704fa442fe8891",
+      "id": "m03-bridge",
+      "platforms": [
+        "linux-gcc"
+      ],
+      "runs": {
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never -o prog bridge.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break bridge.c:10' -ex run -ex step -ex bt -ex finish ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x1175: file bridge.c, line 10.\n\nBreakpoint 1, main () at bridge.c:10\n10\t    int b = square(a);\nsquare (x=3) at bridge.c:4\n4\t    int y = x * x;\n#0  square (x=3) at bridge.c:4\n#1  <addr1> in main () at bridge.c:10\n<addr1> in main () at bridge.c:10\n10\t    int b = square(a);\nValue returned is $1 = 9\n"
+          }
+        ]
+      },
+      "sources": {
+        "bridge.c": "#include <stdio.h>\n\nint square(int x) {\n    int y = x * x;\n    return y;\n}\n\nint main(void) {\n    int a = 3;\n    int b = square(a);\n    printf(\"%d\\n\", b);\n    return 0;\n}\n"
+      }
+    },
+    "m03-crash": {
+      "dir": "sessions/m03-crash",
+      "hash": "0b4ba7f32fc32291",
+      "id": "m03-crash",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog count.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 139,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'settings set target.inherit-env false' -o 'process launch' -k 'thread backtrace -c 3' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) settings set target.inherit-env false\n(lldb) process launch\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=<addr1>)\n    frame #0: <addr2> prog`count_down(n=-524261) at count.c:7:16\n   4   \t    if (n == 0) {\n   5   \t        return 0;\n   6   \t    }\n-> 7   \t    return 1 + count_down(n - 1);\n    \t               ^\n   8   \t}\n   9   \t\n   10  \tint main(void) {\n(lldb) thread backtrace -c 3\n* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=<addr1>)\n  * frame #0: <addr2> prog`count_down(n=-524261) at count.c:7:16\n    frame #1: <addr3> prog`count_down(n=-524260) at count.c:7:16\n    frame #2: <addr3> prog`count_down(n=-524259) at count.c:7:16\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog count.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 139,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -iex 'set startup-with-shell off' -iex 'unset environment' -ex run -ex 'bt 3' -ex 'bt -3' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nProgram received signal SIGSEGV, Segmentation fault.\n<addr1> in count_down (n=<error reading variable: Cannot access memory at address <addr2>>) at count.c:3\n3\tlong count_down(long n) {\n#0  <addr1> in count_down (n=<error reading variable: Cannot access memory at address <addr2>>) at count.c:3\n#1  <addr3> in count_down (n=-524261) at count.c:7\n#2  <addr3> in count_down (n=-524260) at count.c:7\n#524260 <addr3> in count_down (n=-2) at count.c:7\n#524261 <addr3> in count_down (n=-1) at count.c:7\n#524262 <addr4> in main () at count.c:11\n"
+          }
+        ]
+      },
+      "sources": {
+        "count.c": "#include <stdio.h>\n\nlong count_down(long n) {\n    if (n == 0) {\n        return 0;\n    }\n    return 1 + count_down(n - 1);\n}\n\nint main(void) {\n    printf(\"%ld\\n\", count_down(-1));\n    return 0;\n}\n"
+      }
+    },
+    "m03-divzero": {
+      "dir": "sessions/m03-divzero",
+      "hash": "b4a4b70b87a79feb",
+      "id": "m03-divzero",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog div.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 136,
+            "stderr": "",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog div.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 136,
+            "stderr": "",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "div.c": "#include <stdio.h>\n\nint main(void) {\n    int a = 0, b = 0;\n    if (scanf(\"%d %d\", &a, &b) != 2) {\n        return 1;\n    }\n    printf(\"%d / %d = %d\\n\", a, b, a / b);\n    return 0;\n}\n"
+      }
+    },
+    "m03-gdb-order": {
+      "dir": "sessions/m03-gdb-order",
+      "hash": "ce0da6307a2c9ddb",
+      "id": "m03-gdb-order",
+      "platforms": [
+        "linux-gcc"
+      ],
+      "runs": {
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:6' -ex 'run < in.txt' -ex next -ex 'print sum' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x119d: file tour.c, line 6.\n\nBreakpoint 1, digit_sum (n=12) at tour.c:6\n6\t        sum += n % 10;\n7\t        n /= 10;\n$1 = 2\n"
+          }
+        ]
+      },
+      "sources": {
+        "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-gdb-tour": {
+      "dir": "sessions/m03-gdb-tour",
+      "hash": "9c3ab620b398aa7d",
+      "id": "m03-gdb-tour",
+      "platforms": [
+        "linux-gcc"
+      ],
+      "runs": {
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break main' -ex 'run < in.txt' -ex quit ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x11ff: file tour.c, line 12.\n\nBreakpoint 1, main () at tour.c:12\n12\tint main(void) {\nA debugging session is active.\n\n\tInferior 1 [process <pid>] will be killed.\n\nQuit anyway? (y or n) [answered Y; input not from terminal]\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:15' -ex 'run < in.txt' -ex next -ex 'print s' -ex 'print total' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x1225: file tour.c, line 15.\n\nBreakpoint 1, main () at tour.c:15\n15\t        int s = digit_sum(n);\n16\t        total += s;\n$1 = 3\n$2 = 0\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:15' -ex 'run < in.txt' -ex step -ex bt -ex finish ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x1225: file tour.c, line 15.\n\nBreakpoint 1, main () at tour.c:15\n15\t        int s = digit_sum(n);\ndigit_sum (n=12) at tour.c:4\n4\t    int sum = 0;\n#0  digit_sum (n=12) at tour.c:4\n#1  <addr1> in main () at tour.c:15\n<addr1> in main () at tour.c:15\n15\t        int s = digit_sum(n);\nValue returned is $1 = 3\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:7' -ex 'run < in.txt' -ex 'info locals' -ex up -ex 'print i' -ex down -ex 'frame 1' -ex 'print n' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x11ca: file tour.c, line 7.\n\nBreakpoint 1, digit_sum (n=12) at tour.c:7\n7\t        n /= 10;\nsum = 2\n#1  <addr1> in main () at tour.c:15\n15\t        int s = digit_sum(n);\n$1 = 1\n#0  digit_sum (n=12) at tour.c:7\n7\t        n /= 10;\n#1  <addr1> in main () at tour.c:15\n15\t        int s = digit_sum(n);\n$2 = 12\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:16 if i == 3' -ex 'run < in.txt' -ex 'print s' -ex continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x1232: file tour.c, line 16.\n\nBreakpoint 1, main () at tour.c:16\n16\t        total += s;\n$1 = 30\n1: 3\n2: 12\n3: 30\ntotal = 45\n[Inferior 1 (process <pid>) exited normally]\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:6' -ex 'run < in.txt' -ex 'display sum' -ex next -ex next ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x119d: file tour.c, line 6.\n\nBreakpoint 1, digit_sum (n=12) at tour.c:6\n6\t        sum += n % 10;\n7\t        n /= 10;\n1: sum = 2\n5\t    while (n > 0) {\n1: sum = 2\n"
+          }
+        ]
+      },
+      "sources": {
+        "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-lldb-tour": {
+      "dir": "sessions/m03-lldb-tour",
+      "hash": "e621ff9bffc0c010",
+      "id": "m03-lldb-tour",
+      "platforms": [
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -n main' -o 'process launch -i in.txt' -o quit ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -n main\nBreakpoint 1: where = prog`main + 15 at tour.c:13:9, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`main at tour.c:13:9\n   10  \t}\n   11  \t\n   12  \tint main(void) {\n-> 13  \t    int n = 0, total = 0;\n    \t        ^\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n   16  \t        total += s;\n(lldb) quit\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o next -o 'p s' -o 'p total' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 15\nBreakpoint 1: where = prog`main + 59 at tour.c:15:27, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`main at tour.c:15:27\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                          ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) next\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step over\n    frame #0: <addr3> prog`main at tour.c:16:18\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n-> 16  \t        total += s;\n    \t                 ^\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n   19  \t    printf(\"total = %d\\n\", total);\n(lldb) p s\n(int) 3\n(lldb) p total\n(int) 0\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o step -o bt -o finish ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 15\nBreakpoint 1: where = prog`main + 59 at tour.c:15:27, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`main at tour.c:15:27\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                          ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) step\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step in\n    frame #0: <addr3> prog`digit_sum(n=12) at tour.c:4:9\n   1   \t#include <stdio.h>\n   2   \t\n   3   \tint digit_sum(int n) {\n-> 4   \t    int sum = 0;\n    \t        ^\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n(lldb) bt\n* thread #1, name = 'prog', stop reason = step in\n  * frame #0: <addr3> prog`digit_sum(n=12) at tour.c:4:9\n    frame #1: <addr4> prog`main at tour.c:15:17\n    frame #2: <addr5> libc.so.6`__libc_start_call_main(main=(prog`main at tour.c:12), argc=1, argv=<addr6>) at libc_start_call_main.h:58:16\n    frame #3: <addr7> libc.so.6`__libc_start_main_impl(main=(prog`main at tour.c:12), argc=1, argv=<addr6>, init=<unavailable>, fini=<unavailable>, rtld_fini=<unavailable>, stack_end=<addr8>) at libc-start.c:360:3\n    frame #4: <addr9> prog`_start + 37\n(lldb) finish\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step out\nReturn value: (int) $0 = 3\n\n    frame #0: <addr4> prog`main at tour.c:15:13\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t            ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 7' -o 'process launch -i in.txt' -o 'frame variable' -o up -o 'p i' -o down -o 'frame select 1' -o 'p n' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 7\nBreakpoint 1: where = prog`digit_sum + 37 at tour.c:7:11, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) frame variable\n(int) n = 12\n(int) sum = 2\n(lldb) up\nframe #1: <addr3> prog`main at tour.c:15:17\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) p i\n(int) 1\n(lldb) down\nframe #0: <addr2> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) frame select 1\nframe #1: <addr3> prog`main at tour.c:15:17\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) p n\n(int) 12\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 16 -c \"i == 3\"' -o 'process launch -i in.txt' -o 'p s' -o continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 16 -c \"i == 3\"\nBreakpoint 1: where = prog`main + 70 at tour.c:16:18, address = <addr1>\n(lldb) process launch -i in.txt\n1: 3\r\n2: 12\r\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`main at tour.c:16:18\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n-> 16  \t        total += s;\n    \t                 ^\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n   19  \t    printf(\"total = %d\\n\", total);\n(lldb) p s\n(int) 30\n(lldb) continue\n3: 30\r\ntotal = 45\r\nProcess <pid> resuming\nProcess <pid> exited with status = 0 (0x00000000)\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 6' -o 'process launch -i in.txt' -o 'display sum' -o next -o next ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 6\nBreakpoint 1: where = prog`digit_sum + 20 at tour.c:6:16, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:6:16\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n-> 6   \t        sum += n % 10;\n    \t               ^\n   7   \t        n /= 10;\n   8   \t    }\n   9   \t    return sum;\n(lldb) display sum\nStop hook #1 added.\n(lldb) next\n(int) $0 = 2\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step over\n    frame #0: <addr3> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) next\n(int) $1 = 2\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step over\n    frame #0: <addr4> prog`digit_sum(n=1) at tour.c:5:5\n   2   \t\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n-> 5   \t    while (n > 0) {\n    \t    ^\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n   8   \t    }\n"
+          }
+        ]
+      },
+      "sources": {
+        "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-optimized": {
+      "dir": "sessions/m03-optimized",
+      "hash": "39d1237c7395ea64",
+      "id": "m03-optimized",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog digits.c && $CC $CFLAGS -O2 -o prog2 digits.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f digits.c -l 10\nBreakpoint 1: where = prog`digit_sum + 63 at digits.c:10:43, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`digit_sum(n=0) at digits.c:10:43\n   7   \t        sum += n % 10;\n   8   \t        n /= 10;\n   9   \t    }\n-> 10  \t    printf(\"digits of %d add up to %d\\n\", start, sum);\n    \t                                          ^\n   11  \t    return sum;\n   12  \t}\n   13\n(lldb) frame variable\n(int) n = 0\n(int) start = 345\n(int) sum = 12\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog2",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog2\"\nCurrent executable set to '<dir>/prog2' (x86_64).\n(lldb) breakpoint set -f digits.c -l 10\nBreakpoint 1: 2 locations.\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog2' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog2', stop reason = breakpoint 1.2\n    frame #0: <addr1> prog2`digit_sum(n=<unavailable>) at digits.c:10:5 [inlined]\n   7   \t        sum += n % 10;\n   8   \t        n /= 10;\n   9   \t    }\n-> 10  \t    printf(\"digits of %d add up to %d\\n\", start, sum);\n    \t    ^\n   11  \t    return sum;\n   12  \t}\n   13\n(lldb) frame variable\n(int) n = <variable not available>\n\n(int) start = 345\n(int) sum = <variable not available>\n\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog digits.c && $CC $CFLAGS -O2 -o prog2 digits.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break digits.c:10' -ex 'run < in.txt' -ex 'print start' -ex 'print sum' -ex 'print n' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x11f8: file digits.c, line 10.\n\nBreakpoint 1, digit_sum (n=0) at digits.c:10\n10\t    printf(\"digits of %d add up to %d\\n\", start, sum);\n$1 = 345\n$2 = 12\n$3 = 0\n"
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break digits.c:10' -ex 'run < in.txt' -ex 'print start' -ex 'print sum' -ex 'print n' ./prog2",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x124e: file digits.c, line 11.\n\nBreakpoint 1, digit_sum (n=<optimized out>) at digits.c:11\n11\t    return sum;\n$1 = <optimized out>\n$2 = <optimized out>\n$3 = <optimized out>\n"
+          }
+        ]
+      },
+      "sources": {
+        "digits.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int start = n;\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    printf(\"digits of %d add up to %d\\n\", start, sum);\n    return sum;\n}\n\nint main(void) {\n    int n = 0;\n    if (scanf(\"%d\", &n) != 1) {\n        return 1;\n    }\n    digit_sum(n);\n    return 0;\n}\n"
+      }
+    },
+    "m03-watch": {
+      "dir": "sessions/m03-watch",
+      "hash": "a09bc844a8c99404",
+      "id": "m03-watch",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 5' -o 'process launch -i in.txt' -o 'watchpoint set variable sum' -o 'breakpoint delete -f' -o continue -o continue -o continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 5\nBreakpoint 1: where = prog`digit_sum + 14 at tour.c:5:14, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:5:14\n   2   \t\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n-> 5   \t    while (n > 0) {\n    \t             ^\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n   8   \t    }\n(lldb) watchpoint set variable sum\nWatchpoint created: Watchpoint 1: addr = <addr3> size = 4 state = enabled type = m\n    declare @ '<dir>/tour.c:4'\n    watchpoint spec = 'sum'\n    watchpoint resources:\n       #0: addr = <addr3> size = 4\nWatchpoint 1 hit:\n    \nnew value: 0\n(lldb) breakpoint delete -f\nAll breakpoints removed. (1 breakpoint)\n(lldb) continue\n\nWatchpoint 1 hit:\nold value: 0\nnew value: 2\nProcess <pid> resuming\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = watchpoint 1\n    frame #0: <addr4> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) continue\n\nWatchpoint 1 hit:\nold value: 2\nnew value: 3\nProcess <pid> resuming\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = watchpoint 1\n    frame #0: <addr4> prog`digit_sum(n=1) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) continue\n1: 3\r\ntotal = 3\r\nProcess <pid> resuming\nProcess <pid> exited with status = 0 (0x00000000)\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:5' -ex 'run < in.txt' -ex 'watch sum' -ex continue -ex continue -ex continue -ex continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x119b: file tour.c, line 5.\n\nBreakpoint 1, digit_sum (n=12) at tour.c:5\n5\t    while (n > 0) {\nHardware watchpoint 2: sum\n\nHardware watchpoint 2: sum\n\nOld value = 0\nNew value = 2\ndigit_sum (n=12) at tour.c:7\n7\t        n /= 10;\n\nHardware watchpoint 2: sum\n\nOld value = 2\nNew value = 3\ndigit_sum (n=1) at tour.c:7\n7\t        n /= 10;\n\nWatchpoint 2 deleted because the program has left the block in\nwhich its expression is valid.\n<addr1> in main () at tour.c:15\n15\t        int s = digit_sum(n);\n1: 3\ntotal = 3\n[Inferior 1 (process <pid>) exited normally]\n"
+          }
+        ]
+      },
+      "sources": {
+        "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    }
+  }
+}
