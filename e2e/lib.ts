@@ -440,6 +440,34 @@ export async function reachCard(page: Page, mod: ModuleInfo, stem: string, selec
 /** Interactions that are not nested inside another interaction. */
 export const topLevel = (scope: Locator) => scope.locator('[data-interaction]:not([data-interaction] [data-interaction])');
 
+/** Opens every live stage tab and every stored native view tab of each V7 PipelineExplorer in `card`. */
+export async function visitPipelineExplorers(card: Locator): Promise<void> {
+  for (const explorer of await card.locator('[aria-label="Pipeline explorer"]').all()) {
+    await explorer.scrollIntoViewIfNeeded();
+    const stageTabs = explorer.locator('[role="tablist"][aria-label="Compilation stage"] [role="tab"]');
+    const stageCount = await stageTabs.count();
+    for (let i = 0; i < stageCount; i++) {
+      const tab = stageTabs.nth(i);
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(explorer.getByText('Running clang…')).toHaveCount(0, { timeout: RUN_TIMEOUT });
+      const panel = explorer.locator('[role="tabpanel"]').first();
+      await expect(panel.locator('[data-diagnostics], [role="region"]').first()).toBeVisible({ timeout: RUN_TIMEOUT });
+    }
+    const native = explorer.locator('[data-native]');
+    if (await native.count()) {
+      const viewTabs = native.locator('[role="tablist"][aria-label="Native view"] [role="tab"]');
+      const viewCount = await viewTabs.count();
+      for (let i = 0; i < viewCount; i++) {
+        const tab = viewTabs.nth(i);
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await expect(native.locator('[role="tabpanel"]').first()).toBeVisible();
+      }
+    }
+  }
+}
+
 export async function completeLesson(page: Page, mod: ModuleInfo, stem: string): Promise<void> {
   await page.goto(`#/m/${mod.id}/${stem}`);
   const first = page.locator('section[data-card="0"]');
@@ -454,6 +482,7 @@ export async function completeLesson(page: Page, mod: ModuleInfo, stem: string):
     if (i < total - 1) await expect(topLevel(card).first(), `card ${i + 1} of ${total} has its interaction`).toBeVisible();
     // Heavy interactions are lazy chunks: wait for their loading placeholders (data-loading) to go before looking for them.
     await expect(card.locator('[data-loading="true"]'), `card ${i + 1} finished loading`).toHaveCount(0);
+    await visitPipelineExplorers(card);
     for (const box of await topLevel(card).all()) await completeInteraction(page, mod, box);
   }
 }

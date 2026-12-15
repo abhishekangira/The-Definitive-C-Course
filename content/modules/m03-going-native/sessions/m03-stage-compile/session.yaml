@@ -1,0 +1,6 @@
+# Type error: member access on an int fails in the compile stage.
+bug: main.c:5
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c
+      exit: fail

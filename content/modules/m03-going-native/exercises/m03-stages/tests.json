@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "sources": [
+    "hello.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "stage build target runs",
+      "make": {
+        "target": "stages"
+      }
+    },
+    {
+      "name": "hello.i is preprocessed C",
+      "file": {
+        "path": "hello.i",
+        "expect": {
+          "contains": [
+            "int main(void)",
+            "printf"
+          ],
+          "notContains": [
+            "#include"
+          ],
+          "matches": "\\bint\\s+printf\\s*\\("
+        }
+      },
+      "hint": "Preprocess hello.c with -E: cc -E hello.c -o hello.i"
+    },
+    {
+      "name": "hello.s is assembly",
+      "file": {
+        "path": "hello.s",
+        "expect": {
+          "contains": [
+            "main"
+          ],
+          "notContains": [
+            "#include",
+            "return 0;"
+          ],
+          "matches": "\\.(text|globl|global|section)"
+        }
+      },
+      "hint": "Compile hello.i to assembly with -S: cc -std=c17 -Wall -Wextra -pedantic -g -O0 -S hello.i -o hello.s"
+    },
+    {
+      "name": "hello.o is an object file",
+      "file": {
+        "path": "hello.o",
+        "binary": true,
+        "expect": {
+          "matches": "^(\\x7fELF[\\s\\S]{12}\\x01\\x00|\\xcf\\xfa\\xed\\xfe[\\s\\S]{8}\\x01\\x00\\x00\\x00)"
+        }
+      },
+      "hint": "Assemble hello.s into an object file with -c: cc -c hello.s -o hello.o"
+    },
+    {
+      "name": "hello is a linked executable",
+      "file": {
+        "path": "hello",
+        "binary": true,
+        "expect": {
+          "matches": "^(\\x7fELF|\\xcf\\xfa\\xed\\xfe)"
+        }
+      },
+      "hint": "Link hello.o into the executable: cc hello.o -o hello"
+    },
+    {
+      "name": "prints the greeting",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "Hello, C!\n",
+        "exit": 0
+      },
+      "hint": "Keep hello.c printing Hello, C!"
+    }
+  ]
+}

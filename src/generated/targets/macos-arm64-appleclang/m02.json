@@ -1,5 +1,5 @@
 {
-  "generatedBy": "tools/verify --target-run; Apple clang version 15.0.0 (clang-1500.3.9.4)",
+  "generatedBy": "tools/verify --target-run; Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "module": "m02",
   "samples": {
     "binary-literal": {
@@ -10,16 +10,16 @@
             {
               "col": 20,
               "file": "main.c",
-              "flag": "-Wgnu-binary-literal",
+              "flag": "-Wc23-extensions",
               "line": 4,
-              "message": "binary integer literals are a GNU extension",
+              "message": "binary integer literals are a C23 extension",
               "severity": "warning"
             }
           ],
           "ok": true,
-          "raw": "main.c:4:20: warning: binary integer literals are a GNU extension [-Wgnu-binary-literal]\n    printf(\"%d\\n\", 0b101);\n                   ^\n1 warning generated.\n"
+          "raw": "main.c:4:20: warning: binary integer literals are a C23 extension [-Wc23-extensions]\n    4 |     printf(\"%d\\n\", 0b101);\n      |                    ^\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -37,7 +37,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -55,7 +55,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -73,7 +73,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -91,7 +91,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -109,7 +109,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -127,7 +127,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -145,7 +145,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -163,7 +163,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -188,9 +188,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:6:17: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]\n    if (balance < limit) {\n        ~~~~~~~ ^ ~~~~~\n1 warning generated.\n"
+          "raw": "main.c:6:17: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]\n    6 |     if (balance < limit) {\n      |         ~~~~~~~ ^ ~~~~~\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -208,7 +208,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -226,7 +226,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -244,7 +244,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -262,7 +262,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -280,7 +280,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -298,7 +298,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -316,7 +316,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -334,7 +334,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -352,7 +352,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "observed": [
           {
             "exit": 0,
@@ -382,7 +382,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -400,7 +400,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -418,7 +418,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -436,7 +436,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -454,7 +454,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -493,9 +493,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:5:11: warning: & has lower precedence than ==; == will be evaluated first [-Wparentheses]\n    if (x & 1 == 0) {\n          ^~~~~~~~\nmain.c:5:11: note: place parentheses around the '==' expression to silence this warning\n    if (x & 1 == 0) {\n          ^\n            (     )\nmain.c:5:11: note: place parentheses around the & expression to evaluate it first\n    if (x & 1 == 0) {\n          ^\n        (    )\n1 warning generated.\n"
+          "raw": "main.c:5:11: warning: & has lower precedence than ==; == will be evaluated first [-Wparentheses]\n    5 |     if (x & 1 == 0) {\n      |           ^~~~~~~~\nmain.c:5:11: note: place parentheses around the '==' expression to silence this warning\n    5 |     if (x & 1 == 0) {\n      |           ^       \n      |             (     )\nmain.c:5:11: note: place parentheses around the & expression to evaluate it first\n    5 |     if (x & 1 == 0) {\n      |           ^\n      |         (    )\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -513,7 +513,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -531,7 +531,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -549,7 +549,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -567,7 +567,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -585,7 +585,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -603,7 +603,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -621,7 +621,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -639,7 +639,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -657,7 +657,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "observed": [
           {
             "exit": 0,
@@ -694,9 +694,9 @@
             }
           ],
           "ok": true,
-          "raw": "main.c:6:11: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]\n    if (a < b) {\n        ~ ^ ~\n1 warning generated.\n"
+          "raw": "main.c:6:11: warning: comparison of integers of different signs: 'int' and 'unsigned int' [-Wsign-compare]\n    6 |     if (a < b) {\n      |         ~ ^ ~\n1 warning generated.\n"
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -714,7 +714,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -732,7 +732,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -750,7 +750,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -768,7 +768,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
@@ -786,7 +786,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)",
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
         "run": {
           "exit": 0,
           "signal": null,
