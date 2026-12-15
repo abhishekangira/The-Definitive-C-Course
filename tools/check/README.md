@@ -191,8 +191,8 @@ and the generated Makefile are covered too.
 
 ## Platforms verified by CI
 
-The `project-runner` job in `.github/workflows/targets.yml` builds the Mario and Credit project zips, the `fixtures/caesar` zip and the zip of the LT exercise
-`m03-doctor` (lesson 3.1; its codes name `m03-doctor`, so the matrix entry sets `exercise:`), runs `make test` on the starter
+The `project-runner` job in `.github/workflows/targets.yml` builds the Mario and Credit project zips, the `fixtures/caesar` zip and the zips of the LT exercises
+`m03-doctor` (lesson 3.1) and `m03-gdb-hunt` (lesson 3.3; their codes name the exercise, so each matrix entry sets `exercise:`), runs `make test` on the starter
 (must exit non-zero and print a progress code) and on the `--solution` zip (must exit 0 and print a completion token), and
 checks each code with `verifyCode()`. Before that, once per runner (in the Mario job), it runs `node check.mjs --doctor`; the
 grading steps don't use its output, but a non-zero exit fails the job, because these runners have a compiler and Node 22. For caesar,

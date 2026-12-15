@@ -25,6 +25,6 @@ lessons:
   - 01-install-and-doctor
 problemSet: []
 project: toolchain-lab
-coreExercises: []
+coreExercises: [m03-gdb-hunt]
 retrieval:
   sources: [m01, m02]

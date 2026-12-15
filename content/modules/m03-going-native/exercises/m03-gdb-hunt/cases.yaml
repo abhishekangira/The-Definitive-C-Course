@@ -1,0 +1,13 @@
+# Cases for `tests.json`. Expected stdout and exit codes are generated: npm run exercises:expect
+cases:
+  - name: a valid Visa number
+    stdin: "4003600000000014\n"
+    hint: "Does the program print anything at all? If it crashes, run it in gdb with `run < card.txt` and look at `bt 3`."
+  - name: a valid Amex number
+    stdin: "378282246310005\n"
+  - name: an invalid number
+    stdin: "1234567890\n"
+  - name: a one-digit number
+    stdin: "7\n"
+  - name: not a number
+    stdin: "card\n"
