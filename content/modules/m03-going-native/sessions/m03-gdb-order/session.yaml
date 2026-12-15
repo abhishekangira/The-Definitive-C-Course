@@ -1,0 +1,9 @@
+# Lesson 3.3's ordering question: the gdb commands that stop in digit_sum and show sum after its first digit, in the
+# one order that works. Its -ex commands are the items (issue #140), so none repeats.
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog tour.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:6' -ex 'run < in.txt' -ex next -ex 'print sum' ./prog
+      as: gdb
+      only: gcc

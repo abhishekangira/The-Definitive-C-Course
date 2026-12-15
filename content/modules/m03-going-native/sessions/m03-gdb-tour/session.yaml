@@ -1,0 +1,24 @@
+# Lesson 3.3: one gdb batch run per row of the gdb/lldb table, on the gcc build (gdb shows Linux only).
+# Step n here and step n of m03-lldb-tour do the same job, so <Transcript beside> pairs them.
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog tour.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break main' -ex 'run < in.txt' -ex quit ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:15' -ex 'run < in.txt' -ex next -ex 'print s' -ex 'print total' ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:15' -ex 'run < in.txt' -ex step -ex bt -ex finish ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:7' -ex 'run < in.txt' -ex 'info locals' -ex up -ex 'print i' -ex down -ex 'frame 1' -ex 'print n' ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:16 if i == 3' -ex 'run < in.txt' -ex 'print s' -ex continue ./prog
+      as: gdb
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break tour.c:6' -ex 'run < in.txt' -ex 'display sum' -ex next -ex next ./prog
+      as: gdb
+      only: gcc

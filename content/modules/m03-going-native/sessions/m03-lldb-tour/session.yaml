@@ -1,0 +1,24 @@
+# Lesson 3.3: the rows of m03-gdb-tour in lldb, on the clang build (lldb-22 on Linux, Apple's lldb on macOS).
+# Step n here and step n of m03-gdb-tour do the same job, so <Transcript beside> pairs them.
+steps:
+  all:
+    - run: $CC $CFLAGS -o prog tour.c
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -n main' -o 'process launch -i in.txt' -o quit ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o next -o 'p s' -o 'p total' ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o step -o bt -o finish ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 7' -o 'process launch -i in.txt' -o 'frame variable' -o up -o 'p i' -o down -o 'frame select 1' -o 'p n' ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 16 -c "i == 3"' -o 'process launch -i in.txt' -o 'p s' -o continue ./prog
+      as: lldb
+      only: clang
+    - run: $LLDB -b -x -o 'breakpoint set -f tour.c -l 6' -o 'process launch -i in.txt' -o 'display sum' -o next -o next ./prog
+      as: lldb
+      only: clang

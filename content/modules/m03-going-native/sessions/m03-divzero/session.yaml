@@ -1,0 +1,9 @@
+# Lesson 3.3: integer division by zero is undefined behaviour. The exit status is whatever each platform did; the
+# lesson asks about it categorically and per platform, from these stored runs. stdin comes from the step, so bash runs
+# ./prog itself and prints no job message with a PID.
+steps:
+  all:
+    - run: $CC $CFLAGS -o prog div.c
+    - run: ./prog
+      stdin: "7 0\n"
+      exit: any

@@ -1,0 +1,10 @@
+# Lesson 3.3, the V3 bridge: the build tools/trace makes for the Stepper (TRACE_CFLAGS: $CFLAGS plus
+# -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never), stepped by hand in gdb. lint:content (v3-bridge) checks that the
+# lesson's trace fence is this bridge.c and that this compile names every TRACE_CFLAGS flag.
+steps:
+  linux:
+    - run: $CC $CFLAGS -fno-omit-frame-pointer -fno-inline -fdiagnostics-color=never -o prog bridge.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break bridge.c:10' -ex run -ex step -ex bt -ex finish ./prog
+      as: gdb
+      only: gcc
