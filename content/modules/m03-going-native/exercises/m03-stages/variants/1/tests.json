@@ -22,7 +22,8 @@
           ],
           "notContains": [
             "#include"
-          ]
+          ],
+          "matches": "\\bint\\s+printf\\s*\\("
         }
       },
       "hint": "Preprocess greet.c with -E: cc -E greet.c -o greet.i"
