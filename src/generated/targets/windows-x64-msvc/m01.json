@@ -1,5 +1,5 @@
 {
-  "generatedBy": "tools/verify --target-run; Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37029 for x64",
+  "generatedBy": "tools/verify --target-run; Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
   "module": "m01",
   "samples": {
     "sizes-long": {
@@ -10,7 +10,7 @@
           "ok": true,
           "raw": ""
         },
-        "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37029 for x64",
+        "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
         "run": {
           "exit": 0,
           "signal": null,
