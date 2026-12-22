@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lessonAnswerIds } from '../../tools/mdx/remark-course';
 import type { SessionsFile, TraceFile } from '../content-model/types';
 import { Card, LessonProvider } from '../lesson/LessonContext';
-import { lessonPredictionStats } from '../progress/perfect';
+import { lessonPredictionStats, lessonQuiz } from '../progress/perfect';
 import { emptyProgress, getProgress, replaceProgress } from '../progress/store';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,7 +30,7 @@ const MAKE = m97.sessions.make.runs['linux-gcc']!.map(s => s.cmd);
 /** The test lesson: the ids come from its MDX the way the `?frontmatter` loader reads them. */
 const MDX = `<StepPredict sample="add-frames" line={${LINE}} />\n\n<Order session="gdb" step={2} items={["a","b"]} />\n`;
 const [SP, ORDER] = lessonAnswerIds(MDX);
-const stats = () => lessonPredictionStats(null, 'stem', getProgress(), { lessonId: 'l', qids: [], answers: [SP, ORDER] });
+const stats = () => lessonPredictionStats(null, 'stem', getProgress(), lessonQuiz({ id: 'l', answers: [SP, ORDER] }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -98,7 +98,11 @@ describe.each([['without step', undefined, MAKE], ['with step', 2, GDB]] as cons
     answerOrder([...want]);
     expect(verdict(box('order'))).toBe('Correct.');
     expect(getProgress().compilerErrors[`l#${ORDER}`].correct).toBe(true);
-    expect(box('order').querySelector('[data-transcript]')!.textContent).toContain(step ? 'Breakpoint 1' : want[0]);
+    const transcript = box('order').querySelector('[data-transcript]')!.textContent!;
+    expect(transcript).toContain(step ? 'Breakpoint 1' : want[0]);
+    // With `step`, only that step: not the compile command before it, and one exit status.
+    expect(transcript.match(/exit status/g)).toHaveLength(step ? 1 : want.length);
+    if (step) expect(transcript).not.toContain('-o prog w.c');
     expect(card()).toEqual([0]);
   });
 
@@ -111,6 +115,11 @@ describe.each([['without step', undefined, MAKE], ['with step', 2, GDB]] as cons
     expect(verdict(box('order'))).toBe('Correct.');
     expect(getProgress().compilerErrors[`l#${ORDER}`].correct).toBe(false);
   });
+});
+
+it('lessons can use both tags: mdxComponents has them', async () => {
+  const { mdxComponents } = await vi.importActual<typeof import('../content-runtime/mdx-components')>('../content-runtime/mdx-components');
+  expect(mdxComponents).toMatchObject({ StepPredict: expect.any(Function), Order: expect.any(Function) });
 });
 
 describe('perfect lessons', () => {

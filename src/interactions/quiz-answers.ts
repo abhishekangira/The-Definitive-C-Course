@@ -47,11 +47,13 @@ export const callStack = (step: TraceStep): Frames => [...step.stack].reverse().
  */
 export function shellWords(cmd: string): string[] {
   const words: string[] = [];
-  const part = /\s+|'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^\s'"\\]+)|(.)/gs;
+  // A backslash before a newline joins the two lines, except inside '…'.
+  const part = /\\\n|\s+|'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^\s'"\\]+)|(.)/gs;
   let word: string | null = null;
   for (const [all, single, double, escaped, plain, stray] of cmd.matchAll(part)) {
+    if (all === '\\\n') continue;
     if (/^\s/.test(all)) { if (word !== null) words.push(word); word = null; continue; }
-    word = (word ?? '') + (single ?? double?.replace(/\\(["\\$`])/g, '$1') ?? escaped ?? plain ?? stray);
+    word = (word ?? '') + (single ?? double?.replace(/\\\n/g, '').replace(/\\(["\\$`])/g, '$1') ?? escaped ?? plain ?? stray);
   }
   if (word !== null) words.push(word);
   return words;

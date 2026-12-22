@@ -19,7 +19,7 @@ import { transcriptTabs } from '../../src/components/transcript-tabs';
 import { orderCommands, sessionOrder, spStackOptions, spSteps } from '../../src/interactions/quiz-answers';
 import { isLinkerReport } from '../../src/interactions/report-questions';
 import { floatDrillBits, floatFromBits, hasExactDecimal } from '../../src/visualizers/numbers';
-import { lowerCodeFence } from '../mdx/remark-course';
+import { answerInstance, lowerCodeFence } from '../mdx/remark-course';
 import { parseFenceMeta } from '../verify/meta';
 import { discoverSessions, SESSION_CFLAGS, stepsFor, type SessionSpec } from '../verify/session';
 import { TRACE_CFLAGS } from '../trace/trace';
@@ -422,8 +422,27 @@ export function orderProblems(spec: SessionSpec, stored: SessionResult | undefin
   return out;
 }
 
+/**
+ * <StepPredict> and <Order> are scored under an id read from their props (`answerInstance`), so what names them must be a
+ * literal and nothing may be spread over it: otherwise the item renders but its answer is never saved or counted.
+ */
+function checkScoredProps(node: JsxNode, names: string[], r: FileReporter): boolean {
+  const at = line(node);
+  if (hasSpread(node)) {
+    r.error(at, 'interaction-props', `<${node.name}> takes no spread props (\`{...x}\`): write each prop out, so the answer can be checked and scored`);
+    return false;
+  }
+  const given = names.filter(n => attr(node, n).present);
+  if (given.length === names.length && answerInstance(node) === undefined) {
+    r.error(at, 'interaction-props', `<${node.name}> ${names.map(n => `\`${n}\``).join(' and ')} must be written as literals (${node.name === 'Order' ? 'session="…"' : 'sample="…" line={5}'}): otherwise the answer is never scored`);
+    return false;
+  }
+  return true;
+}
+
 function checkStepPredict(node: JsxNode, r: FileReporter, mod: ModuleCtx, site: SiteCtx): void {
   const at = line(node);
+  if (!checkScoredProps(node, ['sample', 'line'], r)) return;
   const sample = requireText(node, 'sample', 'StepPredict', r, 'interaction-props');
   const paused = attr(node, 'line');
   const n = Number(paused.value);
@@ -438,6 +457,7 @@ function checkStepPredict(node: JsxNode, r: FileReporter, mod: ModuleCtx, site: 
 
 function checkOrder(node: JsxNode, r: FileReporter, mod: ModuleCtx, site: SiteCtx): void {
   const at = line(node);
+  if (!checkScoredProps(node, ['session'], r)) return;
   const session = requireText(node, 'session', 'Order', r, 'interaction-props');
   const items = attr(node, 'items').value;
   if (!Array.isArray(items) || items.length < 2 || !items.every(x => typeof x === 'string' && x.trim())) {

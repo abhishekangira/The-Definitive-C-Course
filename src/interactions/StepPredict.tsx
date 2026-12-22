@@ -20,16 +20,19 @@ export function StepPredict({ sample, line, prompt = 'Predict what one `step` do
   const [result, setResult] = useState<{ correct: boolean }>();
   const [attempt, setAttempt] = useState(0);
   const item = { id: `${sample}-line-${line}`, type: 'sp' as const, prompt, sample, line: Number(line), explain };
+  // "Try again" is part of the feedback, so it sits inside the item's box.
   const feedback = result && (
-    <div className={result.correct ? styles.good : styles.bad} role="status">
-      <strong><Mark ok={result.correct} /> {result.correct ? 'Correct.' : 'Not quite.'}</strong> {explain && <MiniMarkdown text={explain} />}
-    </div>
+    <>
+      <div className={result.correct ? styles.good : styles.bad} role="status">
+        <strong><Mark ok={result.correct} /> {result.correct ? 'Correct.' : 'Not quite.'}</strong> {explain && <MiniMarkdown text={explain} />}
+      </div>
+      {!result.correct && <div className={styles.actions}><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setResult(undefined); setAttempt(a => a + 1); }}>Try again</button></div>}
+    </>
   );
   return (
     <div ref={box} tabIndex={-1} data-interaction="step-predict" data-sample={sample} data-line={line}>
       <SpItem key={attempt} item={item} head={<div className={styles.kicker}>Predict the step</div>} feedback={feedback} result={result}
         onResult={r => { setResult(r); submit(r.correct); }} />
-      {result && !result.correct && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setResult(undefined); setAttempt(a => a + 1); }}>Try again</button>}
     </div>
   );
 }

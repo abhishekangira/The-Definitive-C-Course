@@ -1420,4 +1420,14 @@ describe('lesson <Order> and <StepPredict>', () => {
     expect(run('<StepPredict sample="add-frames" />')).toEqual([expect.stringContaining('needs `line`')]);
     expect(run('<StepPredict sample="nothing" line={3} />')).toEqual([expect.stringContaining('refers to sample "nothing"')]);
   });
+
+  it('refuses props the scorer cannot read, and spread props: such an item would never be scored', () => {
+    const line = at('int result = add(x, y);');
+    const literal = [expect.stringContaining('must be written as literals')];
+    expect(run(order(GDB, 'session={which} step={2}'))).toEqual(literal);
+    expect(run(order(GDB, 'session={"g" + "db"} step={2}'))).toEqual(literal);
+    expect(run(`<StepPredict sample={which} line={${line}} />`)).toEqual(literal);
+    expect(run(`<StepPredict {...p} sample="add-frames" line={${line}} />`)).toEqual([expect.stringContaining('takes no spread props')]);
+    expect(run(order(GDB, '{...p} session="gdb" step={2}'))).toEqual([expect.stringContaining('takes no spread props')]);
+  });
 });

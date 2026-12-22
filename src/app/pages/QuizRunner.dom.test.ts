@@ -187,3 +187,19 @@ describe('QuizRunner order items with a session', () => {
     expect(verdict()).toContain('Not quite.');
   });
 });
+
+describe('QuizRunner order items with step', () => {
+  const GDB = ['break w.c:6', 'run < in.txt', 'print n', 'next', 'print total', 'bt', 'delete', 'continue'];
+  const debug: QuizItem = { id: 'q-gdb', type: 'order', prompt: 'Order the gdb commands.', session: 'gdb', step: 2, items: GDB, explain: 'x' };
+
+  it('grades that step\'s debugger commands, and then shows only that step', async () => {
+    await render(debug);
+    arrange(GDB);
+    submit();
+    expect(verdict()).toContain('Correct.');
+    const transcript = host.querySelector('[data-transcript="gdb"]')!.textContent!;
+    expect(transcript).toContain('Breakpoint 1');
+    expect(transcript.match(/exit status/g)).toHaveLength(1);
+    expect(transcript).not.toContain('-o prog w.c');
+  });
+});

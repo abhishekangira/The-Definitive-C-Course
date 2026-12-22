@@ -217,23 +217,28 @@ function answerNodes(tree: Root): JsxNode[] {
 }
 
 /**
- * Each scored <StepPredict> and <Order>'s stable id, in document order: `sp/<sample>/<line>` or
- * `order/<session>[/<step>]`, with `-2`, … on a repeat. A `/` is in no sample or session id, so these never collide
- * with a compiler-error id, whose record they share. A missing prop is content-lint's error: no id.
+ * `sp/<sample>/<line>` or `order/<session>[/<step>]`, or undefined when a prop isn't a literal this can read (the item
+ * would then never be scored: content-lint makes that an error).
+ */
+export function answerInstance(node: { name?: string | null; attributes?: unknown[] }): string | undefined {
+  const n = node as JsxNode;
+  if (n.name === 'StepPredict') {
+    const sample = attrText(n, 'sample'), at = attrNumber(n, 'line');
+    return sample && at ? `sp/${sample}/${at}` : undefined;
+  }
+  const session = attrText(n, 'session'), step = attrNumber(n, 'step');
+  return session ? `order/${session}${step ? `/${step}` : ''}` : undefined;
+}
+
+/**
+ * Each scored <StepPredict> and <Order>'s stable id, in document order, with `-2`, … on a repeat. A `/` is in no sample
+ * or session id, so these never collide with a compiler-error id, whose record they share.
  */
 function answerIds(tree: Root): Array<string | undefined> {
   const seen = new Map<string, number>();
   return answerNodes(tree).map(n => {
-    let id: string;
-    if (n.name === 'StepPredict') {
-      const sample = attrText(n, 'sample'), at = attrNumber(n, 'line');
-      if (!sample || !at) return undefined;
-      id = `sp/${sample}/${at}`;
-    } else {
-      const session = attrText(n, 'session'), step = attrNumber(n, 'step');
-      if (!session) return undefined;
-      id = `order/${session}${step ? `/${step}` : ''}`;
-    }
+    const id = answerInstance(n);
+    if (!id) return undefined;
     const k = (seen.get(id) ?? 0) + 1; seen.set(id, k);
     return k === 1 ? id : `${id}-${k}`;
   });

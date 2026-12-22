@@ -99,5 +99,6 @@ describe('debugger commands of a stored step (order with step)', () => {
 
   it('splits words as a shell does: quotes, escapes and joined parts', () => {
     expect(shellWords(`a 'two  words' "say \\"hi\\" \\n" back\\ slash x'y z'w ''`)).toEqual(['a', 'two  words', 'say "hi" \\n', 'back slash', 'xy zw', '']);
+    expect(shellWords(`gdb -ex \\\n'break 6' "a\\\nb" c\\\nd`)).toEqual(['gdb', '-ex', 'break 6', 'ab', 'cd']);
   });
 });

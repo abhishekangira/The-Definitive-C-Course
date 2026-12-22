@@ -16,7 +16,8 @@ export interface LessonQuiz {
  * A lesson is perfect when every scored item was right on the first try: every prediction (and every 64-bit
  * prediction of a flagged sample) exact the first time it was revealed, every quiz question ("Check your
  * understanding", `<Choice>`) right on its first submission, and every question a `<CompilerError>` asks (the line
- * clicked, the option submitted, the stage chosen) right on its first answer, as is each `<StepPredict>` and `<Order>`. "Predict again", "Check again" and a
+ * clicked, the option submitted, the stage chosen) right on its first answer,
+ * as is each `<StepPredict>` and `<Order>`. "Predict again", "Check again" and a
  * retried line or option do not reset that. Predictions belong to lesson file stems, never quiz samples. A lesson
  * with no scored items is never perfect. Saved progress from before first tries were kept has no `first`: the
  * current answer stands in for it. A question with no saved answer is not right, so an old lesson is not perfect
