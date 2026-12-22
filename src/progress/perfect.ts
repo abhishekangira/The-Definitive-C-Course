@@ -6,13 +6,17 @@ import { choiceKey, compilerErrorKey, firstSample64Verdict, firstSampleVerdict, 
  * `progress.compilerErrors`), each `<Choice>` question's `qid`, and each compiler-error question's
  * `<instance>:<kind>` id. All come from the `?frontmatter` loader.
  */
-export interface LessonQuiz { lessonId: string; qids: readonly string[]; compilerErrors?: readonly string[] }
+export interface LessonQuiz {
+  lessonId: string; qids: readonly string[]; compilerErrors?: readonly string[];
+  /** `<StepPredict>` (`sp/…`, counted as predictions) and `<Order>` (`order/…`, as quiz questions) ids. */
+  answers?: readonly string[];
+}
 
 /**
  * A lesson is perfect when every scored item was right on the first try: every prediction (and every 64-bit
  * prediction of a flagged sample) exact the first time it was revealed, every quiz question ("Check your
  * understanding", `<Choice>`) right on its first submission, and every question a `<CompilerError>` asks (the line
- * clicked, the option submitted, the stage chosen) right on its first answer. "Predict again", "Check again" and a
+ * clicked, the option submitted, the stage chosen) right on its first answer, as is each `<StepPredict>` and `<Order>`. "Predict again", "Check again" and a
  * retried line or option do not reset that. Predictions belong to lesson file stems, never quiz samples. A lesson
  * with no scored items is never perfect. Saved progress from before first tries were kept has no `first`: the
  * current answer stands in for it. A question with no saved answer is not right, so an old lesson is not perfect
@@ -58,6 +62,14 @@ export function lessonPredictionStats(
     if (saved) answered++;
     if (saved?.correct) right++;
   }
+  for (const aid of quiz?.answers ?? []) {
+    total++;
+    if (aid.startsWith('sp/')) predictions++; else questions++;
+    const key = compilerErrorKey(quiz!.lessonId, aid);
+    const saved = Object.hasOwn(reports, key) ? reports[key] : undefined;
+    if (saved) answered++;
+    if (saved?.correct) right++;
+  }
   return { right, total, predictions, questions, compilerErrors, answered, perfect: total > 0 && right === total };
 }
 
@@ -87,15 +99,16 @@ export function perfectHint(stats: { predictions: number; questions: number; com
   return `Every ${what} right on the first try.`;
 }
 
-/** The lesson's scored question ids its frontmatter carries (the `?frontmatter` loader adds `choices` and `compilerErrors`). */
-export const lessonQuiz = (frontmatter: { id: string; choices?: readonly string[]; compilerErrors?: readonly string[] } | undefined): LessonQuiz | undefined => {
+/** The lesson's scored question ids its frontmatter carries (the `?frontmatter` loader adds `choices`, `compilerErrors` and `answers`). */
+export const lessonQuiz = (frontmatter: { id: string; choices?: readonly string[]; compilerErrors?: readonly string[]; answers?: readonly string[] } | undefined): LessonQuiz | undefined => {
   if (!frontmatter) return undefined;
   const qids = frontmatter.choices ?? [];
   const compilerErrors = frontmatter.compilerErrors ?? [];
-  return qids.length || compilerErrors.length ? { lessonId: frontmatter.id, qids, compilerErrors } : undefined;
+  const answers = frontmatter.answers ?? [];
+  return qids.length || compilerErrors.length || answers.length ? { lessonId: frontmatter.id, qids, compilerErrors, ...(answers.length ? { answers } : {}) } : undefined;
 };
 
-export function coursePredictionStats(modules: Array<{ samples: SamplesFile | null; lessons: Array<{ stem: string; frontmatter?: { id: string; choices?: readonly string[]; compilerErrors?: readonly string[] } }> }>, progress: Pick<ProgressV1, 'samples'> & Partial<Pick<ProgressV1, 'choices' | 'compilerErrors'>>) {
+export function coursePredictionStats(modules: Array<{ samples: SamplesFile | null; lessons: Array<{ stem: string; frontmatter?: { id: string; choices?: readonly string[]; compilerErrors?: readonly string[]; answers?: readonly string[] } }> }>, progress: Pick<ProgressV1, 'samples'> & Partial<Pick<ProgressV1, 'choices' | 'compilerErrors'>>) {
   let perfect = 0, total = 0;
   for (const m of modules) for (const lesson of m.lessons) {
     const stats = lessonPredictionStats(m.samples, lesson.stem, progress, lessonQuiz(lesson.frontmatter));

@@ -59,7 +59,10 @@ export const choiceKey = (lessonId: string, qid: string) => `${lessonId}#${qid}`
 
 /** One <CompilerError> question's first answer (the line picked, the option submitted, or the stage chosen, saved on the first Check). */
 export interface CompilerErrorProgress { correct: boolean; at: string }
-/** `progress.compilerErrors` key: the lesson id and `<instance>:<kind>` (remark-course `compilerErrorIds`). */
+/**
+ * `progress.compilerErrors` key: the lesson id and `<instance>:<kind>` (remark-course `compilerErrorIds`). The same record
+ * holds each `<StepPredict>` and `<Order>` first answer, under the lesson id and its `lessonAnswerIds` id.
+ */
 export const compilerErrorKey = (lessonId: string, qid: string) => `${lessonId}#${qid}`;
 
 const VERDICTS: readonly SampleVerdict[] = ['exact', 'close', 'wrong'];

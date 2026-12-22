@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm';
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter';
 import { describe, expect, it } from 'vitest';
 import { compilerErrorQid, compilerErrorQuestions } from '../../src/content-model/compiler-error';
-import remarkCourse, { lessonChoiceIds, lessonCompilerErrorIds } from './remark-course';
+import remarkCourse, { lessonAnswerIds, lessonChoiceIds, lessonCompilerErrorIds } from './remark-course';
 
 // The `?frontmatter` loader (vite.config.ts) counts a lesson's questions with lessonChoiceIds and
 // lessonCompilerErrorIds (plain parses); the lesson itself is compiled by @mdx-js with remarkCourse. If the two ever
@@ -109,6 +109,15 @@ describe('lesson qids: the compiled lesson and the ?frontmatter loader agree', (
     // The full list, kinds included: a `stage` prop the loader reads as absent would count a line the component
     // never asks (the lesson could never be perfect).
     expect(questionsAsked(reports)).toEqual(lessonCompilerErrorIds(mdx));
+    expect(await compiledIds(mdx, 'aid', file)).toEqual(lessonAnswerIds(mdx));
+  });
+  it('gives <StepPredict> and <Order> the ids the loader counts', async () => {
+    const sp = (line: string) => `<StepPredict sample="bridge" line=${line} />\n`;
+    const order = (step: string) => `<Order session="gdb"${step} items={["a", "b"]} />\n`;
+    const mdx = `# L\n\n${sp('{5}')}\n${sp('"5"')}\n${order('')}\n${order(' step={2}')}`;
+    const ids = ['sp/bridge/5', 'sp/bridge/5-2', 'order/gdb', 'order/gdb/2'];
+    expect(lessonAnswerIds(mdx)).toEqual(ids);
+    expect(await compiledIds(mdx, 'aid')).toEqual(ids);
   });
   it('a repeated question, a braced string and a C fence before the questions', async () => {
     const q = (question: string) => `<Choice\n  question=${question}\n  options={["a", "b"]}\n  answer={0}\n/>\n`;

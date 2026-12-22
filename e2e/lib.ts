@@ -403,6 +403,41 @@ export async function completeLocalTask(page: Page, mod: ModuleInfo, box: Locato
   await expect(box.getByText('Done', { exact: true })).toBeVisible();
 }
 
+/** A lesson's <StepPredict>: the same two answers as a quiz sp item, from the trace. */
+export async function completeStepPredict(box: Locator): Promise<void> {
+  const id = (await box.getAttribute('data-sample'))!;
+  await answerSp(box, id, Number(await box.getAttribute('data-line')));
+  await box.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(box.getByText('Correct.', { exact: true })).toBeVisible();
+  await dismissPerfectLesson(box.page(), 300);
+}
+
+async function answerSp(box: Locator, sampleId: string, line: number): Promise<void> {
+  // The line one gdb `step` later, from the trace (src/interactions/quiz-answers.ts).
+  const at = spSteps(trace(sampleId), line);
+  expect(at, `${sampleId}: the trace has a step after line ${line}`).not.toBeNull();
+  await box.getByRole('button', { name: new RegExp(`^Line ${at!.next.line}: `) }).click();
+  // Part 2: the call stack after that step (the trace's next step), out of three.
+  await spStackRadio(box, callStack(at!.next)).check();
+}
+
+function sessionKey(mod: ModuleInfo, id: string, step: number | undefined): string[] {
+  const result = mod.sessions?.sessions[id];
+  expect(result, `${mod.id}: session ${id} is in src/generated/sessions/${mod.id}.json`).toBeTruthy();
+  const key = sessionOrder(result!, step);
+  if ('problem' in key) throw new Error(key.problem);
+  return key.order;
+}
+
+/** A lesson's <Order>: the stored run is the answer key, as for a quiz order item. */
+export async function completeOrder(mod: ModuleInfo, box: Locator): Promise<void> {
+  const step = await box.getAttribute('data-step');
+  await arrangeOrder(box, sessionKey(mod, (await box.getAttribute('data-session'))!, step === null ? undefined : Number(step)));
+  await box.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(box.getByText('Correct.', { exact: true })).toBeVisible();
+  await dismissPerfectLesson(box.page(), 300);
+}
+
 export async function completeInteraction(page: Page, mod: ModuleInfo, box: Locator): Promise<void> {
   const kind = await box.getAttribute('data-interaction');
   await box.scrollIntoViewIfNeeded();
@@ -412,6 +447,8 @@ export async function completeInteraction(page: Page, mod: ModuleInfo, box: Loca
     case 'compiler-error': return completeCompilerError(page, mod, box);
     case 'memory-diagram': return completeMemoryDiagram(box);
     case 'stepper': return completeStepper(box);
+    case 'step-predict': return completeStepPredict(box);
+    case 'order': return completeOrder(mod, box);
     case 'number-drill': return completeNumberDrill(box);
     case 'ct': case 'fb': return completeExercise(page, mod, box);
     case 'parsons': return completeParsons(mod, box);
@@ -504,17 +541,10 @@ export async function answerQuiz(page: Page, mod: ModuleInfo, kind: 'retrieval' 
       await box.locator('input[type=radio]').nth(idx).check();
       if (item.stage) await box.locator('[data-question="stage"]').getByRole('radio', { name: STAGE_LABEL[item.stage], exact: true }).check();
     } else if (item.type === 'sp') {
-      // The line one gdb `step` later, from the trace (src/interactions/quiz-answers.ts).
-      const at = spSteps(trace(item.sample!), item.line!);
-      expect(at, `${item.id}: the trace has a step after line ${item.line}`).not.toBeNull();
-      await box.getByRole('button', { name: new RegExp(`^Line ${at!.next.line}: `) }).click();
-      // Part 2: the call stack after that step (the trace's next step), out of three.
-      await spStackRadio(box, callStack(at!.next)).check();
+      await answerSp(box, item.sample!, item.line!);
     } else if (item.type === 'order') {
       // With a session the stored run's commands are the answer key; without one, the YAML lists the right order.
-      const key = item.session ? sessionOrder(mod.sessions!.sessions[item.session]) : { order: item.items! };
-      if ('problem' in key) throw new Error(`${item.id}: ${key.problem}`);
-      await arrangeOrder(box, key.order);
+      await arrangeOrder(box, item.session ? sessionKey(mod, item.session, item.step) : item.items!);
     } else throw new Error(`no e2e handler for quiz item type ${item.type}`);
     await box.getByRole('button', { name: 'Submit answer' }).click();
     await expect(box.getByText('Correct.', { exact: true })).toBeVisible();
@@ -529,7 +559,8 @@ export function spStackRadio(box: Locator, frames: Array<{ func: string; line: n
 
 /** Puts an order item's list into `want` with the keyboard: focus a "Move up" button and press Enter. */
 export async function arrangeOrder(box: Locator, want: readonly string[]): Promise<void> {
-  const shown = () => box.locator('ol > li > span:first-child').allTextContents();
+  // The first list is the order list (an <Order> after Submit also shows a transcript).
+  const shown = () => box.locator('ol').first().locator(':scope > li > span:first-child').allTextContents();
   for (let i = 0; i < want.length; i++) {
     for (let at = (await shown()).indexOf(want[i]); at > i; at--) {
       await box.getByRole('button', { name: `Move up: ${want[i]}`, exact: true }).focus();

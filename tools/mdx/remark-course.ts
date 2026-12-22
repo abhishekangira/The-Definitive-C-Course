@@ -3,7 +3,8 @@
 //     ```c fragment fences become <CodeBlock/> (static); other fences stay as code.
 //  2. Each <Choice> gets qid="q<hash>", a hash of its question text (choiceIds), the key of its saved answer.
 //  3. Each <CompilerError> gets ceid="<exercise id>", the prefix of its questions' saved first answers
-//     (compilerErrorIds; content-model/compiler-error.ts derives the question kinds from `stage`).
+//     (compilerErrorIds; content-model/compiler-error.ts derives the question kinds from `stage`). Each
+//     <StepPredict> and <Order> gets aid="…", the key of its saved first answer (lessonAnswerIds).
 //  4. Top-level content is wrapped into <Card index gated> groups (see src/content-model/cards.ts).
 import type { Root, RootContent, Code } from 'mdast';
 import { visit } from 'unist-util-visit';
@@ -197,6 +198,52 @@ export function lessonCompilerErrorIds(mdx: string): string[] {
   return compilerErrorQuestionIds(unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter).use(remarkGfm).parse(mdx.replace(/\r\n/g, '\n')) as Root);
 }
 
+/** A number attribute (`line={4}` or `line="4"`) as its text, or undefined. */
+function attrNumber(node: JsxNode, name: string): string | undefined {
+  const value = node.attributes?.find(x => x.name === name)?.value;
+  const e = typeof value === 'object' ? value?.data?.estree?.body?.[0]?.expression : undefined;
+  const n = Number(typeof value === 'string' ? value : e?.type === 'Literal' ? e.value : undefined);
+  return Number.isInteger(n) ? String(n) : undefined;
+}
+
+/** The lesson's scored <StepPredict> and <Order> in document order. */
+function answerNodes(tree: Root): JsxNode[] {
+  const out: JsxNode[] = [];
+  visit(tree, node => {
+    const n = node as unknown as JsxNode;
+    if ((n.type === 'mdxJsxFlowElement' || n.type === 'mdxJsxTextElement') && (n.name === 'StepPredict' || n.name === 'Order')) out.push(n);
+  });
+  return out;
+}
+
+/**
+ * Each scored <StepPredict> and <Order>'s stable id, in document order: `sp/<sample>/<line>` or
+ * `order/<session>[/<step>]`, with `-2`, … on a repeat. A `/` is in no sample or session id, so these never collide
+ * with a compiler-error id, whose record they share. A missing prop is content-lint's error: no id.
+ */
+function answerIds(tree: Root): Array<string | undefined> {
+  const seen = new Map<string, number>();
+  return answerNodes(tree).map(n => {
+    let id: string;
+    if (n.name === 'StepPredict') {
+      const sample = attrText(n, 'sample'), at = attrNumber(n, 'line');
+      if (!sample || !at) return undefined;
+      id = `sp/${sample}/${at}`;
+    } else {
+      const session = attrText(n, 'session'), step = attrNumber(n, 'step');
+      if (!session) return undefined;
+      id = `order/${session}${step ? `/${step}` : ''}`;
+    }
+    const k = (seen.get(id) ?? 0) + 1; seen.set(id, k);
+    return k === 1 ? id : `${id}-${k}`;
+  });
+}
+
+/** `answerIds` of a lesson's MDX source, parsed (not compiled). The `?frontmatter` loader uses it. */
+export function lessonAnswerIds(mdx: string): string[] {
+  return answerIds(unified().use(remarkParse).use(remarkMdx).use(remarkFrontmatter).use(remarkGfm).parse(mdx.replace(/\r\n/g, '\n')) as Root).filter((id): id is string => id !== undefined);
+}
+
 export default function remarkCourse() {
   return (tree: Root, file: { path?: string; message?: (m: string) => void }) => {
     visit(tree, 'code', (node: Code, index, parent) => {
@@ -217,6 +264,12 @@ export default function remarkCourse() {
     compilerErrorNodes(tree).forEach((n, i) => {
       const id = ceids[i];
       n.attributes = [...(n.attributes ?? []).filter(a => a.name !== 'ceid'), ...(id ? [attr('ceid', id)] : [])];
+    });
+
+    const aids = answerIds(tree);
+    answerNodes(tree).forEach((n, i) => {
+      const id = aids[i];
+      n.attributes = [...(n.attributes ?? []).filter(a => a.name !== 'aid'), ...(id ? [attr('aid', id)] : [])];
     });
 
     const { hoisted, cards } = groupCards(tree);

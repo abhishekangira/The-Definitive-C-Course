@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import type { SessionsFile, TraceFile } from '../content-model/types';
-import { callStack, sameOrder, sessionOrder, spStackOptions, spSteps } from './quiz-answers';
+import { callStack, sameOrder, sessionOrder, spStackOptions, spSteps, shellWords } from './quiz-answers';
 
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
 const m97 = JSON.parse(read('tools/verify/fixtures/generated/sessions/m97.json')) as SessionsFile;
@@ -79,5 +79,25 @@ describe('order with a session: the stored commands are the answer key', () => {
     const swapped = { ...make, runs: { ...make.runs, 'linux-clang': [...make.runs['linux-clang']!].reverse() } };
     expect(sessionOrder(swapped)).toEqual({ problem: 'session "make" runs different commands on linux-clang and linux-gcc' });
     expect(sessionOrder({ ...make, runs: {} })).toEqual({ problem: 'session "make" has no stored run' });
+  });
+});
+
+describe('debugger commands of a stored step (order with step)', () => {
+  const m97 = JSON.parse(readFileSync(path.join(process.cwd(), 'tools/verify/fixtures/generated/sessions/m97.json'), 'utf8')) as SessionsFile;
+  const GDB = ['break w.c:6', 'run < in.txt', 'print n', 'next', 'print total', 'bt', 'delete', 'continue'];
+  const LLDB = ['breakpoint set -f w.c -l 6', 'process launch -i in.txt', 'frame variable n', 'next', 'frame variable total', 'bt', 'breakpoint delete -f', 'continue'];
+
+  it('gives the -ex commands of the m97 gdb step and the -o commands of the lldb step, and nothing else', () => {
+    expect(sessionOrder(m97.sessions.gdb, 2)).toEqual({ order: GDB });
+    expect(sessionOrder(m97.sessions.lldb, 2)).toEqual({ order: LLDB });
+  });
+
+  it('refuses a step that runs no debugger, and a step no platform has', () => {
+    expect(sessionOrder(m97.sessions.gdb, 1)).toEqual({ problem: expect.stringContaining('step 1 is not a debugger step') });
+    expect(sessionOrder(m97.sessions.gdb, 9)).toEqual({ problem: expect.stringContaining('no stored run with a step 9') });
+  });
+
+  it('splits words as a shell does: quotes, escapes and joined parts', () => {
+    expect(shellWords(`a 'two  words' "say \\"hi\\" \\n" back\\ slash x'y z'w ''`)).toEqual(['a', 'two  words', 'say "hi" \\n', 'back slash', 'xy zw', '']);
   });
 });

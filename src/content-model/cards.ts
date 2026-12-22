@@ -6,7 +6,7 @@ import type { Root, RootContent } from 'mdast';
 /** MDX elements that require a learner action. */
 export const INTERACTIONS = new Set([
   'CodeSample', 'Exercise', 'Choice', 'MemoryDiagram', 'Stepper', 'CompilerError', 'NumberDrill',
-  'TraceTable', 'LocalTask', 'Order',
+  'TraceTable', 'LocalTask', 'Order', 'StepPredict',
 ]);
 /** Elements that count as "one animation or video clip". */
 export const MEDIA = new Set(['Animation', 'YouTube']);

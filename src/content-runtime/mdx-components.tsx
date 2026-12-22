@@ -34,6 +34,8 @@ const Stepper = lazyInteraction(async () => (await import('../visualizers/Steppe
 const NumberPlayground = lazyInteraction(async () => (await import('../visualizers/NumberPlayground')).NumberPlayground, 'number playground');
 const ByteViewer = lazyInteraction(async () => (await import('../visualizers/ByteViewer')).ByteViewer, 'byte viewer');
 const PipelineExplorer = lazyInteraction(async () => (await import('../visualizers/PipelineExplorer')).PipelineExplorer, 'pipeline explorer');
+const StepPredict = lazyInteraction(async () => (await import('../interactions/StepPredict')).StepPredict, 'step prediction');
+const Order = lazyInteraction(async () => (await import('../interactions/Order')).Order, 'ordering question');
 
 function Table(props: ComponentProps<'table'>) {
   return <div style={{ overflowX: 'auto' }}><table {...props} /></div>;
@@ -49,6 +51,8 @@ export const mdxComponents = {
   NumberDrill,
   Exercise,
   Stepper,
+  StepPredict,
+  Order,
   NumberPlayground,
   ByteViewer,
   PipelineExplorer,

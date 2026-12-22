@@ -16,18 +16,17 @@
 //             np: [value, from, to, width]; order: the lines in their correct order
 //   session?  a native session of this module (docs/adr/0005-native-sessions.md). ce: its stored report is the message
 //             shown instead of `code` (`step`: which step, 1-based, default the last; `stage`: also asks which build stage
-//             failed). order: the session runs exactly `items` as its steps, on every platform, and is the answer key
+//             failed). order: the session runs exactly `items` as its steps, on every platform, and is the answer key;
+//             with `step` (a gdb or lldb step), `items` are that step's -ex/-o commands
 //   transfer? true on the checkpoint item set in an unfamiliar context
 //   from?     retrieval only: the module the item comes from (m01…), or "js" for Module 1's diagnostic
-import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { SampleMeta, TraceFile } from '../../src/content-model/types';
+import type { SampleMeta } from '../../src/content-model/types';
 import { parseFenceMeta } from '../verify/meta';
 import type { ModuleCtx, SiteCtx } from './context';
 import { moduleNumber } from './context';
 import { discoverSessions, stepsFor } from '../verify/session';
-import { sessionOrder, spStackOptions, spSteps } from '../../src/interactions/quiz-answers';
-import { checkExerciseRef, checkSampleRef, notLinkerReports, STAGES, storedSessions } from './lesson';
+import { checkExerciseRef, checkSampleRef, notLinkerReports, orderProblems, spLineProblem, STAGES, storedSessions } from './lesson';
 import type { Collector, FileReporter } from './messages';
 import { checkSampleMeta, type SampleInfo } from './samples';
 import { YamlFile } from './yaml-file';
@@ -182,7 +181,9 @@ function checkItem(c: ItemCtx): { exerciseKind?: string } {
     else if (!(spec = discoverSessions(site.contentRoot, mod.id).sessions.find(x => x.id === session))) err('session', 'quiz-schema', `no session "${session}" in this module (modules/${mod.name}/sessions/${session}/session.yaml)`);
   }
   const stored = text(session) && spec ? storedSessions(site, mod.id)?.sessions[session] : undefined;
-  if ((item.step !== undefined || item.stage !== undefined) && (type !== 'ce' || session === undefined)) err(item.step !== undefined ? 'step' : 'stage', 'quiz-schema', '`step` and `stage` are for ce items with `session`');
+  const stepOk = (type === 'ce' || type === 'order') && session !== undefined;
+  const stageOk = type === 'ce' && session !== undefined;
+  if ((item.step !== undefined && !stepOk) || (item.stage !== undefined && !stageOk)) err(item.step !== undefined && !stepOk ? 'step' : 'stage', 'quiz-schema', '`step` and `stage` are for ce items with `session` (`step` also for order items with `session`)');
 
   let exerciseKind: string | undefined;
   switch (type) {
@@ -233,14 +234,9 @@ function checkItem(c: ItemCtx): { exerciseKind?: string } {
         }
       }
       if (!Number.isInteger(item.line) || (item.line as number) < 1) err('line', 'quiz-schema', `${type} items need \`line\`: the source line the ${type === 'md' ? 'diagram pauses' : 'debugger is paused'} before`);
-      // sp asks the line and the call stack after one `step`: the trace must have a step after `line`, and the stack
-      // after it, the stack before it and the stack after `next` must all differ (a line that calls a function).
-      const traceFile = text(sample) ? path.join(site.tracesRoot, `${sample}.json`) : '';
-      if (type === 'sp' && Number.isInteger(item.line) && traceFile && existsSync(traceFile)) {
-        const trace = JSON.parse(readFileSync(traceFile, 'utf8')) as TraceFile;
-        if (!spSteps(trace, item.line as number)) err('line', 'quiz-schema', `line ${String(item.line)} of "${String(sample)}" never runs, or nothing runs after it: the trace has no step to ask about`);
-        else if (!spStackOptions(trace, item.line as number)) err('line', 'quiz-schema', `at line ${String(item.line)} of "${String(sample)}", the call stack after \`step\`, the one before it and the one after \`next\` are not all different, so the stack question has no wrong answers: pause at a line that calls a function`);
-      }
+      // sp asks the line and the call stack after one `step` (spLineProblem).
+      const problem = type === 'sp' && text(sample) && Number.isInteger(item.line) ? spLineProblem(site, sample, item.line as number) : undefined;
+      if (problem) err('line', 'quiz-schema', problem);
       if (type === 'md') {
         const cells = item.items;
         if (!Array.isArray(cells) || cells.length === 0 || !cells.every(text)) err('items', 'quiz-schema', 'md items need `items`: the cells to fill in, e.g. ["add.a", "main.x"]');
@@ -281,20 +277,10 @@ function checkItem(c: ItemCtx): { exerciseKind?: string } {
       else if (new Set(v.map(x => String(x).trim())).size !== v.length) err('items', 'quiz-schema', 'order `items` has duplicates: the correct order would be ambiguous');
       forbid('code', 'order items sort plain text; put programs in an exercise of kind pa');
       forbid('choices', 'the learner orders `items`');
+      const step = item.step;
+      if (step !== undefined && (!Number.isInteger(step) || (step as number) < 1)) err('step', 'quiz-schema', '`step` must be a step number (1 or more)');
       // With a session, the stored run is the answer key: it must run exactly these commands in this order everywhere.
-      if (spec && Array.isArray(v)) {
-        // Two equal commands have no one order, so a session behind an order item never repeats one.
-        for (const p of PLATFORMS) {
-          const runs = stepsFor(spec, p).map(x => x.run.trim());
-          const twice = runs.find((x, i) => runs.indexOf(x) !== i);
-          if (twice) { err('session', 'quiz-order', `session "${String(session)}" runs \`${twice}\` twice (on ${p}): an order item's session must not repeat a command, or two orders are right`); break; }
-        }
-        const want = v.map(String).join('\n');
-        const off = PLATFORMS.filter(p => stepsFor(spec!, p).length && stepsFor(spec!, p).map(x => x.run.trim()).join('\n') !== want);
-        if (off.length) err('items', 'quiz-order', `session "${String(session)}" does not run \`items\` in this order on ${off.join(' and ')}: its steps must be exactly the items, in order, on every platform (the stored run is the answer key)`);
-        const key = stored && sessionOrder(stored);
-        if (key && !off.length && ('problem' in key || key.order.join('\n') !== want)) err('items', 'quiz-order', `the stored run of session "${String(session)}" ${'problem' in key ? `is no answer key: ${key.problem}` : 'runs other commands than `items`'}: run npm run verify`);
-      }
+      else if (spec && Array.isArray(v)) for (const p of orderProblems(spec, stored, v.map(String), step as number | undefined)) err(p.field, p.rule, p.message);
       break;
     }
   }

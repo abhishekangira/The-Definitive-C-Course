@@ -1037,6 +1037,15 @@ describe('quiz item schema', () => {
       expect(both(item(`  type: order\n  prompt: "Order"\n  session: nope\n  items: ${MAKE}\n`))).toEqual([expect.stringContaining('no session "nope" in this module')]);
     });
 
+    const M97_GDB = '["break w.c:6", "run < in.txt", "print n", "next", "print total", "bt", "delete", "continue"]';
+
+    it('order with step: the items are that debugger step\'s commands', () => {
+      const order = (step: number, items: string) => item(`  type: order\n  prompt: "Order"\n  session: gdb\n  step: ${step}\n  items: ${items}\n`, ['gdb']);
+      expect(order(2, M97_GDB).messages).toEqual([]);
+      expect(both(order(2, M97_GDB.replace('"next", "print total"', '"print total", "next"')))).toEqual([expect.stringContaining('does not run `items` in this order on linux-gcc')]);
+      expect(both(order(1, M97_GDB))).toEqual([expect.stringContaining('step 1 is not a debugger step')]);
+    });
+
     it('order: the session must not repeat a command (two equal lines have two right orders)', () => {
       // An authored session.yaml (input, not tool output): make's build, then `make` again.
       const twice = { [`${M1}/sessions/make-twice/session.yaml`]: 'steps:\n  all:\n    - run: make\n      as: make\n    - run: make\n      as: make\n', [`${M1}/sessions/make-twice/Makefile`]: 'all:\n\ttrue\n' };
@@ -1370,5 +1379,45 @@ describe('v3-bridge: a Stepper trace and a session Transcript in one card are th
       [frames]: sub('Convert a number between bases.', '<Transcript session="bridge" />\n\nConvert a number between bases.'),
     }).result;
     expect(bridgeErrors(r)).toEqual([]);
+  });
+});
+
+describe('lesson <Order> and <StepPredict>', () => {
+  const SESSIONS = path.join(process.cwd(), 'tools/verify/fixtures/content/modules/m97-sessions/sessions');
+  const lesson = `${M1}/lessons/01-hello.mdx`;
+  const trace = readFileSync(path.join(process.cwd(), 'src/generated/traces/add-frames.json'), 'utf8');
+  const source = (JSON.parse(trace) as { source: string }).source;
+  const at = (text: string) => source.split('\n').findIndex(l => l.includes(text)) + 1;
+  const run = (element: string) => lintGoodWith({
+    ...Object.fromEntries(['gdb', 'make'].flatMap(id => readdirSync(path.join(SESSIONS, id)).map(f => [`${M1}/sessions/${id}/${f}`, readFileSync(path.join(SESSIONS, id, f), 'utf8')]))),
+    'src/generated/sessions/m01.json': readFileSync(path.join(process.cwd(), 'tools/verify/fixtures/generated/sessions/m97.json'), 'utf8'),
+    'src/generated/traces/add-frames.json': trace,
+    [lesson]: (old: string) => `${old}\n\`\`\`c id=add-frames trace predict=none\n${source.replace(/\n$/, '')}\n\`\`\`\n\n${element}\n`,
+  }).result.messages.filter(m => ['quiz-order', 'interaction-props', 'sample-ref', 'unknown-component'].includes(m.rule)).map(m => m.message);
+  const GDB = ['break w.c:6', 'run < in.txt', 'print n', 'next', 'print total', 'bt', 'delete', 'continue'];
+  const order = (items: string[], props = 'session="gdb" step={2}') => `<Order ${props} items={${JSON.stringify(items)}} />`;
+
+  it('accepts a right <Order> (with and without step) and a right <StepPredict>', () => {
+    const make = (JSON.parse(readFileSync(path.join(process.cwd(), 'tools/verify/fixtures/generated/sessions/m97.json'), 'utf8')) as { sessions: Record<string, { runs: Record<string, Array<{ cmd: string }>> }> }).sessions.make.runs['linux-gcc'].map(s => s.cmd);
+    expect(run(order(GDB))).toEqual([]);
+    expect(run(order(make, 'session="make"'))).toEqual([]);
+    expect(run(`<StepPredict sample="add-frames" line={${at('int result = add(x, y);')}} />`)).toEqual([]);
+  });
+
+  it('refuses an unknown session, swapped items, a step that runs no debugger and a repeated command', () => {
+    expect(run(order(GDB, 'session="nope"'))).toEqual([expect.stringContaining('no session "nope" in this module')]);
+    expect(run(order([GDB[1], GDB[0], ...GDB.slice(2)]))).toEqual([expect.stringContaining('does not run `items` in this order')]);
+    expect(run(order(GDB, 'session="gdb" step={1}'))).toEqual([expect.stringContaining('step 1 is not a debugger step')]);
+    const twice = lintGoodWith({
+      [`${M1}/sessions/twice/session.yaml`]: "steps:\n  linux:\n    - run: gdb -batch -ex next -ex next ./prog\n      as: gdb\n",
+      [lesson]: (old: string) => `${old}\n<Order session="twice" step={1} items={["next", "next"]} />\n`,
+    }).result;
+    expect(errorsOf(twice, 'quiz-order').map(m => m.message)).toEqual([expect.stringContaining('runs `next` twice')]);
+  });
+
+  it('refuses a <StepPredict> whose line calls no function, or with no line or sample', () => {
+    expect(run(`<StepPredict sample="add-frames" line={${at('int x = 3;')}} />`)).toEqual([expect.stringContaining('are not all different')]);
+    expect(run('<StepPredict sample="add-frames" />')).toEqual([expect.stringContaining('needs `line`')]);
+    expect(run('<StepPredict sample="nothing" line={3} />')).toEqual([expect.stringContaining('refers to sample "nothing"')]);
   });
 });
