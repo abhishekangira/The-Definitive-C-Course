@@ -81,7 +81,8 @@ program that doesn't finish under ASan. It is never a pass, a note or a skip.
 
 `"analysis": true` adds one check for uses of uninitialised values, which ASan and UBSan do not see (`src/analysis.ts`):
 
-- the compiler's analyser reads each source file: `gcc -fanalyzer` (`-Wanalyzer-use-of-uninitialized-value`) or
+- the compiler's analyser reads each source file: `gcc -fanalyzer` (`-Wanalyzer-use-of-uninitialized-value`, so gcc 12
+  or newer: gcc 11, Ubuntu 22.04's default, rejects the option and counts as having no analyser) or
   `clang --analyze`, Apple clang included (checkers `core.uninitialized.*`), matched by the id in brackets, not the message;
 - on Linux and WSL, when valgrind is installed, it also runs a plain build with each I/O test's input.
 
@@ -91,8 +92,8 @@ with that reason, and a tool that ran but gave no result fails it. A skip is nev
 
 Limits: both analysers look at one source file at a time, so a value left unset in one file and read in another is seen
 only by valgrind (not on macOS). Clang reports an uninitialised operand of arithmetic under
-`core.UndefinedBinaryOperatorResult`, which is only a note: write a seeded bug so that the value is first copied,
-assigned from or branched on.
+`core.UndefinedBinaryOperatorResult`, and an unset variable passed to a function under `core.CallAndMessage`; both are
+only notes: write a seeded bug so that the value is first copied, assigned from or branched on.
 
 ## `check.json`
 

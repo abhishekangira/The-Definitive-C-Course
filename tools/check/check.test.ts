@@ -524,6 +524,24 @@ describe('static analysis (spec.analysis)', () => {
     expect(analyse(files, { stdin: '0\n', env: NO_VALGRIND }).a.status).toBe('pass');
   }, 60_000);
 
+  it('reads the report even when the program has just written to stderr without a newline', () => {
+    const files = {
+      'main.c': MAIN('    int n, total;\n    if (scanf("%d", &n) != 1) return 1;\n    fill(&total, n);\n    fprintf(stderr, "debug: ");\n    puts(total > 0 || n <= 0 ? "ok" : "no");\n    return 0;', 'void fill(int *out, int n);\n'),
+      'fill.c': 'void fill(int *out, int n);\nvoid fill(int *out, int n) { if (n > 0) *out = n; }\n',
+    };
+    const { a } = analyse(files, { stdin: '0\n' });
+    expect(a).toMatchObject({ status: 'fail', message: 'a value is used before it is set: main.c:8: Conditional jump or move depends on uninitialised value(s)' });
+  }, 60_000);
+
+  it('does not count a gcc whose analyser cannot report uninitialised values (before gcc 12)', () => {
+    const file = path.join(tmp, `cc${++n}`);
+    writeFileSync(file, '#!/bin/sh\nfor a in "$@"; do if [ "$a" = -Wanalyzer-use-of-uninitialized-value ]; then echo "gcc: error: unrecognized command-line option \'$a\'" >&2; exit 1; fi; done\nexec gcc "$@"\n');
+    chmodSync(file, 0o755);
+    const { a } = analyse({ 'main.c': CLEAN }, { env: NO_VALGRIND, args: ['--cc', file] });
+    expect(a.status).toBe('skip');
+    expect(a.message).toContain('no analyser is available');
+  }, 60_000);
+
   it('is skipped, never passed, when there is no analyser, and says so', () => {
     const cc = gccWithout('echo "gcc: error: unrecognized command-line option \'-fanalyzer\'" >&2; exit 1');
     const { r, a } = analyse({ 'main.c': CLEAN }, { env: NO_VALGRIND, args: ['--cc', cc] });

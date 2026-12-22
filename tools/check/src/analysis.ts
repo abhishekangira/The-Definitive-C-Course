@@ -10,9 +10,13 @@ export interface AnalyserFindings {
   notes: string[];
 }
 
+/**
+ * gcc's warning is named on the command line because gcc 11 accepts -fanalyzer but cannot report uninitialised values:
+ * it rejects the name, and so counts as having no analyser. gcc 12 is the first that has it.
+ */
 export function analyserArgs(kind: AnalyserKind, source: string, object: string): string[] {
   return kind === 'gcc'
-    ? ['-std=c17', '-fanalyzer', '-fdiagnostics-color=never', '-c', source, '-o', object]
+    ? ['-std=c17', '-fanalyzer', '-Wanalyzer-use-of-uninitialized-value', '-fdiagnostics-color=never', '-c', source, '-o', object]
     : ['--analyze', '-std=c17', '--analyzer-output', 'text', '-fno-color-diagnostics', source, '-o', object];
 }
 

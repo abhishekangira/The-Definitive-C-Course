@@ -426,12 +426,14 @@ export class NativeBackend implements ExecBackend<NativeArtifact> {
     }
     return { ok: true, exit: 0, output, notRebuilt };
   }
+
   async analyze(sources: string[], runs: ExecRunOptions[]): Promise<AnalysisOutcome> {
     const out: AnalysisOutcome = { tools: [], uninitialised: [], notes: [] };
     this.runAnalyser(sources, out);
     if (this.capabilities().valgrind) await this.analyseRuns(sources, runs, out);
     if (!out.tools.length && !out.error) {
-      out.unavailable = `no analyser is available: ${this.name} has no -fanalyzer or --analyze, and valgrind is not installed`;
+      const valgrind = this.capabilities().valgrind ? 'there is no I/O test for valgrind to watch' : 'valgrind is not installed';
+      out.unavailable = `no analyser is available: ${this.name} cannot report uninitialised values itself (gcc 12 or newer, or clang), and ${valgrind}`;
     }
     return out;
   }
@@ -469,14 +471,18 @@ export class NativeBackend implements ExecBackend<NativeArtifact> {
     }
     for (const o of runs) {
       const limit = this.opts.toolTimeoutMs ?? Math.max(o.timeoutMs * 4, 20_000);
-      const r = await shGroup('valgrind', ['-q', `--error-exitcode=${VALGRIND_EXIT}`, '--leak-check=no', '--track-origins=yes', exe, ...(o.args ?? [])],
+      // The report goes to its own file: on stderr a program's unfinished line would run into its first line.
+      const log = path.join(this.work, `valgrind-${++this.builds}.log`);
+      const r = await shGroup('valgrind', ['-q', `--error-exitcode=${VALGRIND_EXIT}`, '--leak-check=no', '--track-origins=yes', `--log-file=${log}`, exe, ...(o.args ?? [])],
         { cwd: this.dir, input: o.stdin, timeout: limit });
-      for (const u of parseValgrindUninitialised(r.stderr, this.opts.learnerFiles ?? sources)) if (!out.uninitialised.includes(u)) out.uninitialised.push(u);
-      const failure = toolFailure('valgrind', r, limit, 'uninitialised values', false, VALGRIND_OWN_ERROR);
+      const report = existsSync(log) ? readFileSync(log, 'utf8') : undefined;
+      for (const u of parseValgrindUninitialised(report ?? '', this.opts.learnerFiles ?? sources)) if (!out.uninitialised.includes(u)) out.uninitialised.push(u);
+      // valgrind's own errors stay on stderr when it cannot start, and go to the log once it runs.
+      const failure = toolFailure('valgrind', { ...r, stderr: `${r.stderr}\n${report ?? ''}` }, limit, 'uninitialised values', false, VALGRIND_OWN_ERROR)
+        ?? (report === undefined ? 'valgrind wrote no report, so uninitialised values were not checked' : undefined);
       // Stop at the first run without a result: every later one would wait as long.
       if (failure) { out.error ??= failure; return; }
     }
     out.tools.push('valgrind');
   }
-
 }
