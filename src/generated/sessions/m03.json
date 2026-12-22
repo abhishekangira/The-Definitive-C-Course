@@ -81,6 +81,27 @@
             "stderr": "",
             "stdout": "\nProgram received signal SIGSEGV, Segmentation fault.\n<addr1> in count_down (n=<error reading variable: Cannot access memory at address <addr2>>) at count.c:3\n3\tlong count_down(long n) {\n#0  <addr1> in count_down (n=<error reading variable: Cannot access memory at address <addr2>>) at count.c:3\n#1  <addr3> in count_down (n=-524261) at count.c:7\n#2  <addr3> in count_down (n=-524260) at count.c:7\n#524260 <addr3> in count_down (n=-2) at count.c:7\n#524261 <addr3> in count_down (n=-1) at count.c:7\n#524262 <addr4> in main () at count.c:11\n"
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog count.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 139,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'settings set target.inherit-env false' -o 'process launch' -k 'thread backtrace -c 3' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) settings set target.inherit-env false\n(lldb) process launch\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_ACCESS (code=2, address=<addr1>)\n    frame #0: <addr2> prog`count_down(n=<unavailable>) at count.c:3\n   1   \t#include <stdio.h>\n   2   \t\n-> 3   \tlong count_down(long n) {\n   4   \t    if (n == 0) {\n   5   \t        return 0;\n   6   \t    }\n   7   \t    return 1 + count_down(n - 1);\nTarget 0: (prog) stopped.\n(lldb) thread backtrace -c 3\n* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_ACCESS (code=2, address=<addr1>)\n  * frame #0: <addr2> prog`count_down(n=<unavailable>) at count.c:3\n    frame #1: <addr3> prog`count_down(n=-261553) at count.c:7:16\n    frame #2: <addr3> prog`count_down(n=-261552) at count.c:7:16\n"
+          }
         ]
       },
       "sources": {
@@ -123,6 +144,20 @@
             "exit": 136,
             "stderr": "",
             "stdout": ""
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog div.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "7 / 0 = 0\n"
           }
         ]
       },
@@ -460,6 +495,56 @@
             "stderr": "",
             "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) breakpoint set -f tour.c -l 6\nBreakpoint 1: where = prog`digit_sum + 20 at tour.c:6:16, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = breakpoint 1.1\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:6:16\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n-> 6   \t        sum += n % 10;\n    \t               ^\n   7   \t        n /= 10;\n   8   \t    }\n   9   \t    return sum;\n(lldb) display sum\nStop hook #1 added.\n(lldb) next\n(int) $0 = 2\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step over\n    frame #0: <addr3> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) next\n(int) $1 = 2\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = step over\n    frame #0: <addr4> prog`digit_sum(n=1) at tour.c:5:5\n   2   \t\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n-> 5   \t    while (n > 0) {\n    \t    ^\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n   8   \t    }\n"
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -n main' -o 'process launch -i in.txt' -o quit ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -n main\nBreakpoint 1: where = prog`main + 16 at tour.c:13:9, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`main at tour.c:13:9\n   10  \t}\n   11  \t\n   12  \tint main(void) {\n-> 13  \t    int n = 0, total = 0;\n    \t        ^\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n   16  \t        total += s;\nTarget 0: (prog) stopped.\n(lldb) quit\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o next -o 'p s' -o 'p total' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 15\nBreakpoint 1: where = prog`main + 72 at tour.c:15:27, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`main at tour.c:15:27\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                          ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\nTarget 0: (prog) stopped.\n(lldb) next\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = step over\n    frame #0: <addr2> prog`main at tour.c:16:18\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n-> 16  \t        total += s;\n    \t                 ^\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n   19  \t    printf(\"total = %d\\n\", total);\nTarget 0: (prog) stopped.\n(lldb) p s\n(int) 3\n(lldb) p total\n(int) 0\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 15' -o 'process launch -i in.txt' -o step -o bt -o finish ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 15\nBreakpoint 1: where = prog`main + 72 at tour.c:15:27, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`main at tour.c:15:27\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                          ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\nTarget 0: (prog) stopped.\n(lldb) step\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = step in\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:4:9\n   1   \t#include <stdio.h>\n   2   \t\n   3   \tint digit_sum(int n) {\n-> 4   \t    int sum = 0;\n    \t        ^\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\nTarget 0: (prog) stopped.\n(lldb) bt\n* thread #1, queue = 'com.apple.main-thread', stop reason = step in\n  * frame #0: <addr2> prog`digit_sum(n=12) at tour.c:4:9\n    frame #1: <addr3> prog`main at tour.c:15:17\n    frame #2: <addr4> dyld`start + 6076\n(lldb) finish\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = step out\nReturn value: (int) $0 = 3\n\n    frame #0: <addr3> prog`main at tour.c:15:13\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t            ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\nTarget 0: (prog) stopped.\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 7' -o 'process launch -i in.txt' -o 'frame variable' -o up -o 'p i' -o down -o 'frame select 1' -o 'p n' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 7\nBreakpoint 1: where = prog`digit_sum + 64 at tour.c:7:11, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\nTarget 0: (prog) stopped.\n(lldb) frame variable\n(int) n = 12\n(int) sum = 2\n(lldb) up\nframe #1: <addr2> prog`main at tour.c:15:17\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) p i\n(int) 1\n(lldb) down\nframe #0: <addr1> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\n(lldb) frame select 1\nframe #1: <addr2> prog`main at tour.c:15:17\n   12  \tint main(void) {\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n-> 15  \t        int s = digit_sum(n);\n    \t                ^\n   16  \t        total += s;\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n(lldb) p n\n(int) 12\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 16 -c \"i == 3\"' -o 'process launch -i in.txt' -o 'p s' -o continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 16 -c \"i == 3\"\nBreakpoint 1: where = prog`main + 84 at tour.c:16:18, address = <addr1>\n(lldb) process launch -i in.txt\n1: 3\r\n2: 12\r\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`main at tour.c:16:18\n   13  \t    int n = 0, total = 0;\n   14  \t    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n   15  \t        int s = digit_sum(n);\n-> 16  \t        total += s;\n    \t                 ^\n   17  \t        printf(\"%d: %d\\n\", i, s);\n   18  \t    }\n   19  \t    printf(\"total = %d\\n\", total);\nTarget 0: (prog) stopped.\n(lldb) p s\n(int) 30\n(lldb) continue\n3: 30\r\ntotal = 45\r\nProcess <pid> resuming\nProcess <pid> exited with status = 0 (0x00000000)\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 6' -o 'process launch -i in.txt' -o 'display sum' -o next -o next ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 6\nBreakpoint 1: where = prog`digit_sum + 32 at tour.c:6:16, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`digit_sum(n=12) at tour.c:6:16\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n-> 6   \t        sum += n % 10;\n    \t               ^\n   7   \t        n /= 10;\n   8   \t    }\n   9   \t    return sum;\nTarget 0: (prog) stopped.\n(lldb) display sum\nStop hook #1 added.\n(lldb) next\n(int) $0 = 2\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = step over\n    frame #0: <addr2> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\nTarget 0: (prog) stopped.\n(lldb) next\n(int) $1 = 2\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = step over\n    frame #0: <addr3> prog`digit_sum(n=1) at tour.c:5:5\n   2   \t\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n-> 5   \t    while (n > 0) {\n    \t    ^\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n   8   \t    }\nTarget 0: (prog) stopped.\n"
+          }
         ]
       },
       "sources": {
@@ -518,6 +603,28 @@
             "exit": 0,
             "stderr": "",
             "stdout": "Breakpoint 1 at 0x124e: file digits.c, line 11.\n\nBreakpoint 1, digit_sum (n=<optimized out>) at digits.c:11\n11\t    return sum;\n$1 = <optimized out>\n$2 = <optimized out>\n$3 = <optimized out>\n"
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog digits.c && $CC $CFLAGS -O2 -o prog2 digits.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f digits.c -l 10\nBreakpoint 1: where = prog`digit_sum + 96 at digits.c:10:43, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`digit_sum(n=0) at digits.c:10:43\n   7   \t        sum += n % 10;\n   8   \t        n /= 10;\n   9   \t    }\n-> 10  \t    printf(\"digits of %d add up to %d\\n\", start, sum);\n    \t                                          ^\n   11  \t    return sum;\n   12  \t}\n   13  \t\nTarget 0: (prog) stopped.\n(lldb) frame variable\n(int) n = 0\n(int) start = 345\n(int) sum = 12\n"
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f digits.c -l 10' -o 'process launch -i in.txt' -o 'frame variable' ./prog2",
+            "exit": 0,
+            "stderr": "warning: prog2 was compiled with optimization - stepping may behave oddly; variables may not be available.\n",
+            "stdout": "(lldb) target create \"./prog2\"\nCurrent executable set to '<dir>/prog2' (arm64).\n(lldb) breakpoint set -f digits.c -l 10\nBreakpoint 1: 2 locations.\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog2' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.2\n    frame #0: <addr1> prog2`main [inlined] digit_sum(n=<unavailable>) at digits.c:10:5 [opt]\n   7   \t        sum += n % 10;\n   8   \t        n /= 10;\n   9   \t    }\n-> 10  \t    printf(\"digits of %d add up to %d\\n\", start, sum);\n    \t    ^\n   11  \t    return sum;\n   12  \t}\n   13  \t\nTarget 0: (prog2) stopped.\n(lldb) frame variable\n(int) n = <variable not available>\n\n(int) sum = <variable not available>\n\n(int) start = 345\n"
           }
         ]
       },
@@ -842,6 +949,21 @@
             "exit": 0,
             "stderr": "",
             "stdout": "Breakpoint 1 at 0x119b: file tour.c, line 5.\n\nBreakpoint 1, digit_sum (n=12) at tour.c:5\n5\t    while (n > 0) {\nHardware watchpoint 2: sum\n\nHardware watchpoint 2: sum\n\nOld value = 0\nNew value = 2\ndigit_sum (n=12) at tour.c:7\n7\t        n /= 10;\n\nHardware watchpoint 2: sum\n\nOld value = 2\nNew value = 3\ndigit_sum (n=1) at tour.c:7\n7\t        n /= 10;\n\nWatchpoint 2 deleted because the program has left the block in\nwhich its expression is valid.\n<addr1> in main () at tour.c:15\n15\t        int s = digit_sum(n);\n1: 3\ntotal = 3\n[Inferior 1 (process <pid>) exited normally]\n"
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog tour.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "lldb",
+            "cmd": "$LLDB -b -x -o 'breakpoint set -f tour.c -l 5' -o 'process launch -i in.txt' -o 'watchpoint set variable sum' -o 'breakpoint delete -f' -o continue -o continue -o continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) breakpoint set -f tour.c -l 5\nBreakpoint 1: where = prog`digit_sum + 12 at tour.c:5:5, address = <addr1>\n(lldb) process launch -i in.txt\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1\n    frame #0: <addr1> prog`digit_sum(n=12) at tour.c:5:5\n   2   \t\n   3   \tint digit_sum(int n) {\n   4   \t    int sum = 0;\n-> 5   \t    while (n > 0) {\n    \t    ^\n   6   \t        sum += n % 10;\n   7   \t        n /= 10;\n   8   \t    }\nTarget 0: (prog) stopped.\n(lldb) watchpoint set variable sum\nWatchpoint created: Watchpoint 1: addr = <addr2> size = 4 state = enabled type = m\n    declare @ '<dir>/tour.c:4'\n    watchpoint spec = 'sum'\n    watchpoint resources:\n       #0: addr = <addr2> size = 4\nWatchpoint 1 hit:\n    \nnew value: 0\n(lldb) breakpoint delete -f\nAll breakpoints removed. (1 breakpoint)\n(lldb) continue\n\nWatchpoint 1 hit:\nold value: 0\nnew value: 2\nProcess <pid> resuming\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = watchpoint 1\n    frame #0: <addr3> prog`digit_sum(n=12) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\nTarget 0: (prog) stopped.\n(lldb) continue\n\nWatchpoint 1 hit:\nold value: 2\nnew value: 3\nProcess <pid> resuming\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = watchpoint 1\n    frame #0: <addr3> prog`digit_sum(n=1) at tour.c:7:11\n   4   \t    int sum = 0;\n   5   \t    while (n > 0) {\n   6   \t        sum += n % 10;\n-> 7   \t        n /= 10;\n    \t          ^\n   8   \t    }\n   9   \t    return sum;\n   10  \t}\nTarget 0: (prog) stopped.\n(lldb) continue\n1: 3\r\ntotal = 3\r\nProcess <pid> resuming\nProcess <pid> exited with status = 0 (0x00000000)\n"
           }
         ]
       },
