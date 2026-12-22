@@ -65,6 +65,8 @@ export interface LessonFrontmatter {
    * content-model/compiler-error.ts; absent when the lesson has none). Perfect lessons count them.
    */
   compilerErrors?: string[];
+  /** The `<StepPredict>` and `<Order>` ids (`lessonAnswerIds`). */
+  answers?: string[];
 }
 
 // ---------- exercises (content/modules/*/exercises/<id>/exercise.yaml) ----------

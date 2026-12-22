@@ -42,15 +42,63 @@ export function spStackOptions(trace: TraceFile, line: number): Array<{ key: SpS
 export const callStack = (step: TraceStep): Frames => [...step.stack].reverse().map(f => ({ func: f.func, line: f.line }));
 
 /**
- * order with `session`: the commands the session runs, in order. Every stored platform must run the same commands,
- * or there is no one right order; then the platforms that disagree are named instead.
+ * A shell command's words: split on blanks, with '…' taken literally, \ escaping the next character, and "…" where \
+ * escapes only " \ $ and `. Nothing is expanded: `$CC` stays as written.
  */
-export function sessionOrder(result: SessionResult): { order: string[] } | { problem: string } {
-  const runs = Object.entries(result.runs).filter(([, steps]) => steps?.length) as Array<[string, NonNullable<SessionResult['runs'][keyof SessionResult['runs']]>]>;
-  if (!runs.length) return { problem: `session "${result.id}" has no stored run` };
-  const [first, ...rest] = runs.map(([p, steps]) => [p, steps.map(s => s.cmd)] as const);
+export function shellWords(cmd: string): string[] {
+  const words: string[] = [];
+  // A backslash before a newline joins the two lines, except inside '…'.
+  const part = /\\\n|\s+|'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^\s'"\\]+)|(.)/gs;
+  let word: string | null = null;
+  for (const [all, single, double, escaped, plain, stray] of cmd.matchAll(part)) {
+    if (all === '\\\n') continue;
+    if (/^\s/.test(all)) { if (word !== null) words.push(word); word = null; continue; }
+    word = (word ?? '') + (single ?? double?.replace(/\\\n/g, '').replace(/\\(["\\$`])/g, '$1') ?? escaped ?? plain ?? stray);
+  }
+  if (word !== null) words.push(word);
+  return words;
+}
+
+/** The flag that hands each debugger one command: gdb's `-ex`, lldb's `-o`. Nothing else (`-iex`, `-x`, `-k`) is an item. */
+const COMMAND_FLAG: Record<string, string> = { gdb: '-ex', lldb: '-o' };
+export const isDebugger = (as: string | undefined): as is 'gdb' | 'lldb' => as === 'gdb' || as === 'lldb';
+
+/** The debugger commands a gdb or lldb batch step runs, in order. */
+export function debuggerCommands(cmd: string, as: 'gdb' | 'lldb'): string[] {
+  const words = shellWords(cmd);
+  return words.flatMap((w, i) => (words[i - 1] === COMMAND_FLAG[as] ? [w] : []));
+}
+
+/**
+ * The commands one platform is ordering: every step's command, or with `step` (1-based, in the platform's own list) that
+ * gdb or lldb step's debugger commands. `null` when the platform's list is shorter than `step`.
+ */
+export function orderCommands(steps: ReadonlyArray<{ cmd: string; as?: string }>, step?: number): { commands: string[] } | { problem: string } | null {
+  if (step === undefined) return { commands: steps.map(s => s.cmd) };
+  const one = steps[step - 1];
+  if (!one) return null;
+  if (!isDebugger(one.as)) return { problem: `step ${step} is not a debugger step (it needs \`as: gdb\` or \`as: lldb\`)` };
+  return { commands: debuggerCommands(one.cmd, one.as) };
+}
+
+/**
+ * order with `session`: the commands the session runs (or, with `step`, one debugger step's commands), in order. Every
+ * stored platform must run the same commands, or there is no one right order; then the platforms that disagree are named.
+ */
+export function sessionOrder(result: SessionResult, step?: number): { order: string[] } | { problem: string } {
+  const lists: Array<[string, string[]]> = [];
+  for (const [platform, steps] of Object.entries(result.runs)) {
+    if (!steps?.length) continue;
+    const got = orderCommands(steps, step);
+    if (!got) continue;
+    if ('problem' in got) return { problem: `session "${result.id}" ${got.problem} on ${platform}` };
+    lists.push([platform, got.commands]);
+  }
+  if (!lists.length) return { problem: `session "${result.id}" has no stored run${step === undefined ? '' : ` with a step ${step}`}` };
+  const [first, ...rest] = lists;
   const other = rest.find(([, cmds]) => cmds.join('\n') !== first[1].join('\n'));
-  return other ? { problem: `session "${result.id}" runs different commands on ${first[0]} and ${other[0]}` } : { order: [...first[1]] };
+  if (other) return { problem: `session "${result.id}" runs different commands on ${first[0]} and ${other[0]}` };
+  return first[1].length ? { order: first[1] } : { problem: `session "${result.id}" step ${step} passes no debugger command` };
 }
 
 export const sameOrder = (given: readonly string[], want: readonly string[]): boolean => given.length === want.length && given.every((x, i) => x === want[i]);
