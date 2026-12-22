@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "title": "Toolchain Lab",
+  "binary": "credit",
+  "sources": [
+    "main.c",
+    "luhn.c"
+  ],
+  "warnings": "error",
+  "memory": true,
+  "analysis": true,
+  "tests": [
+    {
+      "name": "Visa, 16 digits",
+      "run": {
+        "stdin": "4012888888881881\n"
+      },
+      "expect": {
+        "stdout": "Number: VISA\n",
+        "exit": 0
+      },
+      "hint": "Watch how many digits the program thinks this number has."
+    },
+    {
+      "name": "Mastercard, 16 digits",
+      "run": {
+        "stdin": "5555555555554444\n"
+      },
+      "expect": {
+        "stdout": "Number: MASTERCARD\n",
+        "exit": 0
+      },
+      "hint": "Break on the line that picks the network and print what it compares."
+    },
+    {
+      "name": "Visa, 13 digits",
+      "run": {
+        "stdin": "4222222222222\n"
+      },
+      "expect": {
+        "stdout": "Number: VISA\n",
+        "exit": 0
+      },
+      "hint": "Put a watch on the running totals: is every digit added?"
+    },
+    {
+      "name": "Amex, 15 digits",
+      "run": {
+        "stdin": "378282246310005\n"
+      },
+      "expect": {
+        "stdout": "Number: AMEX\n",
+        "exit": 0
+      },
+      "hint": "Count the digits that reach a total, then count the digits of the number."
+    },
+    {
+      "name": "a failed checksum",
+      "run": {
+        "stdin": "4111111111111112\n"
+      },
+      "expect": {
+        "stdout": "Number: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "an unknown network",
+      "run": {
+        "stdin": "6011111111111117\n"
+      },
+      "expect": {
+        "stdout": "Number: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "a one-digit number",
+      "run": {
+        "stdin": "1\n"
+      },
+      "expect": {
+        "stdout": "Number: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "make builds credit",
+      "make": {
+        "target": "credit",
+        "expectRebuild": [
+          "main.c",
+          "luhn.c"
+        ]
+      },
+      "hint": "credit needs main.o and luhn.o as prerequisites."
+    },
+    {
+      "name": "main.o is rebuilt when luhn.h changes",
+      "make": {
+        "target": "main.o",
+        "expectRebuild": [
+          "luhn.h"
+        ]
+      },
+      "hint": "List the headers main.c includes among the prerequisites of main.o."
+    },
+    {
+      "name": "luhn.o is rebuilt when luhn.h changes",
+      "make": {
+        "target": "luhn.o",
+        "expectRebuild": [
+          "luhn.h"
+        ]
+      },
+      "hint": "List luhn.h among the prerequisites of luhn.o."
+    },
+    {
+      "name": "diagnosis.md: report 1",
+      "file": {
+        "path": "diagnosis.md",
+        "expect": {
+          "matches": "(?:^|\\n)## Report 1[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*main\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*card_key(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*ubsan[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
+        }
+      },
+      "hint": "Fill in all five lines under \"## Report 1\": the file, the function, the tool, the symptom and your fix."
+    },
+    {
+      "name": "diagnosis.md: report 2",
+      "file": {
+        "path": "diagnosis.md",
+        "expect": {
+          "matches": "(?:^|\\n)## Report 2[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*luhn\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*luhn_valid(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:valgrind|analyzer)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
+        }
+      },
+      "hint": "Fill in all five lines under \"## Report 2\": the file, the function, the tool, the symptom and your fix."
+    },
+    {
+      "name": "diagnosis.md: report 3",
+      "file": {
+        "path": "diagnosis.md",
+        "expect": {
+          "matches": "(?:^|\\n)## Report 3[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*main\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*count_digits(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:gdb|lldb|debugger)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
+        }
+      },
+      "hint": "Fill in all five lines under \"## Report 3\": the file, the function, the tool, the symptom and your fix."
+    },
+    {
+      "name": "diagnosis.md: report 4",
+      "file": {
+        "path": "diagnosis.md",
+        "expect": {
+          "matches": "(?:^|\\n)## Report 4[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*luhn\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*luhn_valid(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:watch|gdb|lldb|debugger)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
+        }
+      },
+      "hint": "Fill in all five lines under \"## Report 4\": the file, the function, the tool, the symptom and your fix."
+    }
+  ]
+}

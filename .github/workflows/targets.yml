@@ -93,7 +93,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04-arm]
-        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt]
+        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, toolchain-lab]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
@@ -113,6 +113,9 @@ jobs:
           - project: m03-gdb-hunt
             path: content/modules/m03-going-native/exercises/m03-gdb-hunt
             exercise: m03-gdb-hunt
+          # P3 (lesson 3.7 onwards): its static analysis check is what proves the analyser on Apple clang.
+          - project: toolchain-lab
+            path: content/modules/m03-going-native/project/toolchain-lab
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:

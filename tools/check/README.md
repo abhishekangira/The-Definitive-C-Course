@@ -212,7 +212,7 @@ valgrind, and with stand-in compilers that have no analyser or whose analyser cr
 
 ## Platforms verified by CI
 
-The `project-runner` job in `.github/workflows/targets.yml` builds the Mario and Credit project zips, the `fixtures/caesar` zip and the zips of the LT exercises
+The `project-runner` job in `.github/workflows/targets.yml` builds the Mario, Credit and Toolchain Lab project zips, the `fixtures/caesar` zip and the zips of the LT exercises
 `m03-doctor` (lesson 3.1), `m03-stages` (lesson 3.2) and `m03-gdb-hunt` (lesson 3.3; their codes name the exercise, so their matrix entries set `exercise:`), runs `make test` on the starter
 (must exit non-zero and print a progress code) and on the `--solution` zip (must exit 0 and print a completion token), and
 checks each code with `verifyCode()`. Before that, once per runner (in the Mario job), it runs `node check.mjs --doctor`; the
