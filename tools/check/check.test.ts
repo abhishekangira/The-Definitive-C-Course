@@ -542,6 +542,18 @@ describe('static analysis (spec.analysis)', () => {
     expect(a.message).toContain('no analyser is available');
   }, 60_000);
 
+  it('fails when valgrind itself is killed, but not when the program crashes under it', () => {
+    const bin = path.join(tmp, `vg${++n}`);
+    mkdirSync(bin);
+    // Creates its report, as valgrind does, then is killed as the kernel would when memory runs out.
+    writeFileSync(path.join(bin, 'valgrind'), '#!/bin/sh\nfor a in "$@"; do case "$a" in --log-file=*) : > "${a#--log-file=}";; esac; done\n[ "$1" = --version ] && exit 0\nkill -9 $$\n');
+    chmodSync(path.join(bin, 'valgrind'), 0o755);
+    const { a } = analyse({ 'main.c': CLEAN }, { env: { PATH: `${bin}:${process.env.PATH}` } });
+    expect(a).toMatchObject({ status: 'fail', message: 'valgrind was killed by SIGKILL, so uninitialised values were not checked' });
+    const crash = analyse({ 'main.c': '#include <stdlib.h>\nint main(void) { abort(); }\n' });
+    expect(crash.a).toMatchObject({ status: 'pass', note: 'gcc -fanalyzer, valgrind' });
+  }, 60_000);
+
   it('is skipped, never passed, when there is no analyser, and says so', () => {
     const cc = gccWithout('echo "gcc: error: unrecognized command-line option \'-fanalyzer\'" >&2; exit 1');
     const { r, a } = analyse({ 'main.c': CLEAN }, { env: NO_VALGRIND, args: ['--cc', cc] });

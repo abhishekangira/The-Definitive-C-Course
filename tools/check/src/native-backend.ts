@@ -471,15 +471,18 @@ export class NativeBackend implements ExecBackend<NativeArtifact> {
     }
     for (const o of runs) {
       const limit = this.opts.toolTimeoutMs ?? Math.max(o.timeoutMs * 4, 20_000);
-      // The report goes to its own file: on stderr a program's unfinished line would run into its first line.
+      // The report goes to its own file: on stderr a program's unfinished line would run into its first line. No -q, which
+      // would leave out "Process terminating" for a program that aborts.
       const log = path.join(this.work, `valgrind-${++this.builds}.log`);
-      const r = await shGroup('valgrind', ['-q', `--error-exitcode=${VALGRIND_EXIT}`, '--leak-check=no', '--track-origins=yes', `--log-file=${log}`, exe, ...(o.args ?? [])],
+      const r = await shGroup('valgrind', [`--error-exitcode=${VALGRIND_EXIT}`, '--leak-check=no', '--track-origins=yes', `--log-file=${log}`, exe, ...(o.args ?? [])],
         { cwd: this.dir, input: o.stdin, timeout: limit });
       const report = existsSync(log) ? readFileSync(log, 'utf8') : undefined;
       for (const u of parseValgrindUninitialised(report ?? '', this.opts.learnerFiles ?? sources)) if (!out.uninitialised.includes(u)) out.uninitialised.push(u);
       // valgrind's own errors stay on stderr when it cannot start, and go to the log once it runs.
       const failure = toolFailure('valgrind', { ...r, stderr: `${r.stderr}\n${report ?? ''}` }, limit, 'uninitialised values', false, VALGRIND_OWN_ERROR)
-        ?? (report === undefined ? 'valgrind wrote no report, so uninitialised values were not checked' : undefined);
+        ?? (report === undefined ? 'valgrind wrote no report, so uninitialised values were not checked' : undefined)
+        // A program that crashes takes valgrind down with its signal, and the report says so; any other death is the tool's.
+        ?? (r.signal && !report?.includes('Process terminating with default action of signal') ? `valgrind was killed by ${r.signal}, so uninitialised values were not checked` : undefined);
       // Stop at the first run without a result: every later one would wait as long.
       if (failure) { out.error ??= failure; return; }
     }
