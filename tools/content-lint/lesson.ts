@@ -14,11 +14,12 @@ import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Code, Root, RootContent } from 'mdast';
 import { countWords, groupCards, INTERACTIONS, MEDIA, NEUTRAL } from '../../src/content-model/cards';
-import type { SampleMeta, SessionResult, SessionsFile } from '../../src/content-model/types';
+import type { SampleMeta, SessionResult, SessionsFile, TraceFile } from '../../src/content-model/types';
 import { transcriptTabs } from '../../src/components/transcript-tabs';
+import { orderCommands, sessionOrder, spStackOptions, spSteps } from '../../src/interactions/quiz-answers';
 import { isLinkerReport } from '../../src/interactions/report-questions';
 import { floatDrillBits, floatFromBits, hasExactDecimal } from '../../src/visualizers/numbers';
-import { lowerCodeFence } from '../mdx/remark-course';
+import { answerInstance, lowerCodeFence } from '../mdx/remark-course';
 import { parseFenceMeta } from '../verify/meta';
 import { discoverSessions, SESSION_CFLAGS, stepsFor, type SessionSpec } from '../verify/session';
 import { TRACE_CFLAGS } from '../trace/trace';
@@ -381,6 +382,103 @@ function checkCompilerError(node: JsxNode, r: FileReporter, mod: ModuleCtx, site
   }
 }
 
+/**
+ * sp (the quiz item and <StepPredict>): the trace needs a step after `line`, and the stack after `step`, before it and
+ * after `next` must all differ (a line that calls a function). Returns what is wrong; nothing while the trace is missing.
+ */
+export function spLineProblem(site: SiteCtx, sample: string, at: number): string | undefined {
+  const file = path.join(site.tracesRoot, `${sample}.json`);
+  if (!existsSync(file)) return undefined;
+  const trace = JSON.parse(readFileSync(file, 'utf8')) as TraceFile;
+  if (!spSteps(trace, at)) return `line ${at} of "${sample}" never runs, or nothing runs after it: the trace has no step to ask about`;
+  if (!spStackOptions(trace, at)) return `at line ${at} of "${sample}", the call stack after \`step\`, the one before it and the one after \`next\` are not all different, so the stack question has no wrong answers: pause at a line that calls a function`;
+  return undefined;
+}
+
+const ORDER_PLATFORMS = ['linux-gcc', 'linux-clang', 'macos'] as const;
+
+/**
+ * order with a session (the quiz item and <Order>): the stored run is the answer key, so the session must run exactly
+ * `items` in this order on every platform (with `step`, as that debugger step's commands), never one command twice.
+ */
+export function orderProblems(spec: SessionSpec, stored: SessionResult | undefined, items: readonly string[], step: number | undefined): Array<{ field: 'session' | 'step' | 'items'; rule: 'quiz-order'; message: string }> {
+  const out: ReturnType<typeof orderProblems> = [];
+  const add = (field: 'session' | 'step' | 'items', message: string) => out.push({ field, rule: 'quiz-order', message });
+  const runs = ORDER_PLATFORMS.map(p => ({ p, got: orderCommands(stepsFor(spec, p).map(s => ({ cmd: s.run.trim(), as: s.as })), step) }))
+    .filter(x => x.got && !('commands' in x.got && !x.got.commands.length && step === undefined));
+  const bad = runs.find(x => 'problem' in x.got!);
+  if (bad) { add('step', `session "${spec.id}" ${(bad.got as { problem: string }).problem} on ${bad.p}`); return out; }
+  if (!runs.length) { add('step', `session "${spec.id}" has no step ${step}`); return out; }
+  const lists = runs.map(x => ({ p: x.p, commands: (x.got as { commands: string[] }).commands }));
+  for (const { p, commands } of lists) {
+    const twice = commands.find((x, i) => commands.indexOf(x) !== i);
+    if (twice !== undefined) { add('session', `session "${spec.id}" runs \`${twice}\` twice (on ${p}): an order item's session must not repeat a command, or two orders are right`); break; }
+  }
+  const want = items.join('\n');
+  const off = lists.filter(x => x.commands.join('\n') !== want).map(x => x.p);
+  if (off.length) add('items', `session "${spec.id}" does not run \`items\` in this order on ${off.join(' and ')}: its ${step === undefined ? 'steps' : `step ${step} commands`} must be exactly the items, in order, on every platform (the stored run is the answer key)`);
+  const key = stored && sessionOrder(stored, step);
+  if (key && !off.length && ('problem' in key || key.order.join('\n') !== want)) add('items', `the stored run of session "${spec.id}" ${'problem' in key ? `is no answer key: ${key.problem}` : 'runs other commands than `items`'}: run npm run verify`);
+  return out;
+}
+
+/**
+ * <StepPredict> and <Order> are scored under an id read from their props (`answerInstance`), so what names them must be a
+ * literal and nothing may be spread over it: otherwise the item renders but its answer is never saved or counted.
+ */
+function checkScoredProps(node: JsxNode, names: string[], r: FileReporter): boolean {
+  const at = line(node);
+  if (hasSpread(node)) {
+    r.error(at, 'interaction-props', `<${node.name}> takes no spread props (\`{...x}\`): write each prop out, so the answer can be checked and scored`);
+    return false;
+  }
+  const given = names.filter(n => attr(node, n).present);
+  if (given.length === names.length && answerInstance(node) === undefined) {
+    r.error(at, 'interaction-props', `<${node.name}> ${names.map(n => `\`${n}\``).join(' and ')} must be written as literals (${node.name === 'Order' ? 'session="…"' : 'sample="…" line={5}'}): otherwise the answer is never scored`);
+    return false;
+  }
+  return true;
+}
+
+function checkStepPredict(node: JsxNode, r: FileReporter, mod: ModuleCtx, site: SiteCtx): void {
+  const at = line(node);
+  if (!checkScoredProps(node, ['sample', 'line'], r)) return;
+  const sample = requireText(node, 'sample', 'StepPredict', r, 'interaction-props');
+  const paused = attr(node, 'line');
+  const n = Number(paused.value);
+  if (paused.value === UNKNOWN || !paused.present || !Number.isInteger(n) || n < 1) {
+    r.error(at, 'interaction-props', '<StepPredict> needs `line`, the source line the debugger is paused before, e.g. line={5}');
+    return;
+  }
+  if (!sample || !checkSampleRef(sample, mod, site, r, at, true, '<StepPredict>')) return;
+  const problem = spLineProblem(site, sample, n);
+  if (problem) r.error(at, 'interaction-props', `<StepPredict>: ${problem}`);
+}
+
+function checkOrder(node: JsxNode, r: FileReporter, mod: ModuleCtx, site: SiteCtx): void {
+  const at = line(node);
+  if (!checkScoredProps(node, ['session'], r)) return;
+  const session = requireText(node, 'session', 'Order', r, 'interaction-props');
+  const items = attr(node, 'items').value;
+  if (!Array.isArray(items) || items.length < 2 || !items.every(x => typeof x === 'string' && x.trim())) {
+    r.error(at, 'interaction-props', '<Order> needs `items`: at least two commands, listed in their correct order');
+    return;
+  }
+  const given = attr(node, 'step');
+  const step = given.present ? Number(given.value) : undefined;
+  if (step !== undefined && (given.value === UNKNOWN || !Number.isInteger(step) || step < 1)) {
+    r.error(at, 'interaction-props', '<Order> `step` must be a step number (1 or more)');
+    return;
+  }
+  if (!session) return;
+  const spec = moduleSessions(site, mod.id).find(x => x.id === session);
+  if (!spec) {
+    r.error(at, 'quiz-order', `<Order>: no session "${session}" in this module (modules/${mod.name}/sessions/${session}/session.yaml)`);
+    return;
+  }
+  for (const p of orderProblems(spec, storedSessions(site, mod.id)?.sessions[session], items as string[], step)) r.error(at, p.rule, `<Order>: ${p.message}`);
+}
+
 function checkNumberDrill(node: JsxNode, r: FileReporter): void {
   const exercise = attr(node, 'exercise');
   if (exercise.present) return; // resolved by the generic `exercise` rule
@@ -548,6 +646,8 @@ export function checkLesson(lesson: LoadedLesson, mod: ModuleCtx, site: SiteCtx,
         break;
       }
       case 'NumberDrill': checkNumberDrill(node, r); break;
+      case 'StepPredict': checkStepPredict(node, r, mod, site); break;
+      case 'Order': checkOrder(node, r, mod, site); break;
       case 'Exercise': {
         const id = requireText(node, 'id', 'Exercise', r, 'exercise-ref');
         if (id) checkExerciseRef(id, mod, site, r, at);
