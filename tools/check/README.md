@@ -61,6 +61,7 @@ apply to it too.
    sources with `-std=c17 -Wall -Wextra -pedantic -g -O0 -lm`. If this fails, every other check is skipped.
 2. Each entry of `tests`, in order: I/O tests, unit tests (harness), make tests, scan tests, file tests.
 3. `no memory errors or leaks`, when `memory` (or `leakcheck`) is set.
+4. `static analysis`, when `analysis` is set (below).
 
 Memory check by platform: Linux and WSL use ASan + UBSan, with LeakSanitizer for leaks (a container that
 forbids ptrace falls back to valgrind). macOS uses ASan + UBSan with `detect_leaks=0` and runs
@@ -76,6 +77,23 @@ valgrind that prints an error of its own (a stderr line starting with `valgrind:
 `valgrind reported an error of its own (exit status 1), so memory errors and leaks were not checked`, and a
 program that doesn't finish under ASan. It is never a pass, a note or a skip.
 
+### `static analysis`
+
+`"analysis": true` adds one check for uses of uninitialised values, which ASan and UBSan do not see (`src/analysis.ts`):
+
+- the compiler's analyser reads each source file: `gcc -fanalyzer` (`-Wanalyzer-use-of-uninitialized-value`) or
+  `clang --analyze`, Apple clang included (checkers `core.uninitialized.*`), matched by the id in brackets, not the message;
+- on Linux and WSL, when valgrind is installed, it also runs a plain build with each I/O test's input.
+
+Only an uninitialised value fails the check. The analyser's other findings are printed as notes on a pass. The pass
+line names the tools that ran. With no tool at all (a compiler without an analyser, and no valgrind) the check is skipped
+with that reason, and a tool that ran but gave no result fails it. A skip is never a pass. The browser skips it.
+
+Limits: both analysers look at one source file at a time, so a value left unset in one file and read in another is seen
+only by valgrind (not on macOS). Clang reports an uninitialised operand of arithmetic under
+`core.UndefinedBinaryOperatorResult`, which is only a note: write a seeded bug so that the value is first copied,
+assigned from or branched on.
+
 ## `check.json`
 
 `check.json` is a `TestsSpec` (`src/content-model/types.ts`); exercises call the same file `tests.json`.
@@ -89,6 +107,7 @@ program that doesn't finish under ASan. It is never a pass, a note or a skip.
   "sources": ["caesar.c"],           // files the learner submits; the first one defines main
   "warnings": "error",               // "error" (default) or "allow"
   "memory": true,                    // native memory check (browser exercises use "leakcheck")
+  "analysis": true,                  // native "static analysis" check for uninitialised values
   "tests": [
     { "name": "encrypts \"a\" with key 1",
       "run": { "args": ["1"], "stdin": "a\n", "timeoutMs": 2000 },
@@ -187,7 +206,8 @@ valgrind that never exits, a valgrind that reports its own error (`VALGRIND_LIB`
 valgrind leak pass next to ASan (`LSAN_OPTIONS` with a `leak:*` suppression turns LeakSanitizer off, plus a control with a working valgrind), a stand-in that prints `Valgrind: FATAL: …`, a program whose
 `valgrind: hi` on stdout and mid-line `valgrind` on stderr still pass, a program that times out under ASan, make tests, file tests (present, missing, wrong, binary), `--doctor` (this machine,
 `CHECK_PLATFORM=darwin` with and without stand-in macOS commands, `CHECK_NO_SANITIZERS=1`, no compiler), the zips
-and the generated Makefile are covered too.
+and the generated Makefile are covered too. The `static analysis` check runs with gcc and clang-22, with and without
+valgrind, and with stand-in compilers that have no analyser or whose analyser crashes.
 
 ## Platforms verified by CI
 

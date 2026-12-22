@@ -463,6 +463,82 @@ describe('file checks', () => {
   }, 60_000);
 });
 
+describe('static analysis (spec.analysis)', () => {
+  const NAME = 'static analysis';
+  const MAIN = (body: string, extra = '') => `#include <stdio.h>\n${extra}int main(void) {\n${body}\n}\n`;
+  const CLEAN = MAIN('    int n;\n    if (scanf("%d", &n) != 1) return 1;\n    printf("%d\\n", n);\n    return 0;');
+  // `total` is never set when n <= 0. -Wall says nothing about it at -O0 (the loop in between stops clang's), and ASan cannot see it.
+  const UNINIT = MAIN([
+    '    int n, total, copy;', '    if (scanf("%d", &n) != 1) return 1;', '    if (n > 0) total = n;',
+    '    for (int i = 0; i < n; i++) puts(".");', '    copy = total;', '    puts(copy > 0 || n <= 0 ? "ok" : "no");', '    return 0;',
+  ].join('\n'));
+  const LEAK = '#include <stdlib.h>\nvoid drop(void);\nvoid drop(void) { int *p = malloc(sizeof *p); if (p) *p = 1; }\n';
+
+  function analyse(files: Record<string, string>, opts: { stdin?: string; env?: NodeJS.ProcessEnv; args?: string[] } = {}) {
+    const dir = path.join(tmp, `a${++n}`);
+    const spec = { version: 1, sources: Object.keys(files), analysis: true, tests: [{ name: 'runs', run: { stdin: opts.stdin ?? '1\n' }, expect: { exit: 0 } }] };
+    writeFiles(dir, { 'check.json': JSON.stringify(spec), 'check.mjs': readFileSync(checkMjs, 'utf8'), ...files });
+    const r = checkJson(dir, opts.args, opts.env);
+    return { r, a: byName(r, NAME), dir };
+  }
+  /** macOS as far as check.mjs can tell: the analyser alone, without valgrind. */
+  const NO_VALGRIND = { CHECK_PLATFORM: 'darwin' };
+  /** A "compiler" that is gcc except that --version works and `-fanalyzer` does what `body` says. */
+  function gccWithout(body: string): string {
+    const file = path.join(tmp, `cc${++n}`);
+    writeFileSync(file, `#!/bin/sh\nfor a in "$@"; do if [ "$a" = -fanalyzer ]; then ${body}; fi; done\nexec gcc "$@"\n`);
+    chmodSync(file, 0o755);
+    return file;
+  }
+
+  it('passes a clean program and names the tools that ran', () => {
+    const { r, a } = analyse({ 'main.c': CLEAN });
+    expect(a).toMatchObject({ kind: 'analysis', status: 'pass', note: 'gcc -fanalyzer, valgrind' });
+    expect(r.allPassed).toBe(true);
+  }, 60_000);
+
+  it.each([['gcc', 'gcc -fanalyzer', '-Wanalyzer-use-of-uninitialized-value'], ['clang-22', 'clang --analyze', 'core.uninitialized.']])(
+    "fails on a read %s's analyser finds, although the program compiles warning-free and its I/O test passes", (cc, tool, id) => {
+      const { r, a } = analyse({ 'main.c': UNINIT }, { env: NO_VALGRIND, args: ['--cc', cc] });
+      expect(r.bits).toBe('110');
+      expect(a.status).toBe('fail');
+      expect(a.message).toContain('a value is used before it is set: main.c:7:');
+      expect(a.message).toContain(id);
+      expect(a.details).toContain(`checked with ${tool}`);
+    }, 60_000);
+
+  it.each(['gcc', 'clang-22'])('only notes an analyser finding that is not about uninitialised values (%s)', cc => {
+    const { a } = analyse({ 'main.c': CLEAN, 'drop.c': LEAK }, { env: NO_VALGRIND, args: ['--cc', cc] });
+    expect(a.status).toBe('pass');
+    expect(a.note).toMatch(/note \(not a failure\): drop\.c:3: .*(leak|Malloc)/i);
+  }, 60_000);
+
+  it('fails on what only valgrind sees: a value left unset in one file and read in another', () => {
+    const files = {
+      'main.c': MAIN('    int n, total;\n    if (scanf("%d", &n) != 1) return 1;\n    fill(&total, n);\n    puts(total > 0 || n <= 0 ? "ok" : "no");\n    return 0;', 'void fill(int *out, int n);\n'),
+      'fill.c': 'void fill(int *out, int n);\nvoid fill(int *out, int n) { if (n > 0) *out = n; }\n',
+    };
+    const { a } = analyse(files, { stdin: '0\n' });
+    expect(a).toMatchObject({ status: 'fail', message: 'a value is used before it is set: main.c:7: Conditional jump or move depends on uninitialised value(s)' });
+    expect(a.details).toContain('checked with gcc -fanalyzer and valgrind');
+    expect(analyse(files, { stdin: '0\n', env: NO_VALGRIND }).a.status).toBe('pass');
+  }, 60_000);
+
+  it('is skipped, never passed, when there is no analyser, and says so', () => {
+    const cc = gccWithout('echo "gcc: error: unrecognized command-line option \'-fanalyzer\'" >&2; exit 1');
+    const { r, a } = analyse({ 'main.c': CLEAN }, { env: NO_VALGRIND, args: ['--cc', cc] });
+    expect(a.status).toBe('skip');
+    expect(a.message).toContain('no analyser is available');
+    expect(r).toMatchObject({ allPassed: false, bits: '110' });
+  }, 60_000);
+
+  it('fails when the analyser gives no result, saying what was not checked', () => {
+    const cc = gccWithout('echo "cc1: internal compiler error" >&2; exit 4');
+    const { a } = analyse({ 'main.c': CLEAN }, { args: ['--cc', cc] });
+    expect(a).toMatchObject({ status: 'fail', message: 'gcc -fanalyzer failed (exit status 4), so uninitialised values were not checked' });
+  }, 60_000);
+});
+
 describe('the zip the app builds in the browser (buildZipFromFolder), used the way a learner would', () => {
   /** The files the app loads for a project folder (src/content-runtime/course.ts folderFiles): no solution/, no yaml/mdx. */
   function appFolder(): Record<string, string> {

@@ -12,8 +12,9 @@ import path from 'node:path';
 import type { Diagnostic } from '../../../src/content-model/types';
 import { parseDiagnostics } from '../../../src/runtime/compile-core';
 import { decodeBytes } from '../../../src/testing/compare';
-import type { CompileOptions, CompileOutcome, ExecBackend, ExecOutcome, ExecRunOptions, MakeOptions, MakeOutcome } from '../../../src/testing/exec';
+import type { AnalysisOutcome, CompileOptions, CompileOutcome, ExecBackend, ExecOutcome, ExecRunOptions, MakeOptions, MakeOutcome } from '../../../src/testing/exec';
 import { parseLeaksReport, parseSanitizerReport, parseValgrindReport, type MemoryIssue } from '../../../src/testing/memory';
+import { analyserArgs, parseAnalyser, parseValgrindUninitialised, type AnalyserKind } from './analysis';
 
 export const STRICT_FLAGS = ['-std=c17', '-Wall', '-Wextra', '-pedantic', '-g', '-O0'];
 export const SANITIZE_FLAGS = ['-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-sanitize-recover=all'];
@@ -425,4 +426,57 @@ export class NativeBackend implements ExecBackend<NativeArtifact> {
     }
     return { ok: true, exit: 0, output, notRebuilt };
   }
+  async analyze(sources: string[], runs: ExecRunOptions[]): Promise<AnalysisOutcome> {
+    const out: AnalysisOutcome = { tools: [], uninitialised: [], notes: [] };
+    this.runAnalyser(sources, out);
+    if (this.capabilities().valgrind) await this.analyseRuns(sources, runs, out);
+    if (!out.tools.length && !out.error) {
+      out.unavailable = `no analyser is available: ${this.name} has no -fanalyzer or --analyze, and valgrind is not installed`;
+    }
+    return out;
+  }
+
+  /** gcc -fanalyzer or clang --analyze, one source file at a time. A compiler without one leaves `out.tools` as it was. */
+  private runAnalyser(sources: string[], out: AnalysisOutcome): void {
+    if (this.compiler.kind === 'unknown') return;
+    const kind: AnalyserKind = this.compiler.kind === 'gcc' ? 'gcc' : 'clang';
+    const tool = kind === 'gcc' ? 'gcc -fanalyzer' : 'clang --analyze';
+    const limit = this.opts.toolTimeoutMs ?? 120_000;
+    for (const [n, source] of sources.entries()) {
+      const args = [`-I${this.dir}`, ...analyserArgs(kind, source, path.join(this.work, `analysis-${n}.o`))];
+      const r = sh(this.compiler.cc, args, { cwd: this.dir, timeout: limit, env: compilerEnv() });
+      // A compiler too old to have the analyser rejects the option itself.
+      if (r.status !== 0 && /unrecognized (command[- ]line )?option|unknown argument/i.test(r.stderr)) return;
+      if (r.status !== 0) {
+        out.error = toolFailure(tool, r, limit, 'uninitialised values') ?? [`${tool} failed (exit status ${r.status}), so uninitialised values were not checked`,
+          ...r.stderr.split('\n').filter(Boolean).slice(-5)].join('\n');
+        return;
+      }
+      const found = parseAnalyser(kind, r.stderr);
+      out.uninitialised.push(...found.uninitialised);
+      out.notes.push(...found.notes);
+    }
+    out.tools.push(tool);
+  }
+
+  /** valgrind over a plain build, once for each I/O test's input: it sees what the analyser cannot follow across files. */
+  private async analyseRuns(sources: string[], runs: ExecRunOptions[], out: AnalysisOutcome): Promise<void> {
+    if (!runs.length) return;
+    const exe = path.join(this.work, 'analysis-program');
+    if (!this.build(sources, new Set(), [], exe).ok) {
+      out.error ??= 'the program did not build for valgrind, so uninitialised values were not checked';
+      return;
+    }
+    for (const o of runs) {
+      const limit = this.opts.toolTimeoutMs ?? Math.max(o.timeoutMs * 4, 20_000);
+      const r = await shGroup('valgrind', ['-q', `--error-exitcode=${VALGRIND_EXIT}`, '--leak-check=no', '--track-origins=yes', exe, ...(o.args ?? [])],
+        { cwd: this.dir, input: o.stdin, timeout: limit });
+      for (const u of parseValgrindUninitialised(r.stderr, this.opts.learnerFiles ?? sources)) if (!out.uninitialised.includes(u)) out.uninitialised.push(u);
+      const failure = toolFailure('valgrind', r, limit, 'uninitialised values', false, VALGRIND_OWN_ERROR);
+      // Stop at the first run without a result: every later one would wait as long.
+      if (failure) { out.error ??= failure; return; }
+    }
+    out.tools.push('valgrind');
+  }
+
 }

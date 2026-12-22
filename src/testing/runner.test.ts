@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Diagnostic, TestsSpec } from '../content-model/types';
-import type { CompileOptions, CompileOutcome, ExecBackend, ExecOutcome, ExecRunOptions, MakeOptions, MakeOutcome } from './exec';
+import type { AnalysisOutcome, CompileOptions, CompileOutcome, ExecBackend, ExecOutcome, ExecRunOptions, MakeOptions, MakeOutcome } from './exec';
 import { outcomeFromWasi } from './exec';
 import { CHECK_H_FILE, HARNESS_FILE } from './harness';
 import { MEMORY_SLOWDOWN, plannedTests, runTests, type TestResult } from './runner';
@@ -381,3 +381,36 @@ describe('outcomeFromWasi', () => {
     expect(outcomeFromWasi({ kind: 'exit', exitCode: 0, ms: 1, leakcheck: leak }, '', '').leakcheck).toBe(leak);
   });
 });
+
+describe('the static analysis check (spec.analysis)', () => {
+  const spec: TestsSpec = { version: 1, sources: ['main.c'], memory: true, analysis: true, tests: [{ name: 'runs', run: { stdin: 'x\n', args: ['a'] }, expect: { exit: 0 } }] };
+  const files = { 'main.c': 'int main(void) { return 0; }\n' };
+  const run = async (outcome?: Partial<AnalysisOutcome>) => {
+    const { backend } = fake({ run: () => ({}) });
+    const calls: Array<{ sources: string[]; runs: ExecRunOptions[] }> = [];
+    if (outcome) backend.analyze = async (sources, runs) => { calls.push({ sources, runs }); return { tools: ['gcc -fanalyzer'], uninitialised: [], notes: [], ...outcome }; };
+    const r = await runTests(spec, files, {}, backend);
+    return { a: r.results[3], r, calls };
+  };
+
+  it('is planned after the memory check', () => {
+    expect(plannedTests(spec).map(p => p.kind)).toEqual(['compile', 'io', 'memory', 'analysis']);
+  });
+  it('is skipped by a backend with no analyser (the browser): never a pass', async () => {
+    const { a, r } = await run();
+    expect(a).toMatchObject({ name: 'static analysis', status: 'skip' });
+    expect(r.bits).toBe('1110');
+  });
+  it("gives the backend every I/O test's input, with the memory check's longer time limit", async () => {
+    const { a, calls } = await run({});
+    expect(calls).toEqual([{ sources: ['main.c'], runs: [{ stdin: 'x\n', args: ['a'], timeoutMs: 2000 * MEMORY_SLOWDOWN }] }]);
+    expect(a).toMatchObject({ status: 'pass', note: 'gcc -fanalyzer' });
+  });
+  it('fails on an uninitialised value, passes with only a note, fails on a tool without a result, skips without a tool', async () => {
+    expect((await run({ uninitialised: ['main.c:3: x [core.uninitialized.Assign]'] })).a).toMatchObject({ status: 'fail', message: 'a value is used before it is set: main.c:3: x [core.uninitialized.Assign]' });
+    expect((await run({ notes: ['main.c:4: dead store'] })).a).toMatchObject({ status: 'pass', note: 'gcc -fanalyzer; note (not a failure): main.c:4: dead store' });
+    expect((await run({ error: 'valgrind did not finish, so uninitialised values were not checked' })).a).toMatchObject({ status: 'fail' });
+    expect((await run({ tools: [], unavailable: 'no analyser is available' })).a).toMatchObject({ status: 'skip', message: 'no analyser is available' });
+  });
+});
+

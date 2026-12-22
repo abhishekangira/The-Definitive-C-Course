@@ -168,6 +168,8 @@ export interface TestsSpec {
   leakcheck?: boolean;
   /** Native only: memory check (ASan+UBSan, LSan/leaks/valgrind). */
   memory?: boolean;
+  /** Native only: the "static analysis" check for uninitialised values (gcc -fanalyzer or clang --analyze, plus valgrind). */
+  analysis?: boolean;
   tests: Array<IoTest | UnitTest | MakeTest | ScanTest | FileTest>;
 }
 
