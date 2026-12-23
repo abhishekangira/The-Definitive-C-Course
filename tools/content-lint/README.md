@@ -138,6 +138,7 @@ A quiz file is a YAML list of items (or an object with `items`, `pool` or `quest
 | `quiz-order` | error | An `order` item with `session`, and a lesson's `<Order>`: the session exists and runs exactly `items` (with `step`, that gdb or lldb step's `-ex`/`-o` commands), in that order, on every platform it runs on (its `session.yaml`), never runs one command twice, and the stored run (when `verify` has written it) ran the same commands everywhere. |
 | `quiz-id` | error | Item ids are unique within the module. |
 | `quiz-meta` | error | The item's `meta` parses (same parser as `tools/verify`) and does not set `id=`. |
+| `quiz-predict64` | error | Only a `predict` item may have a 64-bit question (`predict64="…"`): no other type asks it. Use `predict64=none reason="…"`. |
 | `checkpoint-composition` | error | 8 to 12 items, including: a **write-code** item (`exercise` whose exercise has kind `ct`, or `lt`), a **fix-a-bug** item (kind `fb`, or `lt`; the two must be different items, so one `lt` cannot be both), a **memory/stepper** item (`md` or `sp`), a **compiler/tool-message** item (`ce`), and at least one **transfer** item (`transfer: true`). Every missing part is reported. |
 | `retrieval-composition` | error / warning | 6 to 10 items; for modules 2 and up, a warning when no item comes from the previous module, or (module 3 and up) all items come from one module. |
 | `retrieval-from` | error | Every item has `from`: `js` in Module 1 (and only there), an earlier module that is in `course.yaml` elsewhere. `module.yaml` `retrieval.sources` must list exactly the modules the items come from (`module-yaml`). |
@@ -145,6 +146,20 @@ A quiz file is a YAML list of items (or an object with `items`, `pool` or `quest
 The sample rules of the lesson section (`ub-prediction`, `platform-predict64`, `posix-*`, `sample-id`, `duplicate-sample`, `match-format`)
 also apply to the code of quiz items; `predict` items are predicted by output, `outcome` by outcome, `choice` by choices,
 and `ce`, `md`, `sp` have no prediction. The `match-format` warning is lessons only; its error applies to quiz code too.
+
+A `predict` item can ask for both outputs of a program, in the browser and on a 64-bit machine. Give it a 64-bit question:
+the quiz then shows a second field, and the item is right only when both fields are. The 64-bit answer is the stored
+x86-64 Linux run, whatever platform the learner chose.
+
+```yaml
+- id: m04-cp-sizes
+  type: predict
+  prompt: "The array holds `long`s. What does this program print?"
+  code: |
+    …
+  meta: platform predict64="On a 64-bit Linux or Mac machine, what does the same program print?"
+  explain: "…"
+```
 
 ## Code map
 

@@ -531,8 +531,13 @@ export async function answerQuiz(page: Page, mod: ModuleInfo, kind: 'retrieval' 
     const inner = topLevel(box);
     if (await inner.count()) { await completeInteraction(page, mod, inner.first()); continue; }
     const s = item.code ? sample(mod, item.id) : undefined;
-    if (item.type === 'predict') await box.locator('textarea').fill(normOutput(s!.answer.stdout));
-    else if (item.type === 'outcome') {
+    if (item.type === 'predict') {
+      await box.locator('textarea').first().fill(normOutput(s!.answer.stdout));
+      // A flagged sample with a 64-bit question has a second field, graded against the stored x86-64 Linux run.
+      if (s!.flagged && s!.meta.predict64 && s!.meta.predict64 !== 'none') {
+        await box.locator('textarea').last().fill(normOutput(nativeFor(s!, undefined).run?.stdout ?? ''));
+      }
+    } else if (item.type === 'outcome') {
       const label = { 'compile-error': "It doesn't compile", 'runtime-error': 'It compiles, then crashes or stops with an error', runs: 'It runs and exits normally' }[outcomeKey(s!.answer.outcome)]!;
       await box.getByLabel(label).check();
     } else if (item.type === 'choice' || item.type === 'ce') {
