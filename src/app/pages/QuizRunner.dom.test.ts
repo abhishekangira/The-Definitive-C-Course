@@ -8,16 +8,17 @@ import { createRoot, type Root } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SessionsFile, TraceFile } from '../../content-model/types';
+import type { SamplesFile, SessionsFile, TraceFile } from '../../content-model/types';
 import type { QuizItem } from '../../content-runtime/course';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const read = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8');
 const m97 = JSON.parse(read('tools/verify/fixtures/generated/sessions/m97.json')) as SessionsFile;
 const trace = JSON.parse(read('src/generated/traces/add-frames.json')) as TraceFile;
+const m02 = JSON.parse(read('src/generated/samples/m02.json')) as SamplesFile;
 let items: QuizItem[] = [];
 vi.mock('../../content-runtime/course', () => ({
-  quizFor: () => items, samplesFor: async () => null, sessionsFor: async () => m97,
+  quizFor: () => items, samplesFor: async () => m02, sessionsFor: async () => m97,
   traceFor: async (id: string) => (id === 'add-frames' ? trace : null),
 }));
 vi.mock('../../progress/store', async orig => ({ ...await orig<typeof import('../../progress/store')>(), update: () => {}, noteActivity: () => {}, useProgress: () => ({ quizzes: {} }) }));
@@ -201,5 +202,61 @@ describe('QuizRunner order items with step', () => {
     expect(transcript).toContain('Breakpoint 1');
     expect(transcript.match(/exit status/g)).toHaveLength(1);
     expect(transcript).not.toContain('-o prog w.c');
+  });
+});
+
+describe('QuizRunner predict items about both platforms', () => {
+  // sizes-table is flagged: its stored browser output and x86-64 Linux output differ (`long` and pointers).
+  const sizes = m02.samples['sizes-table'];
+  const browser = sizes.answer.stdout;
+  const linux = sizes.results['linux-x86_64-gcc13']!.run!.stdout;
+  const both: QuizItem = { id: 'q-both', type: 'predict', prompt: 'What does it print?', sample: 'sizes-table', explain: 'x' };
+  const boxes = () => [...host.querySelectorAll('textarea')];
+  const labels = () => boxes().map(b => b.closest('label')!.querySelector('span')!.textContent);
+  const type = (i: number, value: string) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(boxes()[i], value);
+    boxes()[i].dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const disabled = () => host.querySelector('button[type="submit"]')!.hasAttribute('disabled');
+  const answer = async (first: string, second: string) => { await render(both); type(0, first); type(1, second); submit(); };
+
+  it('has two labelled fields and needs both before Submit', async () => {
+    expect(linux).not.toBe(browser);
+    await render(both);
+    expect(labels()).toEqual(['What exactly does it print in the browser?', sizes.meta.predict64]);
+    expect(disabled()).toBe(true);
+    type(0, browser);
+    expect(disabled()).toBe(true);
+    type(0, ''); type(1, linux);
+    expect(disabled()).toBe(true);
+    type(0, browser);
+    expect(disabled()).toBe(false);
+  });
+
+  it('is right with both outputs right', async () => {
+    await answer(browser, linux);
+    expect(verdict()).toContain('Correct.');
+    expect(host.textContent).not.toContain('it prints:');
+  });
+
+  it('marks only the browser output right as wrong, and shows both outputs', async () => {
+    await answer(browser, browser);
+    expect(verdict()).toContain('Not quite.');
+    const shown = [...host.querySelectorAll('p')].filter(p => p.textContent!.includes('it prints:')).map(p => p.textContent);
+    expect(shown).toEqual([`In the browser it prints: ${browser.trimEnd()}`, `On a 64-bit machine it prints: ${linux.trimEnd()}`]);
+  });
+
+  it('marks only the 64-bit output right as wrong', async () => {
+    await answer(linux, linux);
+    expect(verdict()).toContain('Not quite.');
+  });
+
+  it('keeps one field and the old label without a 64-bit question', async () => {
+    const plain = Object.entries(m02.samples).find(([, s]) => !s.flagged && s.meta.predict === 'output')!;
+    await render({ ...both, sample: plain[0] });
+    expect(labels()).toEqual(['What exactly does it print?']);
+    type(0, plain[1].answer.stdout);
+    submit();
+    expect(verdict()).toContain('Correct.');
   });
 });

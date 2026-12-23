@@ -320,6 +320,9 @@ export function checkQuiz(doc: QuizDoc, mod: ModuleCtx, site: SiteCtx, rep: Coll
       const sample = mod.samples.get(idText)?.find(s => s.file === doc.file);
       if (sample) {
         checkSampleMeta(sample.meta, sample.code, sample.line, r, { moduleId: mod.id, standalone: false });
+        if (type !== 'predict' && sample.meta.predict64 !== undefined && sample.meta.predict64 !== 'none') {
+          r.error(lineAt('meta'), 'quiz-predict64', `item "${idText}": only a predict item asks a 64-bit question, so this ${type} item would never ask it: use predict64=none reason="…"`);
+        }
         if (sample.meta.fragment) r.error(lineAt('meta'), 'quiz-meta', `item "${idText}": quiz code must be a runnable sample, not a fragment`);
       }
     }

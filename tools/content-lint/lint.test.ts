@@ -917,6 +917,26 @@ describe('checkpoint composition (PLAN §2.5)', () => {
   });
 });
 
+describe('64-bit questions in quizzes', () => {
+  const file = `${M1}/quizzes/checkpoint.yaml`;
+  const found = (type: string, meta: string) => {
+    const choices = type === 'choice' ? '  choices: ["4", "8"]\n' : '';
+    const item = `- id: fx-cp-sixtyfour\n  type: ${type}\n  prompt: "Q"\n  code: |\n    #include <stdio.h>\n    int main(void) { printf("%zu\\n", sizeof(long)); }\n${choices}  meta: ${meta}\n  explain: "x"\n`;
+    return lintGoodWith({ [file]: old => old + item }).result.messages.filter(m => m.severity === 'error').map(m => m.rule);
+  };
+  const question = 'platform predict64="And on a 64-bit machine?"';
+
+  it('rejects a question on an item that would never ask it', () => {
+    expect(found('choice', question)).toEqual(['quiz-predict64']);
+    expect(found('outcome', question)).toEqual(['quiz-predict64']);
+  });
+
+  it('allows predict64=none on such an item, and a question on a predict item', () => {
+    expect(found('choice', 'platform predict64=none reason="no difference"')).toEqual([]);
+    expect(found('predict', question)).toEqual([]);
+  });
+});
+
 describe('retrieval quizzes (PLAN §2.5)', () => {
   const m1 = `${M1}/quizzes/retrieval.yaml`;
   const m2 = `${M2}/quizzes/retrieval.yaml`;

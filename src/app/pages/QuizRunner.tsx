@@ -14,7 +14,7 @@ import { DiagnosticsList } from '../../components/DiagnosticsList';
 import { Exercise } from '../../interactions/Exercise';
 import { MemoryDiagram } from '../../interactions/MemoryDiagram';
 import { NumberDrill } from '../../interactions/NumberDrill';
-import { normOutput } from '../../interactions/platform';
+import { nativeFor, normOutput } from '../../interactions/platform';
 import { seededShuffle } from '../../interactions/hash';
 import { noteActivity, update, useProgress } from '../../progress/store';
 import { CHECKPOINT_PASS, quizKey } from '../../progress/gating';
@@ -39,6 +39,7 @@ function QuizItemView({ item, samples, sessions, index, onResult, result, assess
   index: number; onResult: (r: Result) => void; result?: Result; assessment: boolean;
 }) {
   const [text, setText] = useState('');
+  const [text64, setText64] = useState('');
   const [pick, setPick] = useState<string | null>(null);
   const [stagePick, setStagePick] = useState<Stage | null>(null);
   const [order, setOrder] = useState<string[]>(() => (item.items ? seededShuffle(item.items, item.id) : []));
@@ -84,8 +85,16 @@ function QuizItemView({ item, samples, sessions, index, onResult, result, assess
   // Code-based items need verified output.
   if (item.code && !sample) return <div className={styles.quizItem}>{head}<p className={ix.warn}>Expected output for this question hasn't been generated (run <code>npm run verify</code>).</p></div>;
 
+  // A flagged sample with a 64-bit question asks for both outputs, and both must be right. The 64-bit answer is always
+  // the stored x86-64 Linux run, whatever platform is chosen in Settings: a checkpoint is the same for everyone.
+  const ask64 = item.type === 'predict' && sample?.flagged && sample.meta.predict64 !== 'none' ? sample.meta.predict64 : undefined;
+  const out64 = ask64 ? normOutput(nativeFor(sample!, undefined).run?.stdout ?? '') : '';
+
   const submitPredict = () => {
-    if (item.type === 'predict') onResult({ correct: normOutput(text) === normOutput(sample!.answer.stdout), given: text });
+    if (item.type === 'predict') {
+      const correct = normOutput(text) === normOutput(sample!.answer.stdout) && (!ask64 || normOutput(text64) === out64);
+      onResult({ correct, given: ask64 ? [text, text64] : text });
+    }
     else if (item.type === 'outcome') onResult({ correct: pick === outcomeKey(sample!.answer.outcome), given: pick });
     else if (item.type === 'choice' || item.type === 'ce') {
       const kindRight = item.answer !== undefined ? pick === String(item.answer) : sample ? (item.choices?.[Number(pick)] ?? '').trim() === normOutput(sample.answer.stdout).trim() : false;
@@ -102,8 +111,13 @@ function QuizItemView({ item, samples, sessions, index, onResult, result, assess
       {item.type === 'ce' && sample && <DiagnosticsList diagnostics={sample.results['wasm32-clang22']?.compile.diagnostics ?? []} raw={sample.results['wasm32-clang22']?.compile.raw} />}
       <form className={ix.predict} onSubmit={e => { e.preventDefault(); if (!locked) submitPredict(); }}>
         {item.type === 'predict' && (
-          <label className={ix.field}><span>What exactly does it print?</span>
+          <label className={ix.field}><span>{ask64 ? 'What exactly does it print in the browser?' : 'What exactly does it print?'}</span>
             <textarea className={ix.mono} rows={2} value={text} onChange={e => setText(e.target.value)} disabled={locked} spellCheck={false} />
+          </label>
+        )}
+        {ask64 && (
+          <label className={ix.field}><span>{ask64}</span>
+            <textarea className={ix.mono} rows={2} value={text64} onChange={e => setText64(e.target.value)} disabled={locked} spellCheck={false} />
           </label>
         )}
         {item.type === 'outcome' && (
@@ -128,11 +142,12 @@ function QuizItemView({ item, samples, sessions, index, onResult, result, assess
           </fieldset>
         )}
         {item.type === 'order' && <OrderList order={order} accepted={accepted} locked={locked} code={Boolean(item.session)} onChange={setOrder} />}
-        {!locked && <div className={ix.actions}><button type="submit" className="btn btn-primary" disabled={(item.type === 'predict' && !text) || ((item.type === 'outcome' || item.type === 'choice' || item.type === 'ce') && pick === null) || (item.type === 'ce' && Boolean(item.stage) && stagePick === null)}>Submit answer</button></div>}
+        {!locked && <div className={ix.actions}><button type="submit" className="btn btn-primary" disabled={(item.type === 'predict' && (!text || Boolean(ask64 && !text64))) || ((item.type === 'outcome' || item.type === 'choice' || item.type === 'ce') && pick === null) || (item.type === 'ce' && Boolean(item.stage) && stagePick === null)}>Submit answer</button></div>}
       </form>
       {result && item.type === 'ce' && item.stage && <p data-stage-right={String(stagePick === item.stage)}><Mark ok={stagePick === item.stage} /> The stage that failed: {STAGE_LABEL[item.stage]}.</p>}
       {result && item.type === 'order' && session && <><p className={ix.muted}>The stored run, in its order:</p><TranscriptPane file={sessions!} id={item.session!} step={item.step} /></>}
-      {result && !result.correct && item.type === 'predict' && sample && <p className={ix.muted}>It prints: <code className={ix.pre}>{normOutput(sample.answer.stdout)}</code></p>}
+      {result && !result.correct && item.type === 'predict' && sample && <p className={ix.muted}>{ask64 ? 'In the browser it prints:' : 'It prints:'} <code className={ix.pre}>{normOutput(sample.answer.stdout)}</code></p>}
+      {result && !result.correct && ask64 && <p className={ix.muted}>On a 64-bit machine it prints: <code className={ix.pre}>{out64}</code></p>}
       {feedback}
     </div>
   );
