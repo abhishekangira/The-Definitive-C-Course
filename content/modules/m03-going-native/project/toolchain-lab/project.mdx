@@ -1,0 +1,18 @@
+---
+id: toolchain-lab
+title: "Toolchain Lab"
+minutes: 180
+summary: Split a card checker into files with a Makefile, then find four bugs with the right tool for each.
+---
+
+# Toolchain Lab
+
+This is the card checker from Module 2, written again with four mistakes in it. You get their symptoms, not their causes.
+
+You work on your own machine, with everything this module has shown you: separate compilation and `make`, the debugger, the sanitizers and the static analyser. The download holds a `README.md` with the file names to use, the four reports and the template for `diagnosis.md`.
+
+<Callout kind="tip" title="How to approach it">
+Get the split and the `Makefile` working first. Then take one report at a time: decide which tool can see that kind of mistake before you read the code, confirm what it tells you, fix one thing and run `make test` again.
+</Callout>
+
+**What the tests check:** the build has no warnings, numbers of each network and some invalid ones, that `make` rebuilds what depends on a changed file, the four sections of `diagnosis.md`, a memory check for errors and undefined behaviour, and a static analysis for values used before they are set.

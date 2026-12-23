@@ -1,0 +1,19 @@
+id: project/toolchain-lab
+kind: lt
+title: Toolchain Lab
+prompt: |
+  Split a card checker into `main.c`, `luhn.c`, `luhn.h` and a `Makefile`, then hunt down four seeded bugs from
+  nothing but their symptoms. Download the project, read its `README.md`, and run `make test` as you go. When
+  every check passes, paste the completion token.
+runsIn: native
+hints:
+- 'Split first and fix later: until main.c and luhn.c exist, nothing else can be checked. Then take one report at a time and pick the tool before you read the code.'
+- 'Each report has a tool that sees it: `-fsanitize=address,undefined` for undefined behaviour, the analyser or valgrind for a value that was never set, and gdb or lldb (with `watch`) for a wrong answer.'
+- |
+  Put a failing number in a file (`echo 4012888888881881 > card.txt`), start a debugger session, set a breakpoint in the function that looks suspicious, and compare
+  each variable with what you would work out by hand:
+  gdb ./credit
+  (gdb) break luhn_valid
+  (gdb) run < card.txt
+file: main.c
+variants: []

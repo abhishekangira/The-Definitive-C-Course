@@ -136,7 +136,8 @@ only notes: write a seeded bug so that the value is first copied, assigned from 
   then considers the target out of date, which verifies the Makefile's prerequisites.
 - **File tests** (`file`, native only) check a file the learner made, relative to the project folder: it
   must exist (else "there is no file …") and its text must match `expect`, a `TextExpect` as for stdout.
-  With `binary: true` each byte is read as one character, so `matches` can test bytes (`"^\\x7fELF"`).
+  When `matches` fails on a test with a hint, the pattern is not printed (it may spell out the answer), so
+  write a hint that helps with a wrong file as well as a missing one. With `binary: true` each byte is read as one character, so `matches` can test bytes (`"^\\x7fELF"`).
   They run after the compile check, in order, so a `make` test can build the file first. A backend without
   the learner's folder (the browser) skips them with the reason; a skip is never a pass.
 - **Scan tests** (`scan`) limit what one function of the learner's first source may contain, for
@@ -212,7 +213,7 @@ valgrind, and with stand-in compilers that have no analyser or whose analyser cr
 
 ## Platforms verified by CI
 
-The `project-runner` job in `.github/workflows/targets.yml` builds the Mario and Credit project zips, the `fixtures/caesar` zip and the zips of the LT exercises
+The `project-runner` job in `.github/workflows/targets.yml` builds the Mario, Credit and Toolchain Lab project zips, the `fixtures/caesar` zip and the zips of the LT exercises
 `m03-doctor` (lesson 3.1), `m03-stages` (lesson 3.2) and `m03-gdb-hunt` (lesson 3.3; their codes name the exercise, so their matrix entries set `exercise:`), runs `make test` on the starter
 (must exit non-zero and print a progress code) and on the `--solution` zip (must exit 0 and print a completion token), and
 checks each code with `verifyCode()`. Before that, once per runner (in the Mario job), it runs `node check.mjs --doctor`; the

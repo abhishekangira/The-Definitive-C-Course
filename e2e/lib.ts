@@ -337,6 +337,8 @@ export async function completeNumberDrill(box: Locator): Promise<void> {
 
 export async function completeExercise(page: Page, mod: ModuleInfo, box: Locator, opts: { viewHint?: boolean } = {}): Promise<void> {
   const key = (await box.getAttribute('data-exercise'))!;
+  // A project done on the learner's machine (module 3 on) has no editor: its codes are pasted, as in an LT.
+  if (await box.getAttribute('data-interaction') === 'lt') return completeLocalTask(page, mod, box);
   if (opts.viewHint) {
     await box.getByRole('button', { name: 'Stuck? Show a hint' }).click();
     await expect(box.getByText('Hint 1 · Nudge')).toBeVisible();
@@ -355,10 +357,11 @@ export async function completeParsons(mod: ModuleInfo, box: Locator): Promise<vo
   await expect(box.getByText(/^(\d+) of \1 checks passed\.$/)).toBeVisible({ timeout: RUN_TIMEOUT });
 }
 
-/** The checks check.mjs plans for an LT exercise (one character per check in a progress code), from its tests.json. */
+/** The checks check.mjs plans for an LT exercise or project (one character per check in a progress code). */
 function ltCheckCount(mod: ModuleInfo, id: string): number {
   const [parent, , variant] = id.split('/');
-  const rel = variant ? `${mod.dir}/exercises/${parent}/variants/${variant}/tests.json` : `${mod.dir}/exercises/${parent}/tests.json`;
+  const rel = parent === 'project' ? `${mod.dir}/${id}/check.json`
+    : variant ? `${mod.dir}/exercises/${parent}/variants/${variant}/tests.json` : `${mod.dir}/exercises/${parent}/tests.json`;
   return plannedTests(assertTestsSpec(JSON.parse(read(rel, mod.base)))).length;
 }
 
@@ -386,7 +389,9 @@ export async function completeLocalTask(page: Page, mod: ModuleInfo, box: Locato
   await expect(box.getByText('Done', { exact: true })).toHaveCount(0);
 
   // The solution gate also wants all three hints (a variant has two and never a solution).
+  // A project shows its three hints too, but no reference solution.
   const variant = id.includes('/variants/');
+  const project = id.startsWith('project/');
   await box.getByRole('button', { name: 'Stuck? Show a hint' }).click();
   await box.getByRole('button', { name: 'Show hint 2 (concept)' }).click();
   if (!variant) await box.getByRole('button', { name: 'Show hint 3 (partial code)' }).click();
@@ -395,7 +400,7 @@ export async function completeLocalTask(page: Page, mod: ModuleInfo, box: Locato
   for (const [run, src] of [[1, 'aaaaaaaa'], [2, 'bbbbbbbb']] as const) {
     await paste(await encodeProgressCode({ exercise: id, bits, run, src }, seed));
     // One source is not enough; the second, different one unlocks the solution.
-    const next = run === 2 && !variant ? 'The reference solution is now available.' : 'Keep going and paste the final token.';
+    const next = run === 2 && !variant && !project ? 'The reference solution is now available.' : 'Keep going and paste the final token.';
     await expect(status).toHaveText(`Progress code accepted (1 of ${total} checks passing). ${next}`);
   }
   await paste(await encodeCompletionToken({ exercise: id }, seed));

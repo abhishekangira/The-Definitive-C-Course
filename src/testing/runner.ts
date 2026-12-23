@@ -392,6 +392,8 @@ export async function runTests<A>(
     else text = decodeBytes(bytes);
     const c = checkText(t.file.expect, text);
     if (c.ok) return { ...base, status: 'pass' };
+    // A pattern can spell out the answer (which function, which tool). With a hint to show instead, keep it back.
+    if (c.how === 'matching' && hintsOf(t).length) return { ...base, status: 'fail', message: `${p} doesn't have what this check looks for`, how: c.how, ...hintFields(t) };
     const message =
       c.how === 'exactly' ? `${p} is not what it should be: ${c.firstDiff?.summary ?? 'it differs'}`
       : c.how === 'containing' ? `${p} should contain ${JSON.stringify(c.expected)}, but it doesn't`

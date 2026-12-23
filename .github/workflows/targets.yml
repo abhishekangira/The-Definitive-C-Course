@@ -23,6 +23,7 @@ on:
       - 'content/modules/m01-c-in-your-browser/project/mario-more/**'
       - 'content/modules/m02-bits-bytes-numbers/project/credit/**'
       - 'content/modules/m03-going-native/**'
+      - 'tools/exercises/fixtures/toolchain-lab-mutants/**'
       - '.github/workflows/targets.yml'
 
 permissions:
@@ -93,7 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04-arm]
-        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt]
+        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, toolchain-lab]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
@@ -113,6 +114,9 @@ jobs:
           - project: m03-gdb-hunt
             path: content/modules/m03-going-native/exercises/m03-gdb-hunt
             exercise: m03-gdb-hunt
+          # P3 (lesson 3.7 onwards). Its extra step below shows that the analyser sees the seeded bug on Apple clang.
+          - project: toolchain-lab
+            path: content/modules/m03-going-native/project/toolchain-lab
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -177,6 +181,25 @@ jobs:
           if [ "$code" -eq 0 ]; then echo "::error::make test passed a leaking caesar.c"; exit 1; fi
           grep -F '✗ no memory errors or leaks' work/leaky.log || { echo "::error::the memory check did not fail"; exit 1; }
           grep -F 'memory leak:' work/leaky.log || { echo "::error::no 'memory leak:' line"; exit 1; }
+      # The split but unfixed program (the mutants' fixed-none): it compiles without warnings, and only the analyser can see
+      # the unset variable on macOS, where there is no valgrind (issue #95).
+      - name: Unfixed bugs must fail the analysis and memory checks
+        if: matrix.project == 'toolchain-lab'
+        run: |
+          cp tools/exercises/fixtures/toolchain-lab-mutants/fixed-none/{main,luhn}.c "work/solution/$NAME/"
+          set +e
+          (cd "work/solution/$NAME" && make test) 2>&1 | tee work/unfixed.log
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "make test exit status: $code"
+          if [ "$code" -eq 0 ]; then echo "::error::make test passed the unfixed program"; exit 1; fi
+          grep -F '✓ compiles without warnings' work/unfixed.log || { echo "::error::the unfixed program has compiler warnings"; exit 1; }
+          grep -F '✗ no memory errors or leaks' work/unfixed.log || { echo "::error::the memory check did not fail"; exit 1; }
+          grep -F '✗ static analysis' work/unfixed.log || { echo "::error::the static analysis did not fail"; exit 1; }
+          grep -F 'luhn.c:' work/unfixed.log || { echo "::error::no diagnostic in luhn.c"; exit 1; }
+          if [ "$RUNNER_OS" = macOS ]; then
+            grep -F '[core.uninitialized.' work/unfixed.log || { echo "::error::clang --analyze did not report the unset variable"; exit 1; }
+          fi
 
   commit:
     needs: run
