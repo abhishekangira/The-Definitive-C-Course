@@ -180,7 +180,7 @@ describe('portable environment setup', () => {
     writeFileSync(path.join(dir, 'status.txt'), 'backend: none\nnpm: ready 0000000000000000\nstate: limited\n'); // lockfile "changed"
     expect(run('cloud-maintain.sh').status).toBe(0);
     expect(readFileSync(path.join(dir, 'npm.log'), 'utf8').split('\n')).toContain(expected);
-  });
+  }, 30_000); // two full shell scripts: over 5 s on a busy CI runner
   it('doctor fails for a missing compiler and does not print Ready', () => {
     const r = spawnSync('/bin/bash', [path.join(here, 'doctor.sh'), '--versions'], {
       encoding: 'utf8', env: { ...process.env, GCC: '', PATH: '/nonexistent-tdcc-tools' },
