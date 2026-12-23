@@ -16,6 +16,7 @@ export const isFileTest = (t: AnyTest): t is FileTest => typeof (t as FileTest).
 export const COMPILE_TEST_NAME = 'compiles without warnings';
 export const COMPILE_ALLOW_WARNINGS_TEST_NAME = 'compiles';
 export const MEMORY_TEST_NAME = 'no memory errors or leaks';
+export const ANALYSIS_TEST_NAME = 'static analysis';
 
 /**
  * Hint tiers for a test, nudge first. A test may carry `hints: string[]` (progressive tiers, shown
@@ -71,7 +72,7 @@ export function validateTestsSpec(spec: unknown, opts: ValidateOptions = {}): Sp
   const p: SpecProblems = { errors: [], warnings: [] };
   if (!isObj(spec)) { p.errors.push('the file must contain a JSON object'); return p; }
   // title/binary are optional display fields read by check.mjs (not part of TestsSpec yet).
-  unknownKeys(spec, ['version', 'sources', 'warnings', 'guardrail', 'leakcheck', 'memory', 'tests', 'title', 'binary', '$schema'], 'spec', p.warnings);
+  unknownKeys(spec, ['version', 'sources', 'warnings', 'guardrail', 'leakcheck', 'memory', 'analysis', 'tests', 'title', 'binary', '$schema'], 'spec', p.warnings);
   if (spec.version !== 1) p.errors.push('"version" must be 1');
   if (!isStrArray(spec.sources) || spec.sources.length === 0) p.errors.push('"sources" must be a non-empty list of file names');
   else {
@@ -81,12 +82,13 @@ export function validateTestsSpec(spec: unknown, opts: ValidateOptions = {}): Sp
     }
   }
   if (spec.warnings !== undefined && spec.warnings !== 'error' && spec.warnings !== 'allow') p.errors.push('"warnings" must be "error" or "allow"');
-  for (const k of ['guardrail', 'leakcheck', 'memory'] as const) {
+  for (const k of ['guardrail', 'leakcheck', 'memory', 'analysis'] as const) {
     if (spec[k] !== undefined && typeof spec[k] !== 'boolean') p.errors.push(`"${k}" must be true or false`);
   }
+  if (spec.analysis && opts.runsIn === 'browser') p.errors.push('"analysis" only runs natively (check.mjs), not in the browser');
   if (!Array.isArray(spec.tests)) { p.errors.push('"tests" must be a list'); return p; }
 
-  const reserved = new Set([COMPILE_TEST_NAME, COMPILE_ALLOW_WARNINGS_TEST_NAME, MEMORY_TEST_NAME]);
+  const reserved = new Set([COMPILE_TEST_NAME, COMPILE_ALLOW_WARNINGS_TEST_NAME, MEMORY_TEST_NAME, ANALYSIS_TEST_NAME]);
   const names = new Set<string>();
   spec.tests.forEach((t: unknown, i: number) => {
     const where = `tests[${i}]`;

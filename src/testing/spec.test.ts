@@ -54,6 +54,16 @@ describe('validateTestsSpec', () => {
   });
 });
 
+describe('validateTestsSpec: analysis', () => {
+  const spec = { version: 1, sources: ['main.c'], tests: [] };
+  it('accepts a boolean natively, and rejects anything else, the browser and the reserved name', () => {
+    expect(validateTestsSpec({ ...spec, analysis: true }, { runsIn: 'native' })).toEqual({ errors: [], warnings: [] });
+    expect(validateTestsSpec({ ...spec, analysis: 'yes' }).errors).toEqual(['"analysis" must be true or false']);
+    expect(validateTestsSpec({ ...spec, analysis: true }, { runsIn: 'browser' }).errors).toEqual(['"analysis" only runs natively (check.mjs), not in the browser']);
+    expect(validateTestsSpec({ ...spec, tests: [{ name: 'static analysis', make: { target: 'all' } }] }).errors[0]).toContain('reserved');
+  });
+});
+
 describe('validateTestsSpec: scan tests', () => {
   const scan = (o: unknown, extra: object = {}) => ({ version: 1, sources: ['bitlab.c'], tests: [{ name: 's', scan: o, ...extra }] });
   it('accepts a well-formed scan test', () => {

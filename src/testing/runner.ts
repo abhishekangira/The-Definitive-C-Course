@@ -5,7 +5,8 @@
 // Order of checks (this order is also the progress code's pass bitmap):
 //   0. "compiles without warnings" (or "compiles" when spec.warnings is "allow");
 //   1…n. spec.tests in order (I/O, unit, make, scan and file tests);
-//   n+1. "no memory errors or leaks" when spec.leakcheck or spec.memory is set.
+//   n+1. "no memory errors or leaks" when spec.leakcheck or spec.memory is set;
+//   then "static analysis" when spec.analysis is set.
 // If the learner's code does not compile, every check after the first is skipped.
 import type { Diagnostic, FileTest, IoTest, MakeTest, ScanTest, TestsSpec, UnitTest } from '../content-model/types';
 import { checkExit, checkText, commandLine, decodeBytes, describeCrash, findRuntimeError, type FirstDiff, type MatchHow } from './compare';
@@ -14,7 +15,7 @@ import { buildHarness, CHECK_H, CHECK_H_FILE, extractCheckNames, HARNESS_FILE, N
 import { dedupeIssues, leakEventsToIssues, type MemoryIssue } from './memory';
 import { scanFunction } from './scan';
 import {
-  COMPILE_ALLOW_WARNINGS_TEST_NAME, COMPILE_TEST_NAME, hintsOf, isFileTest, isIoTest, isMakeTest, isScanTest, isUnitTest, MEMORY_TEST_NAME, type AnyTest,
+  ANALYSIS_TEST_NAME, COMPILE_ALLOW_WARNINGS_TEST_NAME, COMPILE_TEST_NAME, hintsOf, isFileTest, isIoTest, isMakeTest, isScanTest, isUnitTest, MEMORY_TEST_NAME, type AnyTest,
 } from './spec';
 
 // The backend contract lives in exec.ts; it is re-exported so callers need only one import.
@@ -24,7 +25,7 @@ export type { SubtestResult } from './harness';
 export type { MemoryIssue } from './memory';
 
 export type TestStatus = 'pass' | 'fail' | 'skip';
-export type TestKind = 'compile' | 'io' | 'unit' | 'make' | 'scan' | 'file' | 'memory';
+export type TestKind = 'compile' | 'io' | 'unit' | 'make' | 'scan' | 'file' | 'memory' | 'analysis';
 
 export interface TestResult {
   name: string;
@@ -111,6 +112,7 @@ export function plannedTests(spec: TestsSpec): PlannedTest[] {
   const plan: PlannedTest[] = [{ name: spec.warnings === 'allow' ? COMPILE_ALLOW_WARNINGS_TEST_NAME : COMPILE_TEST_NAME, kind: 'compile' }];
   for (const t of spec.tests) plan.push({ name: t.name, kind: isIoTest(t) ? 'io' : isUnitTest(t) ? 'unit' : isScanTest(t) ? 'scan' : isFileTest(t) ? 'file' : 'make' });
   if (spec.leakcheck || spec.memory) plan.push({ name: MEMORY_TEST_NAME, kind: 'memory' });
+  if (spec.analysis) plan.push({ name: ANALYSIS_TEST_NAME, kind: 'analysis' });
   return plan;
 }
 
@@ -151,6 +153,7 @@ function hintFields(t: AnyTest | undefined, fallback?: string): Pick<TestResult,
   return all.length ? { hint: all[0], hints: all } : {};
 }
 
+const ANALYSIS_HINT = 'Give every variable a value before anything reads it, on every path through the function.';
 const COMPILE_HINT = 'Fix every warning: the course builds with -std=c17 -Wall -Wextra -pedantic, and warnings often point at real bugs.';
 
 function compileResult(name: string, spec: TestsSpec, c: CompileOutcome): TestResult {
@@ -243,7 +246,8 @@ export async function runTests<A>(
   const unitTimeout = options.unitTimeoutMs ?? DEFAULT_UNIT_TIMEOUT_MS;
   const memoryWanted = !!(spec.leakcheck || spec.memory);
   const combined = memoryWanted && !!exec.combinedMemoryBuild;
-  const memoryIndex = memoryWanted ? plan.length - 1 : -1;
+  const memoryIndex = plan.findIndex(p => p.kind === 'memory');
+  const analysisIndex = plan.findIndex(p => p.kind === 'analysis');
   const selected = (name: string) => options.only === undefined || options.only === name;
 
   // Memory findings gathered from instrumented runs, with the run each was first seen in.
@@ -324,6 +328,14 @@ export async function runTests<A>(
     const ts = now();
     if (!selected(p.name)) emit(memoryIndex, skip(p, `not selected (only "${options.only}")`));
     else emit(memoryIndex, { ...(await memoryTest()), ms: now() - ts });
+  }
+
+  // 4. The static analysis.
+  if (analysisIndex >= 0) {
+    const p = plan[analysisIndex];
+    const ts = now();
+    if (!selected(p.name)) emit(analysisIndex, skip(p, `not selected (only "${options.only}")`));
+    else emit(analysisIndex, { ...(await analysisTest()), ms: now() - ts });
   }
   return report(main);
 
@@ -446,5 +458,25 @@ export async function runTests<A>(
     if (exec.memoryNote) notes.push(exec.memoryNote);
     if (leaksUnchecked) notes.push('leaks NOT checked: no leak detector found');
     return { ...base, status: 'pass', note: notes.join(', ') || undefined };
+  }
+
+  async function analysisTest(): Promise<TestResult> {
+    const base = { name: ANALYSIS_TEST_NAME, kind: 'analysis' as const };
+    if (!exec.analyze) return { ...base, status: 'skip', message: 'static analysis runs only on your own machine (check.mjs)' };
+    const runs = spec.tests.filter(isIoTest).map(t => ({ stdin: t.run.stdin, args: t.run.args, timeoutMs: ioTimeout(t) * MEMORY_SLOWDOWN }));
+    const a = await exec.analyze(sources, runs);
+    const ran = a.tools.length ? `checked with ${a.tools.join(' and ')}` : '';
+    const notes = a.notes.map(n => `note (not a failure): ${n}`).slice(0, MAX_DETAIL_LINES);
+    if (a.uninitialised.length) {
+      const [first, ...rest] = a.uninitialised;
+      const details = [...rest.slice(0, MAX_DETAIL_LINES - 1), ...notes, ...(ran ? [ran] : [])];
+      return { ...base, status: 'fail', message: `a value is used before it is set: ${first}`, details, ...hintFields(undefined, ANALYSIS_HINT) };
+    }
+    if (a.error) {
+      const [message, ...rest] = a.error.split('\n');
+      return { ...base, status: 'fail', message, details: [...rest, ...(ran ? [ran] : [])] };
+    }
+    if (!a.tools.length) return { ...base, status: 'skip', message: a.unavailable ?? 'no analyser is available on this machine' };
+    return { ...base, status: 'pass', note: [a.tools.join(', '), ...notes].join('; ') };
   }
 }

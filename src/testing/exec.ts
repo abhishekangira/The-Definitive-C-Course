@@ -79,6 +79,20 @@ export interface MakeOutcome {
   notRebuilt?: string[];
 }
 
+/** What the static-analysis tools found (spec.analysis). Only a backend with the learner's compiler has them. */
+export interface AnalysisOutcome {
+  /** The tools that ran to the end, e.g. "gcc -fanalyzer", "valgrind". */
+  tools: string[];
+  /** Uses of uninitialised values, one line each. Any of these fails the check. */
+  uninitialised: string[];
+  /** Other findings of the analyser: shown, never a failure. */
+  notes: string[];
+  /** A tool that should have run gave no result: the check fails, saying what was not checked. */
+  error?: string;
+  /** Why no tool could run at all; the check is skipped (never a pass). */
+  unavailable?: string;
+}
+
 export interface ExecBackend<A = unknown> {
   /** Shown in reports, e.g. "gcc 13.3.0" or "clang 22 (in your browser)". Optional. */
   readonly name?: string;
@@ -96,6 +110,8 @@ export interface ExecBackend<A = unknown> {
   run(artifact: A, options: ExecRunOptions): Promise<ExecOutcome>;
   /** Native only: runs `make <target>` in the project directory. Without it, make tests are skipped. */
   make?(target: string, options: MakeOptions): Promise<MakeOutcome>;
+  /** The static analysis of `sources`, with valgrind over `runs` where it is installed. Absent: the check is skipped. */
+  analyze?(sources: string[], runs: ExecRunOptions[]): Promise<AnalysisOutcome>;
 }
 
 /**
