@@ -1,0 +1,309 @@
+---
+id: m03-l3
+title: The debugger
+minutes: 55
+summary: Build for debugging, stop, step and inspect with gdb or lldb, move between stack frames, watch a variable, read a crash, and find a seeded bug.
+---
+
+## Stop the program and look inside
+
+`printf` shows only what you thought to print. A **debugger** pauses your running program so you can read any variable, see which calls led here, and run one line at a time. Linux and WSL use **gdb**; a Mac uses **lldb**. Build for both with the same two flags:
+
+```sh
+cc -std=c17 -Wall -Wextra \
+  -pedantic -g -O0 \
+  -o prog prog.c
+```
+
+`-g` records which machine code came from which line and where each variable lives. `-O0` keeps the compiler from rearranging your code. Then start `gdb ./prog` or `lldb ./prog`. The program does not run yet: you give the debugger commands at its prompt.
+
+<Analogy
+  js="The DevTools Sources panel: breakpoints, step over, step into, the Call Stack"
+  c="gdb or lldb: `break`, `next`, `step`, `bt`"
+  breaksDown="There is no hot reload: after an edit you quit, rebuild and start again. An optimised build can hide variables, and a crash is a signal from the operating system, not an exception you can catch."
+/>
+
+<Choice
+  question="You built `tour.c` into `prog` with `-g -O0`. Which command opens it in the debugger on Linux?"
+  options={["`gdb tour.c`", "`gdb ./prog`", "`gdb -g tour.c`", "`./prog gdb`"]}
+  answer={1}
+  explain="The debugger loads the **executable**. `-g` put the file names and line numbers inside it, so the debugger can show your source. On a Mac the command is `lldb ./prog`."
+/>
+
+## Breakpoints, `next` and `print`
+
+The rest of this lesson debugs `tour.c`, which adds up the digits of each number it reads:
+
+```c fragment
+#include <stdio.h>
+
+int digit_sum(int n) {
+    int sum = 0;
+    while (n > 0) {
+        sum += n % 10;
+        n /= 10;
+    }
+    return sum;
+}
+
+int main(void) {
+    int n = 0, total = 0;
+    for (int i = 1; scanf("%d", &n) == 1; i++) {
+        int s = digit_sum(n);
+        total += s;
+        printf("%d: %d\n", i, s);
+    }
+    printf("total = %d\n", total);
+    return 0;
+}
+```
+
+A **breakpoint** pauses the program just *before* a line runs: `break main` (a function) or `break tour.c:15` (file and line). `run < in.txt` starts it with the file as standard input; in lldb that is `process launch -i in.txt`. Arguments go on the same command (`run 1 2`, or `process launch -- 1 2`). `quit` leaves.
+
+Each pair below is one stored run: gdb on the gcc build, lldb on the clang build. First, `break main`. The two do not stop on the same line: gdb stops on the line of `int main(void) {` here, lldb on the first line inside it.
+
+<Transcript session="m03-gdb-tour" step={2} beside="m03-lldb-tour" besideStep={2} />
+
+`next` (`n`) runs one line, and `print` (`p`) shows a value. Here the program stops at line 15 and runs `next` once:
+
+<Transcript session="m03-gdb-tour" step={3} beside="m03-lldb-tour" besideStep={3} />
+
+<Choice
+  question="After that `next`, `s` is already 3. Why is `total` still 0?"
+  options={[
+    "`total` was optimised away",
+    "`next` ran line 15 only; line 16, which adds `s`, has not run yet",
+    "`print` shows the value from when the program started",
+    "`total` belongs to `digit_sum`",
+  ]}
+  answer={1}
+  explain="The line a debugger shows is the **next** one to run. After `next` it shows line 16, so `total += s;` is still waiting."
+/>
+
+## `step` goes into the call
+
+`next` runs a whole line, including any function it calls. `step` (`s`) goes **into** the call and pauses on its first line. The command `bt` (backtrace) then lists the call stack, newest frame first.
+
+<StepPredict
+  sample="m03-bridge-square"
+  line={10}
+  prompt="gdb on x86-64 Linux is paused before line 10. Predict where one `step` goes and what `bt` shows."
+  explain="`step` enters `square`, so the newest frame is `square` and `main` waits below it, still on line 10. `next` would have run the whole call and stopped on line 11."
+/>
+
+## The same program, two views
+
+The gdb run and the Stepper under it use the **same source and compiler flags**. The run breaks on line 10, `step`s into `square`, lists two frames with `bt`, then `finish`es: it runs until the function returns and prints what it returned. In DevTools that list of frames is the **Call Stack** panel.
+
+<Transcript session="m03-bridge" step={2} />
+
+Step through the same program, and find each of those moments:
+
+<Stepper>
+
+```c id=m03-bridge-square trace predict=none
+#include <stdio.h>
+
+int square(int x) {
+    int y = x * x;
+    return y;
+}
+
+int main(void) {
+    int a = 3;
+    int b = square(a);
+    printf("%d\n", b);
+    return 0;
+}
+```
+
+</Stepper>
+
+## Back out with `finish`
+
+Back in `tour.c`: stop on line 15, `step` in, read the stack, then `finish`. Under Linux, lldb also lists the C library's start-up frames below `main`; on a Mac it lists `dyld`. Your code is the frames that name your files.
+
+<Transcript session="m03-gdb-tour" step={4} beside="m03-lldb-tour" besideStep={4} />
+
+<Choice
+  question="In a backtrace, which frame is numbered `#0`?"
+  options={["`main`, because it started first", "The function running now", "The function that returns last", "The C library's start-up code"]}
+  answer={1}
+  explain="Frames are numbered from the newest: `#0` is where execution is paused, `#1` is its caller, and so on down to `main`."
+/>
+
+## Move between frames
+
+`info locals` (gdb) or `frame variable` (lldb) lists the current frame's variables. gdb's list leaves out parameters, which already appear in the frame's first line.
+
+`up` selects the caller's frame and `down` returns. `frame 1` (lldb: `frame select 1`) jumps straight to a numbered frame. Nothing runs while you move: you only change **where names are looked up**.
+
+<Transcript session="m03-gdb-tour" step={5} beside="m03-lldb-tour" besideStep={5} />
+
+<Choice
+  question="Why does `print i` work after `up`, when the program is paused inside `digit_sum`?"
+  options={[
+    "`up` returns from `digit_sum`",
+    "`i` is a local of `main`, and `up` selects `main`'s frame",
+    "`i` is a global variable",
+    "`up` runs the program one more line",
+  ]}
+  answer={1}
+  explain="Each frame has its own locals. `up` selects the caller's frame, so `i` is in reach. The program is still paused at the same instruction."
+/>
+
+## Conditions and `display`
+
+A loop that runs a thousand times would stop a plain breakpoint a thousand times. Add a condition and it pauses only when the condition is true: `break tour.c:16 if i == 3` (lldb: `breakpoint set -f tour.c -l 16 -c "i == 3"`). `continue` (`c`) then runs to the next breakpoint or to the end.
+
+<Transcript session="m03-gdb-tour" step={6} beside="m03-lldb-tour" besideStep={6} />
+
+`display sum` prints `sum` again every time the program pauses, so you don't retype `print`:
+
+<Transcript session="m03-gdb-tour" step={7} beside="m03-lldb-tour" besideStep={7} />
+
+<Choice
+  question="What does `break tour.c:16 if i == 3` do when line 16 is reached with `i` equal to 1?"
+  options={[
+    "It pauses and prints a warning",
+    "It does not pause; the program carries on",
+    "It sets `i` to 3",
+    "It pauses three times later, whatever `i` is",
+  ]}
+  answer={1}
+  explain="The debugger tests the condition each time the line is reached and pauses only when it is true."
+/>
+
+## Watch a variable
+
+A breakpoint answers "what happens at this line?". A **watchpoint** answers "who changes this value?": the program pauses whenever the variable is written. In gdb it is `watch sum`; in lldb, `watchpoint set variable sum`. You must be paused somewhere the variable exists.
+
+`sum` is a local of `digit_sum`, so it lives only as long as that call's frame.
+
+<Choice
+  question="With gdb on x86-64 Linux, what happens to a watchpoint on the local `sum` once `digit_sum` returns?"
+  options={[
+    "It stays, and watches `sum` in every later call",
+    "gdb deletes it and says the variable went out of scope",
+    "The program crashes",
+    "It turns into a breakpoint on line 4",
+  ]}
+  answer={1}
+  explain="A local stops existing when its frame is popped, so there is nothing left to watch. Read the stored run on the next card."
+/>
+
+## A watch until the frame returns
+
+Each stop shows the old and new value. The pause is just *after* the write, so the line shown is the one that runs next. lldb also reports the value once when the watchpoint is created, which gdb does not, so the two runs have a different number of stops.
+
+<Transcript session="m03-watch" step={2} />
+
+In the gdb run, the watchpoint is deleted when the program leaves `digit_sum`.
+
+Now build a short gdb session of your own.
+
+<Order
+  session="m03-gdb-order"
+  step={2}
+  items={['break tour.c:6', 'run < in.txt', 'next', 'print sum']}
+  prompt="Stop inside `digit_sum` and show `sum` **after** the first digit has been added (line 6 is `sum += n % 10;`)."
+  explain="Set the breakpoint before `run`, or the program finishes without pausing. `next` runs line 6, and only then does `sum` hold the first digit."
+/>
+
+## A crash is a signal
+
+This program recurses without ever reaching its stop value, because it starts below zero:
+
+```c fragment
+#include <stdio.h>
+
+long count_down(long n) {
+    if (n == 0) {
+        return 0;
+    }
+    return 1 + count_down(n - 1);
+}
+
+int main(void) {
+    printf("%ld\n", count_down(-1));
+    return 0;
+}
+```
+
+Every call adds a frame, and the stack has a fixed limit.
+
+<Choice
+  question="Compiled with `-O0` on x86-64 Linux or an Apple Silicon Mac, what happens when you run it?"
+  options={[
+    "It prints a very large negative number",
+    "It throws an exception that names line 7",
+    "The operating system kills it with a signal",
+    "It loops forever without using more memory",
+  ]}
+  answer={2}
+  explain="The stack runs out of room and the program touches memory it may not use. The operating system ends it with a signal. C has no exception to catch."
+/>
+
+## Read the crash
+
+A shell reports a program killed by a signal as exit status **128 + the signal number**. `SIGSEGV` (invalid memory access) is signal 11, so `echo $?` shows 139. lldb on a Mac names the same fault `EXC_BAD_ACCESS`.
+
+<Transcript session="m03-crash" step={2} />
+
+A debugger stops at the crash with the whole stack intact. It has one frame per call, so ask for a few from each end (`bt 3`, `bt -3`; lldb: `thread backtrace -c 3`). The newest frame may not be able to show `n`.
+
+<Transcript session="m03-crash" step={3} />
+
+Another program divides `7` by `0` in integers. In C that is **undefined behaviour**, so the language promises nothing. What the machine does is still worth knowing when you meet it.
+
+<Choice
+  question="It is built with `-O0`. What happens on x86-64 Linux, and on an Apple Silicon Mac?"
+  options={[
+    "Both kill it with a signal",
+    "x86-64 Linux kills it with a signal; the Mac runs to the end",
+    "The Mac kills it with a signal; x86-64 Linux runs to the end",
+    "Both run to the end",
+  ]}
+  answer={1}
+  explain="The x86-64 divide instruction traps (`SIGFPE`, signal 8). The arm64 one does not. This is what these machines did, not something C guarantees, so never rely on either."
+/>
+
+## Division by zero, and `-O2`
+
+The stored runs, one tab per platform:
+
+<Transcript session="m03-divzero" step={2} />
+
+Exit status 136 is 128 + 8. On the Mac the program printed a result and carried on, which is worse: nothing told you it was wrong.
+
+Now optimisation. `digits.c` adds up the digits of 345 and prints `start` and `sum` on line 10. It is built twice, with `-O0` and with `-O2`, and paused at line 10.
+
+<Choice
+  question="What can you expect from `print` in the `-O2` build?"
+  options={[
+    "The same values as `-O0`",
+    "Some variables may be unavailable",
+    "The debugger refuses to start",
+    "Every value is printed as zero",
+  ]}
+  answer={1}
+  explain="The optimiser keeps a value only while it needs it, so some have nowhere to be read from. Debug with `-O0`."
+/>
+
+## Find the bug
+
+The `-O0` run:
+
+<Transcript session="m03-optimized" step={2} />
+
+The same commands on the `-O2` build. Values show as `<optimized out>` (gdb) or `<variable not available>` (lldb), and gdb may even pause on a different line:
+
+<Transcript session="m03-optimized" step={3} />
+
+Now your turn. The program in this project has a seeded bug. Download it, build it with `-g -O0`, and use `bt`, `print` or `watch` to find where a value goes wrong before you change anything.
+
+The checker tests your **fixed program**. It cannot see whether you used a debugger: that part is on your honour. VS Code's debugger, if you use it, is a window over these same debuggers.
+
+<Exercise id="m03-gdb-hunt" />
+
+**What you know now:** how to build with `-g -O0`, pause with `break`, move with `next`, `step`, `finish` and `continue`, read values and stacks with `print`, `info locals` and `bt`, change frames with `up`, `down` and `frame`, stop on a condition or a write, and read a crash as a signal.
