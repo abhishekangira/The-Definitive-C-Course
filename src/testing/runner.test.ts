@@ -306,6 +306,13 @@ describe('file tests', () => {
     expect(exact.results[1].message).toMatch(/^notes\.txt is not what it should be: /);
   });
 
+  it('keeps a pattern to itself when the test has a hint: the pattern may be the answer', async () => {
+    const t = { ...SPEC, tests: [{ name: 'notes name the bug', file: { path: 'notes.txt', expect: { matches: 'card_key' } }, hint: 'Look again.' }] };
+    const r = (await run({ 'notes.txt': enc('main\n') }, t)).results[1];
+    expect(r).toMatchObject({ status: 'fail', message: "notes.txt doesn't have what this check looks for", hint: 'Look again.' });
+    expect(JSON.stringify(r)).not.toContain('card_key');
+  });
+
   it('binary files are read one byte per character', async () => {
     const elf = { ...SPEC, tests: [{ name: 'hello is a program', file: { path: 'hello', expect: { matches: '^\\x7fELF' }, binary: true as const } }] };
     const bytes = new Uint8Array([0x7f, 0x45, 0x4c, 0x46, 0xff, 0x00]);

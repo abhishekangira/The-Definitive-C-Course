@@ -28,7 +28,7 @@ Use exactly these names, then delete `credit.c`:
 
 These are all that the testers wrote. None says why, or where.
 
-1. "Cards are recognised, but `make test` says the memory check fails on them."
+1. "The program never crashes, yet `make test` says the memory check fails."
 2. "For a very short number such as `1` the answer looks right, but a tool says the program uses a value nobody set."
 3. "Real 16-digit cards come out as `INVALID`."
 4. "Real 13-digit and 15-digit cards come out as `INVALID`."

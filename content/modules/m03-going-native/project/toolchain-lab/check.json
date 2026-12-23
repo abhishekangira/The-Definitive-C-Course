@@ -123,7 +123,7 @@
           "matches": "(?:^|\\n)## Report 1[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*main\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*card_key(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*ubsan[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
         }
       },
-      "hint": "Fill in all five lines under \"## Report 1\": the file, the function, the tool, the symptom and your fix."
+      "hint": "Fill in all five lines under \"## Report 1\". If they are filled in, the file, function or tool is not right yet: compare them with the code you changed and the tool that showed it to you."
     },
     {
       "name": "diagnosis.md: report 2",
@@ -133,17 +133,17 @@
           "matches": "(?:^|\\n)## Report 2[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*luhn\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*luhn_valid(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:valgrind|analyzer)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
         }
       },
-      "hint": "Fill in all five lines under \"## Report 2\": the file, the function, the tool, the symptom and your fix."
+      "hint": "Fill in all five lines under \"## Report 2\". If they are filled in, the file, function or tool is not right yet: compare them with the code you changed and the tool that showed it to you."
     },
     {
       "name": "diagnosis.md: report 3",
       "file": {
         "path": "diagnosis.md",
         "expect": {
-          "matches": "(?:^|\\n)## Report 3[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*main\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*count_digits(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:gdb|lldb|debugger)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
+          "matches": "(?:^|\\n)## Report 3[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*main\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*count_digits(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:watch|gdb|lldb|debugger)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
         }
       },
-      "hint": "Fill in all five lines under \"## Report 3\": the file, the function, the tool, the symptom and your fix."
+      "hint": "Fill in all five lines under \"## Report 3\". If they are filled in, the file, function or tool is not right yet: compare them with the code you changed and the tool that showed it to you."
     },
     {
       "name": "diagnosis.md: report 4",
@@ -153,7 +153,7 @@
           "matches": "(?:^|\\n)## Report 4[ \\t\\r]*(?=\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfile:[ \\t]*luhn\\.c[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nfunction:[ \\t]*luhn_valid(?:\\(\\))?[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\ntool:[ \\t]*(?:watch|gdb|lldb|debugger)[ \\t\\r]*\\n)(?=(?:(?!\\n## )[\\s\\S])*?\\nsymptom:[ \\t]*\\S)(?=(?:(?!\\n## )[\\s\\S])*?\\nfix:[ \\t]*\\S)"
         }
       },
-      "hint": "Fill in all five lines under \"## Report 4\": the file, the function, the tool, the symptom and your fix."
+      "hint": "Fill in all five lines under \"## Report 4\". If they are filled in, the file, function or tool is not right yet: compare them with the code you changed and the tool that showed it to you."
     }
   ]
 }

@@ -72,4 +72,20 @@ describe('Toolchain Lab: what a learner can get wrong', () => {
     expect(diagnosis).toHaveLength(4);
     for (const t of diagnosis) expect(new RegExp(t.file.expect.matches).test(src.files['diagnosis.md'])).toBe(false);
   }, 120_000);
+
+  it('check.mjs does not print where the bugs are while diagnosis.md is blank', () => {
+    const src = readProjectSource(PROJECT, { variant: 'solution' });
+    const dir = path.join(tmp, 'blank-diagnosis');
+    const sources = Object.fromEntries(['main.c', 'luhn.c'].map(f => [f, readFileSync(path.join(HERE, 'fixtures/toolchain-lab-mutants/fixed-none', f), 'utf8')]));
+    const blank = readProjectSource(PROJECT, { variant: 'starter' }).files['diagnosis.md'];
+    writeFiles(dir, projectZipEntries({
+      id: 'toolchain-lab', spec: src.spec, files: { ...src.files, ...sources, 'diagnosis.md': blank }, checkMjs, learncH: readFileSync(LEARNC_H, 'utf8'),
+    }));
+    const r = spawnSync(process.execPath, ['check.mjs'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CC: 'gcc', NO_COLOR: '1' } });
+    const from = r.stdout.indexOf('diagnosis.md: report 1');
+    const diagnosis = r.stdout.slice(from, r.stdout.indexOf('no memory errors or leaks'));
+    expect(from).toBeGreaterThan(-1);
+    expect(diagnosis.match(/diagnosis\.md doesn't have what this check looks for/g)).toHaveLength(4);
+    expect(diagnosis).not.toMatch(/card_key|count_digits|luhn_valid/);
+  }, 120_000);
 });

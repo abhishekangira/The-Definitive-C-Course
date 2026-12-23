@@ -136,7 +136,8 @@ only notes: write a seeded bug so that the value is first copied, assigned from 
   then considers the target out of date, which verifies the Makefile's prerequisites.
 - **File tests** (`file`, native only) check a file the learner made, relative to the project folder: it
   must exist (else "there is no file …") and its text must match `expect`, a `TextExpect` as for stdout.
-  With `binary: true` each byte is read as one character, so `matches` can test bytes (`"^\\x7fELF"`).
+  When `matches` fails on a test with a hint, the pattern is not printed (it may spell out the answer), so
+  write a hint that helps with a wrong file as well as a missing one. With `binary: true` each byte is read as one character, so `matches` can test bytes (`"^\\x7fELF"`).
   They run after the compile check, in order, so a `make` test can build the file first. A backend without
   the learner's folder (the browser) skips them with the reason; a skip is never a pass.
 - **Scan tests** (`scan`) limit what one function of the learner's first source may contain, for

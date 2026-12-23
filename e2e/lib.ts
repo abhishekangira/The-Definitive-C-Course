@@ -389,14 +389,12 @@ export async function completeLocalTask(page: Page, mod: ModuleInfo, box: Locato
   await expect(box.getByText('Done', { exact: true })).toHaveCount(0);
 
   // The solution gate also wants all three hints (a variant has two and never a solution).
-  // A project has no hints or reference solution in the app.
+  // A project shows its three hints too, but no reference solution.
   const variant = id.includes('/variants/');
   const project = id.startsWith('project/');
-  if (!project) {
-    await box.getByRole('button', { name: 'Stuck? Show a hint' }).click();
-    await box.getByRole('button', { name: 'Show hint 2 (concept)' }).click();
-    if (!variant) await box.getByRole('button', { name: 'Show hint 3 (partial code)' }).click();
-  }
+  await box.getByRole('button', { name: 'Stuck? Show a hint' }).click();
+  await box.getByRole('button', { name: 'Show hint 2 (concept)' }).click();
+  if (!variant) await box.getByRole('button', { name: 'Show hint 3 (partial code)' }).click();
   const total = ltCheckCount(mod, id);
   const bits = '1'.padEnd(total, '0');
   for (const [run, src] of [[1, 'aaaaaaaa'], [2, 'bbbbbbbb']] as const) {
