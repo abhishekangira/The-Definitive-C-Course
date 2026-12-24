@@ -76,6 +76,79 @@
         }
       }
     },
+    "m03-leak-fixed": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "first = 90\n"
+        },
+        "outcome": "runs",
+        "stdout": "first = 90\n"
+      },
+      "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *scores = malloc(10 * sizeof *scores);\n    if (scores == NULL) {\n        return 1;\n    }\n    scores[0] = 90;\n    printf(\"first = %d\\n\", scores[0]);\n    free(scores);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "5d536b6b0bf09c4b",
+      "id": "m03-leak-fixed",
+      "lesson": "05-valgrind-leaks-analyser",
+      "meta": {
+        "id": "m03-leak-fixed",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "first = 90\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "first = 90\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "first = 90\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
     "m03-pipeline-demo": {
       "answer": {
         "native": {
@@ -428,6 +501,79 @@
             "signal": null,
             "stderr": "",
             "stdout": "ready\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-ubsan-overflow-fixed": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "balance = 2147484000\n"
+        },
+        "outcome": "runs",
+        "stdout": "balance = 2147484000\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    long long balance = 2147483000;\n    int deposit = 1000;\n    balance += deposit;\n    printf(\"balance = %lld\\n\", balance);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "51aa1e18b5275822",
+      "id": "m03-ubsan-overflow-fixed",
+      "lesson": "04-sanitizers",
+      "meta": {
+        "id": "m03-ubsan-overflow-fixed",
+        "predict": "none"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "balance = 2147484000\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "balance = 2147484000\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "balance = 2147484000\n"
           },
           "target": "wasm32-clang22"
         }
