@@ -1,0 +1,255 @@
+---
+id: m03-l4
+title: Sanitizers
+minutes: 40
+summary: Build with AddressSanitizer and UndefinedBehaviorSanitizer, read their reports, choose between carrying on and stopping, and know what they miss.
+---
+
+## Checks built into your program
+
+The debugger waits for you to notice something wrong. A **sanitizer** notices for you. It is a set of extra checks the compiler adds to your program, and each check runs when the program reaches that spot. Two are worth using on every build you test:
+
+```sh
+cc -std=c17 -Wall -Wextra \
+  -pedantic -g -O0 \
+  -fsanitize=address,undefined \
+  -fno-omit-frame-pointer \
+  -o prog prog.c
+```
+
+- `undefined` is **UBSan**: signed overflow, bad shifts, division by zero and other undefined behaviour.
+- `address` is **ASan**: reads and writes outside the memory you were given.
+- `-g` puts line numbers in the report, and `-fno-omit-frame-pointer` keeps its list of calls readable.
+
+Nothing changes in your source. You run the program as before, and a report goes to `stderr`.
+
+<Analogy
+  js="A development build of a UI library, which checks your calls while the app runs and warns in the console"
+  c="-fsanitize=address,undefined: checks compiled into your own program, reported on stderr"
+  breaksDown="The checks are about memory and arithmetic, not API misuse, and you must rebuild to add or remove them."
+/>
+
+<Choice
+  question="When does a sanitizer check a line of your program?"
+  options={[
+    "While the compiler reads the source",
+    "When the running program reaches it",
+    "After the program exits, from a log",
+    "Only when a debugger is attached",
+  ]}
+  answer={1}
+  explain="The checks are machine code added to your program. They run with it, on the values it really has."
+/>
+
+## Read a UBSan report
+
+Module 2 showed that signed overflow is undefined behaviour. Here is one built with both sanitizers. In the runs on this page, `$CC` is the compiler and `$CFLAGS` is the strict flags with `-g -O0`.
+
+A report names the file, **line and column**, then `runtime error:` and what went wrong. clang adds a `SUMMARY` line that repeats the place.
+
+<CompilerError
+  session="m03-ubsan-overflow"
+  step={1}
+  stage="run"
+  fix="ubsan"
+  question="What did UBSan find?"
+  options={[
+    "A variable that was never set",
+    "A sum too large for `int`",
+    "A write past the end of an array",
+    "A missing return value",
+  ]}
+  answer={1}
+  explain="`2147483000 + 1000` is above `INT_MAX`. A `long long` holds it. UB means the number printed afterwards is not something to rely on."
+>
+
+```c id=m03-ubsan-overflow-fixed predict=none
+#include <stdio.h>
+
+int main(void) {
+    long long balance = 2147483000;
+    int deposit = 1000;
+    balance += deposit;
+    printf("balance = %lld\n", balance);
+    return 0;
+}
+```
+
+</CompilerError>
+
+## Carry on, or stop
+
+Look at the run again: after the report, the program **kept going** and printed a wrong balance. That is UBSan's default, called **recover**: report, then continue.
+
+It is useful when you want every report in one run. It is dangerous when a script only checks the exit status, because the program still ends with status 0.
+
+Setting `UBSAN_OPTIONS=halt_on_error=1` in front of the command makes the same executable stop at its first report.
+
+<Choice
+  question="You run that build again with `UBSAN_OPTIONS=halt_on_error=1 ./prog`. What happens?"
+  options={[
+    "The report is hidden and the balance is printed",
+    "It prints the report and stops before the balance is printed",
+    "It does not start until you rebuild",
+    "It prints the balance, then the report",
+  ]}
+  answer={1}
+  explain="The option is read when the program runs. It stops at the first report with a non-zero exit status."
+/>
+
+## Two ways to stop
+
+The stored runs. The first stops the recovering build with the environment variable. The second builds with `-fno-sanitize-recover=all`, so stopping is part of the executable.
+
+<Transcript session="m03-ubsan-overflow" step={2} />
+
+<Transcript session="m03-ubsan-overflow" step={3} />
+
+The course checker builds with `-fno-sanitize-recover=all`, so one report fails the check.
+
+<Choice
+  question="Which needs no rebuild of a program that already has UBSan in it?"
+  options={[
+    "`-fno-sanitize-recover=all`",
+    "`-fsanitize=undefined`",
+    "`UBSAN_OPTIONS=halt_on_error=1`",
+    "`-fno-omit-frame-pointer`",
+  ]}
+  answer={2}
+  explain="The other three are compiler flags. `UBSAN_OPTIONS` is an environment variable that the running program reads."
+/>
+
+## A bad shift
+
+Module 2's shifts have a rule: the count must be smaller than the width of the type. Here the count comes from input, so no compiler can warn about it:
+
+```c fragment
+#include <stdio.h>
+
+int main(void) {
+    int bits = 0;
+    if (scanf("%d", &bits) != 1) {
+        return 1;
+    }
+    unsigned mask = 1u << bits;
+    printf("still running\n");
+    return mask == 0;
+}
+```
+
+`unsigned` is 32 bits wide on these machines. The input is `32`.
+
+<Choice
+  question="Built with both sanitizers in the default recover mode, what happens?"
+  options={[
+    "UBSan reports the shift, then the program carries on",
+    "ASan reports a write outside memory",
+    "The compiler refuses to build it",
+    "The program is killed before it prints anything",
+  ]}
+  answer={0}
+  explain="The shift count is as wide as the type, which is undefined. UBSan names it and, by default, lets the program continue. The stored run is on the next card."
+/>
+
+## Division by zero
+
+The shift run:
+
+<Transcript session="m03-ubsan-shift" />
+
+Now the program from lesson 3.3 that divides `7` by `0`. There, x86-64 Linux killed it with a signal, while an Apple Silicon Mac printed a result and carried on.
+
+<Choice
+  question="It is now built with `-fsanitize=undefined -fno-sanitize-recover=all`. What should you expect on both machines?"
+  options={[
+    "The same as before: sanitizers do not check division",
+    "Only the x86-64 machine reports anything",
+    "A report that names the division, and the program stops there",
+    "The compiler removes the division",
+  ]}
+  answer={2}
+  explain="UBSan tests the divisor before the divide instruction runs, so the check does not depend on whether the processor traps. See the stored run on the next card."
+/>
+
+## Longer reports from ASan
+
+The division run:
+
+<Transcript session="m03-ubsan-divzero" step={2} />
+
+ASan reports are longer than UBSan's. An **array** is a row of values of one type: `int squares[4]` makes four, numbered `squares[0]` to `squares[3]`. Module 4 covers arrays properly. Writing outside them is the bug ASan is best at.
+
+Read a report from the top: the **kind** of error, `WRITE` or `READ` and its size, then the call frames, `#0` first. Take the first frame that names your file. Lower down, the report names the variable. `SUMMARY` repeats the kind and place.
+
+<CompilerError
+  session="m03-asan-stack"
+  stage="run"
+  fix={false}
+  question="What did ASan find?"
+  options={[
+    "A write just past the end of a local array",
+    "A read of a variable that was never set",
+    "A block of memory that was never freed",
+    "A number too large for `int`",
+  ]}
+  answer={0}
+  explain="The loop runs while `i <= 4`, so its last pass writes `squares[4]`, one past the end. The fix is `i < 4`. The browser cannot run ASan, so there is no fix check here."
+/>
+
+## Only the code that runs
+
+```c fragment
+#include <stdio.h>
+
+int main(void) {
+    int side = 0;
+    if (scanf("%d", &side) != 1) {
+        return 1;
+    }
+    int area = side * side;
+    printf("area = %d\n", area);
+    return 0;
+}
+```
+
+You build it with both sanitizers, type `12`, and see no report.
+
+<Choice
+  question="What does that run show?"
+  options={[
+    "The program has no undefined behaviour",
+    "The sanitizers were not switched on",
+    "Nothing went wrong with `12`; another input may still fail",
+    "The multiplication was checked for every `int`",
+  ]}
+  answer={2}
+  explain="A sanitizer checks the values that pass through. It proves nothing about inputs you never tried."
+/>
+
+## What it costs, and where it stops
+
+The same build, run with `12` and then with `100000`:
+
+<Transcript session="m03-sanitize-paths" />
+
+The checks make a program slower and use more memory, so use them while you develop and test, and **never ship** a sanitized build. Don't run one under Valgrind (the next lesson): the two get in each other's way. On Linux, ASan also reports memory you never freed. On macOS, ASan and UBSan work, but that leak check is missing.
+
+<Choice
+  question="Which build should you send to users?"
+  options={[
+    "The one with both sanitizers, to catch bugs for you",
+    "The one without sanitizers, after testing with them",
+    "The one with only `address`",
+    "Whichever passed with one input",
+  ]}
+  answer={1}
+  explain="Sanitizers are a testing tool. They slow the program down and are not a security feature."
+/>
+
+## Your turn
+
+This project has two bugs that ordinary input does not show. Build it with the sanitizers, try inputs at the edges, and fix what the reports name. `make test` then runs the checks, including a memory check with the sanitizers on.
+
+<Exercise id="m03-sanitize" />
+
+**What you know now:** how to build with `-fsanitize=address,undefined -g -fno-omit-frame-pointer`; how to read a report's kind, place, frames and `SUMMARY`; that UBSan carries on unless you tell it to stop; and that sanitizers only check the code that runs.

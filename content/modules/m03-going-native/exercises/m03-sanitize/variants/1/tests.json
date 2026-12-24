@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "sources": [
+    "digits.c"
+  ],
+  "warnings": "error",
+  "memory": true,
+  "tests": [
+    {
+      "name": "all different digits",
+      "run": {
+        "stdin": "1234567890\n"
+      },
+      "expect": {
+        "stdout": "different digits: 10\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "repeated digits",
+      "run": {
+        "stdin": "1122333\n"
+      },
+      "expect": {
+        "stdout": "different digits: 3\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "zero",
+      "run": {
+        "stdin": "0\n"
+      },
+      "expect": {
+        "stdout": "different digits: 1\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "a negative number",
+      "run": {
+        "stdin": "-4\n"
+      },
+      "expect": {
+        "stdout": "expected a number, zero or more\n",
+        "exit": 1
+      }
+    }
+  ]
+}

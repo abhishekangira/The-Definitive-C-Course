@@ -1,0 +1,7 @@
+# Lesson 3.5: macOS `leaks` looks for unfreed blocks, so it says nothing about an uninitialised value.
+steps:
+  macos:
+    - run: $CC $CFLAGS -o prog u.c
+    - run: leaks --atExit -- ./prog
+      as: leaks
+      exit: any

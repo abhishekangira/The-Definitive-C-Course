@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "sources": [
+    "scores.c"
+  ],
+  "warnings": "error",
+  "memory": true,
+  "tests": [
+    {
+      "name": "three small scores",
+      "run": {
+        "stdin": "70 80 90\n"
+      },
+      "expect": {
+        "stdout": "count: 3\naverage: 80\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "two very large scores",
+      "run": {
+        "stdin": "2000000000 2000000000\n"
+      },
+      "expect": {
+        "stdout": "count: 2\naverage: 2000000000\n",
+        "exit": 0
+      },
+      "hint": "The average of these two fits in an int. Does their total? Build with the sanitizers and feed it the same input."
+    },
+    {
+      "name": "no scores at all",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "no scores\n",
+        "exit": 0
+      },
+      "hint": "With no input, what is count? Print `no scores` and finish instead of dividing."
+    },
+    {
+      "name": "a single score",
+      "run": {
+        "stdin": "55\n"
+      },
+      "expect": {
+        "stdout": "count: 1\naverage: 55\n",
+        "exit": 0
+      }
+    }
+  ]
+}
