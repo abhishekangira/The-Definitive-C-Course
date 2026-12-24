@@ -2,6 +2,24 @@
   "generatedBy": "tools/verify --target-run; Apple clang version 17.0.0 (clang-1700.0.13.5)",
   "module": "m03",
   "samples": {
+    "m03-bridge-square": {
+      "hash": "72f0d7d355515bcb",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "9\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
     "m03-pipeline-demo": {
       "hash": "f3e08ef03de1d64e",
       "result": {
