@@ -2,6 +2,80 @@
   "generatedBy": "tools/verify; gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; clang22: Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80); wasm: yowasp-clang 22.0.0-git20542-10",
   "module": "m03",
   "samples": {
+    "m03-bridge-square": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "9\n"
+        },
+        "outcome": "runs",
+        "stdout": "9\n"
+      },
+      "code": "#include <stdio.h>\n\nint square(int x) {\n    int y = x * x;\n    return y;\n}\n\nint main(void) {\n    int a = 3;\n    int b = square(a);\n    printf(\"%d\\n\", b);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "72f0d7d355515bcb",
+      "id": "m03-bridge-square",
+      "lesson": "03-the-debugger",
+      "meta": {
+        "id": "m03-bridge-square",
+        "predict": "none",
+        "trace": true
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "9\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "9\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "9\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
     "m03-pipeline-demo": {
       "answer": {
         "native": {
@@ -121,7 +195,7 @@
             "ok": true,
             "raw": ""
           },
-          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
           "run": {
             "exit": 0,
             "signal": null,
@@ -202,7 +276,7 @@
             "ok": true,
             "raw": ""
           },
-          "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37029 for x64",
+          "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
           "run": {
             "exit": 0,
             "signal": null,

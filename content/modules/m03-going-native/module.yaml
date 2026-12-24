@@ -24,6 +24,7 @@ resources:
 lessons:
   - 01-install-and-doctor
   - 02-compiling-by-hand
+  - 03-the-debugger
 problemSet: []
 project: toolchain-lab
 coreExercises: [m03-gdb-hunt]
