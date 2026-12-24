@@ -9,5 +9,8 @@ cases:
   - name: no scores at all
     stdin: ""
     hint: "With no input, what is count? Print `no scores` and finish instead of dividing."
+  - name: an average that is not whole
+    stdin: "-1 0\n"
+    hint: "Round toward zero, as integer division of two signed numbers does. Keep the count and the total signed."
   - name: a single score
     stdin: "55\n"

@@ -102,7 +102,7 @@ The `leaks` run of the same program:
 
 <Transcript session="m03-leaks-uninit" step={2} />
 
-The other route reads your **source** without running it. First, ordinary warnings with optimisation on (`-O2`), where the compiler looks harder. Compare the tabs:
+The other route reads your **source** without running it. First, ordinary warnings with optimisation on (`-O2`). Only gcc warns here: clang and Apple clang print nothing, so on a Mac this route does not find it. Compare the tabs:
 
 <Transcript session="m03-analyse-uninit" step={1} />
 
@@ -141,7 +141,7 @@ On Linux, Valgrind lists it as `definitely lost`; on a Mac, `leaks` counts it. A
     "`printf` uses the wrong format",
   ]}
   answer={1}
-  explain="The line named is where the block was asked for. The fix is to call `free(scores)` once you are done with it. On a Mac, read the count of leaks: its report may not name a line."
+  explain="The line named is where the block was asked for. The fix is to call `free(scores)` once you are done with it."
 >
 
 ```c id=m03-leak-fixed predict=none

@@ -43,7 +43,7 @@ Nothing changes in your source. You run the program as before, and a report goes
 
 ## Read a UBSan report
 
-Module 2 showed that signed overflow is undefined behaviour. Here is one built with both sanitizers. In the runs on this page, `$CC` is the compiler and `$CFLAGS` is the strict flags with `-g -O0`.
+This program adds two `int`s and is built with both sanitizers. In the runs on this page, `$CC` is the compiler and `$CFLAGS` is the strict flags with `-g -O0`.
 
 A report names the file, **line and column**, then `runtime error:` and what went wrong. clang adds a `SUMMARY` line that repeats the place.
 
@@ -83,7 +83,7 @@ Look at the run again: after the report, the program **kept going** and printed 
 
 It is useful when you want every report in one run. It is dangerous when a script only checks the exit status, because the program still ends with status 0.
 
-Setting `UBSAN_OPTIONS=halt_on_error=1` in front of the command makes the same executable stop at its first report.
+UBSan also reads options when the program runs, from the environment variable `UBSAN_OPTIONS`. You set it in front of the command.
 
 <Choice
   question="You run that build again with `UBSAN_OPTIONS=halt_on_error=1 ./prog`. What happens?"
@@ -177,7 +177,7 @@ The division run:
 
 <Transcript session="m03-ubsan-divzero" step={2} />
 
-ASan reports are longer than UBSan's. An **array** is a row of values of one type: `int squares[4]` makes four, numbered `squares[0]` to `squares[3]`. Module 4 covers arrays properly. Writing outside them is the bug ASan is best at.
+ASan reports are longer than UBSan's. An **array** is a row of values of one type: `int squares[4]` makes four, numbered `squares[0]` to `squares[3]`. Module 4 covers arrays properly.
 
 Read a report from the top: the **kind** of error, `WRITE` or `READ` and its size, then the call frames, `#0` first. Take the first frame that names your file. Lower down, the report names the variable. `SUMMARY` repeats the kind and place.
 

@@ -2,8 +2,9 @@ id: m03-sanitize/variants/1
 kind: lt
 title: Find the write the output hides
 prompt: |
-  `digits.c` reads a number, zero or more, and prints how many different digits it has. Its output may well look
-  right, yet `make test` fails its memory check. Build it with
+  `digits.c` reads a number, zero or more, and prints how many different digits it has. It has one bad write. What you see
+  depends on your compiler: the output may look right while `make test` fails its memory check, or the program may
+  stop with `*** stack smashing detected ***` on every input. Build it with
   `cc -std=c17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined -fno-omit-frame-pointer -o digits digits.c`,
   run it, and read which line writes where it should not. `int seen[10]` makes ten `int`s, numbered `seen[0]` to
   `seen[9]`. Fix it, run `make test` until every check passes, and paste the code it prints.
@@ -13,5 +14,7 @@ hints:
   - "Look at the line the report names, and at the biggest value of its index."
   - "Ten elements are numbered 0 to 9. A loop that uses `<= 10` also visits element 10, which does not exist."
   - |
+    ```
     for (int i = 0; i < 10; i++) {
+    ```
 variants: []

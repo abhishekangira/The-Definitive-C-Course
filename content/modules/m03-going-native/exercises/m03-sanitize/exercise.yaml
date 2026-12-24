@@ -2,7 +2,7 @@ id: m03-sanitize
 kind: lt
 title: Let the sanitizers find both bugs
 prompt: |
-  `scores.c` reads whole numbers until the input ends, then prints how many there were and their average, rounded
+  `scores.c` reads whole numbers, which may be negative, until the input ends, then prints how many there were and their average, rounded
   toward zero. With no numbers it should print `no scores`. It has two bugs that do not show on small, ordinary input.
   Download the project, unzip it and build it with the sanitizers:
   `cc -std=c17 -Wall -Wextra -pedantic -g -fsanitize=address,undefined -fno-omit-frame-pointer -o scores scores.c`.
@@ -14,10 +14,12 @@ hints:
   - "Try two inputs: nothing at all (press Ctrl+D straight away), and two numbers near two billion. Read the line number and the kind of each report."
   - "An `int` total overflows long before the average does: hold the total in a wider type. And check for `count == 0` before you divide."
   - |
+    ```
     long long total = 0;
     /* after the loop */
     if (count == 0) {
         printf("no scores\n");
         return 0;
     }
+    ```
 variants: ['1']
