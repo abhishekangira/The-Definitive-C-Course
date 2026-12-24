@@ -17,20 +17,12 @@ int area(int w, int h) {
 }
 ```
 
-The explorer compiles `main.c` alone in your browser, so its **Link** tab fails. Under it, the stored native run compiled both files. Open its **nm** view, which lists the two objects.
+The explorer compiles `main.c` alone in your browser, so its **Link** tab fails. Under it, the stored native run compiled both files. Open its **nm** view, which lists the two objects. macOS puts an underscore in front of each name, so `area` shows as `_area` there.
 
 <PipelineExplorer
   stages="source,nm,link"
   session="m03-units"
-  code={`#include <stdio.h>
-
-int area(int w, int h);
-
-int main(void) {
-    printf("%d\\n", area(3, 4));
-    return 0;
-}
-`}
+  code={'#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf("%d\\n", area(3, 4));\n    return 0;\n}\n'}
 />
 
 <Choice
@@ -63,7 +55,7 @@ int area(int w, int h);
 The three `#` lines are an **include guard**: the second time the header is pasted into the same translation unit, its contents are skipped. `#pragma once` does the same and compilers commonly accept it, but it is not standard C. A header should include whatever it needs, so it works wherever it comes first.
 
 <Analogy
-  js="`import { area } from './area.js'`"
+  js="import { area } from './area.js'"
   c={'#include "area.h"'}
   breaksDown="There is no module scope or name binding: the preprocessor pastes the header's text into your file, and the function itself arrives later, from the linker."
 />
@@ -87,8 +79,8 @@ Every function and every variable outside a function is visible to the linker, u
 A global shared between files needs one definition in one `.c` file, such as `int total = 0;`, and a declaration in the header: `extern int total;`. `extern` says "this exists somewhere else", and creates nothing.
 
 <Analogy
-  js="`export` in a module"
-  c="a function without `static`"
+  js="export in a module"
+  c="a function without static"
   breaksDown="The default is the other way round: C shares every file-level name unless you hide it, and two files sharing one name is a link error, not two separate modules."
 />
 
@@ -113,7 +105,7 @@ Here the build compiled both files, then linked only one of the two objects. Rea
   step={2}
   stage="link"
   fix={false}
-  question="Why did step 2 fail?"
+  question="Why did the link fail?"
   options={[
     "`main.c` uses `area`, and nothing given to the linker defines it",
     "`area.c` did not compile",
@@ -133,7 +125,7 @@ Now `total.h` holds `int total = 0;`, and both `main.c` and `add.c` include it. 
   step={2}
   stage="link"
   fix={false}
-  question="Why did step 2 fail, despite the guard?"
+  question="Why did the link fail, despite the guard?"
   options={[
     "The guard is misspelled",
     "`add` was never declared",
@@ -160,11 +152,13 @@ Older C code often has plain `int total;` in a header. C calls this a tentative 
   explain="Since gcc 10, and in current clang, `-fno-common` is the default, so each object holds a real definition. Older compilers merged them, and a linker may still do so: the next card shows each platform's stored run."
 />
 
-## When the header is missing
+## What each linker did
 
 The stored runs of that build, one tab per platform. Read the exit status as well as the text.
 
 <Transcript session="m03-link-tentative" step={2} />
+
+## When the header is missing
 
 Now a different mistake: `main.c` calls `area(3, 4)` but includes no header and declares nothing.
 
@@ -179,6 +173,10 @@ Now a different mistake: `main.c` calls `area(3, 4)` but includes no header and 
   answer={2}
   explain="C17 does not allow calling an undeclared function. gcc 13 only warns, so the mistake can reach the linker; clang 22 refuses. Include the header and both are satisfied."
 />
+
+The stored runs of that compile:
+
+<Transcript session="m03-implicit" />
 
 ## Make: rules
 
@@ -202,8 +200,8 @@ area.o: area.c area.h
 A bare `make` builds the **first** target. `CC` is the compiler, `CFLAGS` your compile flags and `LDLIBS` libraries such as `-lm`, which go last on the link line. Each object rule lists **every header** its `.c` file includes: you keep that list by hand.
 
 <Analogy
-  js="`npm run build` and the other scripts in `package.json`"
-  c="`make` and the rules in a Makefile"
+  js="npm run build and the other scripts in package.json"
+  c="make and the rules in a Makefile"
   breaksDown="A script always runs all of its commands. Make reads a graph of files, compares their change times, and runs only the recipes whose output is older than an input."
 />
 
@@ -229,7 +227,7 @@ The first build, a run of the program, and `make` again with nothing changed:
 
 <Transcript session="m03-make" step={3} />
 
-`touch area.h` changes only the file's time, as saving it would. `make -n` prints what make would run, and runs nothing:
+`touch area.h` changes only the file's time, as saving it would. The `sleep 1` before it is there because make 3.81 compares whole seconds. `make -n` prints what make would run, and runs nothing:
 
 <Transcript session="m03-make" step={4} />
 
@@ -253,7 +251,7 @@ Now a Makefile with one mistake. The `main.o` rule lists `main.c` but **not** `a
 
 ## The stale build
 
-The stored run. Look at which files get compiled the second time, and at what the program still prints.
+The stored run edits the header with `sed -i.bak`, which replaces text in a file and keeps a backup. Look at which files get compiled the second time, and at what the program still prints.
 
 <Transcript session="m03-make-stale" />
 

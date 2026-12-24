@@ -9,8 +9,8 @@ export const MAKEFILE_NAME = /^(GNU)?[Mm]akefile$|\.mk$/;
 /** Constructs newer than make 3.81, matched against lines make itself parses (not recipes, which the shell runs). */
 const PARSED: ReadonlyArray<[string, RegExp]> = [
   ['.RECIPEPREFIX (3.82)', /^\s*(?:override\s+|export\s+)*\.RECIPEPREFIX\b/],
-  ['::= assignment (4.0)', /^\s*(?:(?:override|export)\s+)*[\w.-]+\s*:::?=/],
-  ['!= assignment (4.0)', /^\s*(?:(?:override|export)\s+)*[\w.-]+\s*!=/],
+  ['::= assignment (4.0)', /^(?:[^=#]*:(?!:?:?=))?\s*(?:(?:override|export|private)\s+)*[\w.-]+\s*:::?=/],
+  ['!= assignment (4.0)', /^(?:[^=#]*:)?\s*(?:(?:override|export|private)\s+)*[\w.-]+\s*!=/],
   ['undefine (3.82)', /^\s*(?:override\s+)?undefine\s/],
   ['private (3.82)', /^(?:[^=]*:)?\s*(?:(?:override|export)\s+)*private\s+[\w.-]+\s*[:+?]?=/],
   ['.ONESHELL (3.82)', /^\.ONESHELL\s*:/],

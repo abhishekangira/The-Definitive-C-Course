@@ -1467,6 +1467,8 @@ describe('make-3.81', () => {
       [7, 'grouped targets &: (4.3)'],
       [8, '$(file …) (4.0)'],
       [10, '$(file …) (4.0)'],
+      [11, '::= assignment (4.0)'],
+      [12, '!= assignment (4.0)'],
     ]);
   });
 

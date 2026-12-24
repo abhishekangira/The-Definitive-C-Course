@@ -18,9 +18,11 @@ hints:
   - 'Move count_coins out first, then ask what main.c needs to see in order to call it.'
   - '`static` hides a function from other files, so count_coins has to lose it. Each object rule lists its .c file and the headers that file includes.'
   - |
+    ```make
     cash: main.o coins.o
     	$(CC) $(CFLAGS) -o cash main.o coins.o -lm
 
     main.o: main.c coins.h learnc.h
     	$(CC) $(CFLAGS) -c main.c
+    ```
 variants: []

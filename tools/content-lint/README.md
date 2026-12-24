@@ -95,7 +95,7 @@ is measured on the cards learners see: a fence that has an `id` ends a card, a `
 | `video-limit` | error | At most 2 distinct videos per module. |
 | `unknown-component` | warning | An element that is not a known lesson component (`KNOWN_ELEMENTS` in `lesson.ts`: the sets in `cards.ts` plus `Card`, `TestExample`, `Kbd`). |
 
-### Makefiles (`Makefile`, `makefile`, `*.mk` anywhere under a module)
+### Makefiles (`Makefile`, `makefile`, `GNUmakefile`, `*.mk` anywhere under a module)
 
 | Rule id | Severity | What it enforces |
 |---|---|---|

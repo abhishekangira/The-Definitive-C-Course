@@ -18,9 +18,11 @@ hints:
   - 'Move one function at a time: luhn_valid goes into luhn.c, and whatever still calls it needs its declaration. Where should that declaration live so both files see the same one?'
   - '`static` makes a function private to its file, so luhn_valid has to lose it. Each object file rule lists the .c file and every header that file includes, and the program rule lists the two objects.'
   - |
+    ```make
     credit: main.o luhn.o
     	$(CC) $(CFLAGS) -o credit main.o luhn.o -lm
 
     main.o: main.c luhn.h learnc.h
     	$(CC) $(CFLAGS) -c main.c
+    ```
 variants: ['1']
