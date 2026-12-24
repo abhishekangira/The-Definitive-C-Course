@@ -370,6 +370,37 @@
         "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
       }
     },
+    "m03-implicit": {
+      "dir": "sessions/m03-implicit",
+      "hash": "a8e963b3a31a8514",
+      "id": "m03-implicit",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 1,
+            "stderr": "main.c:4:20: error: call to undeclared function 'area'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^\n1 error generated.\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 0,
+            "stderr": "main.c: In function 'main':\nmain.c:4:20: warning: implicit declaration of function 'area' [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^~~~\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
+      }
+    },
     "m03-libm": {
       "dir": "sessions/m03-libm",
       "hash": "6cb27323164f4952",
@@ -435,6 +466,146 @@
       },
       "sources": {
         "main.c": "#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char **argv) {\n    double x = argc > 1 ? strtod(argv[1], NULL) : 2.0;\n    printf(\"%.3f\\n\", sqrt(x));\n    return 0;\n}\n"
+      }
+    },
+    "m03-link-missing": {
+      "dir": "sessions/m03-link-missing",
+      "hash": "60f2ba2dc0ccd181",
+      "id": "m03-link-missing",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c area.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c area.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "int area(int w, int h) {\n    return w * h;\n}\n",
+        "main.c": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
+      }
+    },
+    "m03-link-multiple": {
+      "dir": "sessions/m03-link-multiple",
+      "hash": "e4b4745832710a25",
+      "id": "m03-link-multiple",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:(.bss+0x0): multiple definition of `total'; main.o:(.bss+0x0): first defined here\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "add.c": "#include \"total.h\"\n\nvoid add(int n) {\n    total += n;\n}\n",
+        "main.c": "#include <stdio.h>\n#include \"total.h\"\n\nint main(void) {\n    add(5);\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+        "total.h": "#ifndef TOTAL_H\n#define TOTAL_H\n\nint total = 0;\n\nvoid add(int n);\n\n#endif\n"
+      }
+    },
+    "m03-link-tentative": {
+      "dir": "sessions/m03-link-tentative",
+      "hash": "f40cea3ea6531ed9",
+      "id": "m03-link-tentative",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:(.bss+0x0): multiple definition of `total'; main.o:(.bss+0x0): first defined here\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "add.c": "#include \"total.h\"\n\nvoid add(int n) {\n    total += n;\n}\n",
+        "main.c": "#include <stdio.h>\n#include \"total.h\"\n\nint main(void) {\n    add(5);\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+        "total.h": "#ifndef TOTAL_H\n#define TOTAL_H\n\nint total;\n\nvoid add(int n);\n\n#endif\n"
       }
     },
     "m03-lldb-tour": {
@@ -549,6 +720,284 @@
       },
       "sources": {
         "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make": {
+      "dir": "sessions/m03-make",
+      "hash": "923cd8604f92d4b8",
+      "id": "m03-make",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'prog' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && touch area.h && make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'prog' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && touch area.h && make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make-order": {
+      "dir": "sessions/m03-make-order",
+      "hash": "4f2d5fd01ce38399",
+      "id": "m03-make-order",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog main.o area.o\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog main.o area.o\n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make-rules": {
+      "dir": "sessions/m03-make-rules",
+      "hash": "c34006be358d55a8",
+      "id": "m03-make-rules",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make -f fail.mk",
+            "exit": 2,
+            "stderr": "make: *** [fail.mk:2: all] Error 1\n",
+            "stdout": "false\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make -f spaces.mk",
+            "exit": 2,
+            "stderr": "spaces.mk:2: *** missing separator (did you mean TAB instead of 8 spaces?).  Stop.\n",
+            "stdout": ""
+          },
+          {
+            "as": "make",
+            "cmd": "touch clean && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'clean' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "echo '.PHONY: clean' >> clean.mk && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make -f fail.mk",
+            "exit": 2,
+            "stderr": "make: *** [fail.mk:2: all] Error 1\n",
+            "stdout": "false\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make -f spaces.mk",
+            "exit": 2,
+            "stderr": "spaces.mk:2: *** missing separator (did you mean TAB instead of 8 spaces?).  Stop.\n",
+            "stdout": ""
+          },
+          {
+            "as": "make",
+            "cmd": "touch clean && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'clean' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "echo '.PHONY: clean' >> clean.mk && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog\n"
+          }
+        ]
+      },
+      "sources": {}
+    },
+    "m03-make-stale": {
+      "dir": "sessions/m03-make-stale",
+      "hash": "af3867501563a65a",
+      "id": "m03-make-stale",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && sed -i.bak 's/cm2/mm2/' area.h && make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && sed -i.bak 's/cm2/mm2/' area.h && make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
       }
     },
     "m03-optimized": {
@@ -909,6 +1358,116 @@
       },
       "sources": {
         "main.c": "#include <no_such_header.h>\n\nint main(void) {\n    printf(\"ready\\n\");\n    return 0;\n}\n"
+      }
+    },
+    "m03-units": {
+      "dir": "sessions/m03-units",
+      "hash": "a079affc72802758",
+      "id": "m03-units",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c main.c -o main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c area.c -o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -S main.c -o main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "asm",
+            "cmd": "sed '/^\\t\\.section\\t\\.debug_/,$d' main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\t.file\t\"main.c\"\n\t.file\t0 \"<dir>\" \"main.c\" md5 <addr1>\n\t.text\n\t.globl\tmain                            # -- Begin function main\n\t.p2align\t4\n\t.type\tmain,@function\nmain:                                   # @main\n.Lfunc_begin0:\n\t.loc\t0 5 0                           # main.c:5:0\n\t.cfi_startproc\n# %bb.0:\n\tpushq\t%rbp\n\t.cfi_def_cfa_offset 16\n\t.cfi_offset %rbp, -16\n\tmovq\t%rsp, %rbp\n\t.cfi_def_cfa_register %rbp\n\tsubq\t$16, %rsp\n\tmovl\t$0, -4(%rbp)\n.Ltmp0:\n\t.loc\t0 6 20 prologue_end             # main.c:6:20\n\tmovl\t$3, %edi\n\tmovl\t$4, %esi\n\tcallq\tarea@PLT\n\tmovl\t%eax, %esi\n\t.loc\t0 6 5 is_stmt 0                 # main.c:6:5\n\tleaq\t.L.str(%rip), %rdi\n\tmovb\t$0, %al\n\tcallq\tprintf@PLT\n\t.loc\t0 7 5 is_stmt 1                 # main.c:7:5\n\txorl\t%eax, %eax\n\t.loc\t0 7 5 epilogue_begin is_stmt 0  # main.c:7:5\n\taddq\t$16, %rsp\n\tpopq\t%rbp\n\t.cfi_def_cfa %rsp, 8\n\tretq\n.Ltmp1:\n.Lfunc_end0:\n\t.size\tmain, .Lfunc_end0-main\n\t.cfi_endproc\n                                        # -- End function\n\t.type\t.L.str,@object                  # @.str\n\t.section\t.rodata.str1.1,\"aMS\",@progbits,1\n.L.str:\n\t.asciz\t\"%d\\n\"\n\t.size\t.L.str, 4\n\n"
+          },
+          {
+            "as": "nm",
+            "cmd": "nm main.o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\n0000000000000000 r .L.str\n                 U area\n0000000000000000 T main\n                 U printf\n\narea.o:\n0000000000000000 T area\n"
+          },
+          {
+            "as": "objdump",
+            "cmd": "objdump -d -l main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <main>:\nmain():\n<dir>/main.c:5\n   0:\t55                   \tpush   %rbp\n   1:\t48 89 e5             \tmov    %rsp,%rbp\n   4:\t48 83 ec 10          \tsub    $0x10,%rsp\n   8:\tc7 45 fc 00 00 00 00 \tmovl   $0x0,-0x4(%rbp)\n<dir>/main.c:6\n   f:\tbf 03 00 00 00       \tmov    $0x3,%edi\n  14:\tbe 04 00 00 00       \tmov    $0x4,%esi\n  19:\te8 00 00 00 00       \tcall   1e <main+0x1e>\n  1e:\t89 c6                \tmov    %eax,%esi\n  20:\t48 8d 3d 00 00 00 00 \tlea    0x0(%rip),%rdi        # 27 <main+0x27>\n  27:\tb0 00                \tmov    $0x0,%al\n  29:\te8 00 00 00 00       \tcall   2e <main+0x2e>\n<dir>/main.c:7\n  2e:\t31 c0                \txor    %eax,%eax\n  30:\t48 83 c4 10          \tadd    $0x10,%rsp\n  34:\t5d                   \tpop    %rbp\n  35:\tc3                   \tret\n"
+          },
+          {
+            "cmd": "$CC main.o area.o -o prog && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c main.c -o main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c area.c -o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -S main.c -o main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "asm",
+            "cmd": "sed '/^\\t\\.section\\t\\.debug_/,$d' main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\t.file\t\"main.c\"\n\t.text\n.Ltext0:\n\t.file 0 \"<dir>\" \"main.c\"\n\t.section\t.rodata\n.LC0:\n\t.string\t\"%d\\n\"\n\t.text\n\t.globl\tmain\n\t.type\tmain, @function\nmain:\n.LFB0:\n\t.file 1 \"main.c\"\n\t.loc 1 5 16\n\t.cfi_startproc\n\tendbr64\n\tpushq\t%rbp\n\t.cfi_def_cfa_offset 16\n\t.cfi_offset 6, -16\n\tmovq\t%rsp, %rbp\n\t.cfi_def_cfa_register 6\n\t.loc 1 6 5\n\tmovl\t$4, %esi\n\tmovl\t$3, %edi\n\tcall\tarea@PLT\n\t.loc 1 6 5 is_stmt 0 discriminator 1\n\tmovl\t%eax, %esi\n\tleaq\t.LC0(%rip), %rax\n\tmovq\t%rax, %rdi\n\tmovl\t$0, %eax\n\tcall\tprintf@PLT\n\t.loc 1 7 12 is_stmt 1\n\tmovl\t$0, %eax\n\t.loc 1 8 1\n\tpopq\t%rbp\n\t.cfi_def_cfa 7, 8\n\tret\n\t.cfi_endproc\n.LFE0:\n\t.size\tmain, .-main\n.Letext0:\n\t.file 2 \"/usr/include/stdio.h\"\n"
+          },
+          {
+            "as": "nm",
+            "cmd": "nm main.o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\n                 U area\n0000000000000000 T main\n                 U printf\n\narea.o:\n0000000000000000 T area\n"
+          },
+          {
+            "as": "objdump",
+            "cmd": "objdump -d -l main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <main>:\nmain():\n<dir>/main.c:5\n   0:\tf3 0f 1e fa          \tendbr64\n   4:\t55                   \tpush   %rbp\n   5:\t48 89 e5             \tmov    %rsp,%rbp\n<dir>/main.c:6\n   8:\tbe 04 00 00 00       \tmov    $0x4,%esi\n   d:\tbf 03 00 00 00       \tmov    $0x3,%edi\n  12:\te8 00 00 00 00       \tcall   17 <main+0x17>\n<dir>/main.c:6 (discriminator 1)\n  17:\t89 c6                \tmov    %eax,%esi\n  19:\t48 8d 05 00 00 00 00 \tlea    0x0(%rip),%rax        # 20 <main+0x20>\n  20:\t48 89 c7             \tmov    %rax,%rdi\n  23:\tb8 00 00 00 00       \tmov    $0x0,%eax\n  28:\te8 00 00 00 00       \tcall   2d <main+0x2d>\n<dir>/main.c:7\n  2d:\tb8 00 00 00 00       \tmov    $0x0,%eax\n<dir>/main.c:8\n  32:\t5d                   \tpop    %rbp\n  33:\tc3                   \tret\n"
+          },
+          {
+            "cmd": "$CC main.o area.o -o prog && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12\n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "int area(int w, int h) {\n    return w * h;\n}\n",
+        "main.c": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
       }
     },
     "m03-watch": {
