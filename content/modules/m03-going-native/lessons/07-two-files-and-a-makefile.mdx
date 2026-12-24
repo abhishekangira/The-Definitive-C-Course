@@ -1,0 +1,313 @@
+---
+id: m03-l7
+title: Two files and a Makefile
+minutes: 50
+summary: Split a program into .c and .h files, read the linker errors that follow, and write a Makefile that rebuilds only what changed.
+---
+
+## One file at a time
+
+The compiler works on one `.c` file at a time. That file, with its headers pasted in, is a **translation unit**. Each becomes its own `.o`, and the **linker** joins them.
+
+This program is in two files. `main.c` is below, and `area.c` holds the function:
+
+```c fragment
+int area(int w, int h) {
+    return w * h;
+}
+```
+
+The explorer compiles `main.c` alone in your browser, so its **Link** tab fails. Under it, the stored native run compiled both files. Open its **nm** view, which lists the two objects.
+
+<PipelineExplorer
+  stages="source,nm,link"
+  session="m03-units"
+  code={`#include <stdio.h>
+
+int area(int w, int h);
+
+int main(void) {
+    printf("%d\\n", area(3, 4));
+    return 0;
+}
+`}
+/>
+
+<Choice
+  question="`nm` shows `U area` under `main.o` and `T area` under `area.o`. What happens at link time?"
+  options={[
+    "The linker fills `main.o`'s missing `area` with the one `area.o` defines",
+    "The compiler reopens `area.c` and copies the function into `main.o`",
+    "`area` is looked up in `area.c` while the program runs",
+    "The link fails, because one name appears twice",
+  ]}
+  answer={0}
+  explain="`U` is a use with no definition and `T` is the definition. Matching them is the linker's whole job. One use and one definition is exactly right."
+/>
+
+## Headers: say it once
+
+`main.c` had to repeat `area`'s first line by hand. That line is a **declaration**: the name and types, so calls can be checked. The function with its body is a **definition**: the thing that exists. Declare as often as you like; define exactly once.
+
+A **header** holds the shared declarations, and each `.c` file that needs them includes it. `#include "area.h"` looks beside your file first; `#include <stdio.h>` looks in the system folders.
+
+```c fragment
+#ifndef AREA_H
+#define AREA_H
+
+int area(int w, int h);
+
+#endif
+```
+
+The three `#` lines are an **include guard**: the second time the header is pasted into the same translation unit, its contents are skipped. `#pragma once` does the same and compilers commonly accept it, but it is not standard C. A header should include whatever it needs, so it works wherever it comes first.
+
+<Analogy
+  js="`import { area } from './area.js'`"
+  c={'#include "area.h"'}
+  breaksDown="There is no module scope or name binding: the preprocessor pastes the header's text into your file, and the function itself arrives later, from the linker."
+/>
+
+<Choice
+  question="What does an include guard stop?"
+  options={[
+    "Two different `.c` files from both including the header",
+    "The header's text appearing twice in one translation unit",
+    "Two definitions of one function in two `.c` files",
+    "Other files from calling the functions it declares",
+  ]}
+  answer={1}
+  explain="The guard works inside one translation unit. Every other `.c` file is compiled separately, starts fresh, and gets the whole header."
+/>
+
+## `static` and `extern`
+
+Every function and every variable outside a function is visible to the linker, unless you mark it `static`. A `static` one is private to its file.
+
+A global shared between files needs one definition in one `.c` file, such as `int total = 0;`, and a declaration in the header: `extern int total;`. `extern` says "this exists somewhere else", and creates nothing.
+
+<Analogy
+  js="`export` in a module"
+  c="a function without `static`"
+  breaksDown="The default is the other way round: C shares every file-level name unless you hide it, and two files sharing one name is a link error, not two separate modules."
+/>
+
+<Choice
+  question="`luhn.c` has a helper that only `luhn.c` calls. How do you keep other files from calling it?"
+  options={[
+    "Leave it out of the header; nothing else is needed",
+    "Declare it `extern` in `luhn.c`",
+    "Put its definition in the header",
+    "Mark it `static` in `luhn.c`",
+  ]}
+  answer={3}
+  explain="Leaving it out of the header only hides the declaration; another file can still declare it and link to it. `static` keeps the name inside the file."
+/>
+
+## A definition that never arrives
+
+Here the build compiled both files, then linked only one of the two objects. Read the report.
+
+<CompilerError
+  session="m03-link-missing"
+  step={2}
+  stage="link"
+  fix={false}
+  question="Why did step 2 fail?"
+  options={[
+    "`main.c` uses `area`, and nothing given to the linker defines it",
+    "`area.c` did not compile",
+    "`main.c` declares `area` with the wrong types",
+    "The file `main.o` does not exist",
+  ]}
+  answer={0}
+  explain="**Undefined reference** means declared and used, but not defined in anything you linked. Here `area.o` was left off the command. A function you declared and never wrote gives the same message."
+/>
+
+## Two definitions
+
+Now `total.h` holds `int total = 0;`, and both `main.c` and `add.c` include it. The header has an include guard.
+
+<CompilerError
+  session="m03-link-multiple"
+  step={2}
+  stage="link"
+  fix={false}
+  question="Why did step 2 fail, despite the guard?"
+  options={[
+    "The guard is misspelled",
+    "`add` was never declared",
+    "Each translation unit got its own definition of `total`, and the linker found two",
+    "A header may not mention variables",
+  ]}
+  answer={2}
+  explain="Each `.c` file pasted the header once, so each object defines `total`. The fix is `extern int total;` in the header and `int total = 0;` in one `.c` file."
+/>
+
+## The same, without `= 0`
+
+Older C code often has plain `int total;` in a header. C calls this a tentative definition.
+
+<Choice
+  question="The header now says `int total;`, built by gcc 13 or clang 22 on Linux. What happens?"
+  options={[
+    "The two are merged into one variable, without a message",
+    "The link fails: `total` is defined twice",
+    "The compile of the second file fails",
+    "Each file gets its own `total`, and the program links",
+  ]}
+  answer={1}
+  explain="Since gcc 10, and in current clang, `-fno-common` is the default, so each object holds a real definition. Older compilers merged them, and a linker may still do so: the next card shows each platform's stored run."
+/>
+
+## When the header is missing
+
+The stored runs of that build, one tab per platform. Read the exit status as well as the text.
+
+<Transcript session="m03-link-tentative" step={2} />
+
+Now a different mistake: `main.c` calls `area(3, 4)` but includes no header and declares nothing.
+
+<Choice
+  question="What do gcc 13 and clang 22 do with `cc -c main.c` and our strict flags, without `-Werror`?"
+  options={[
+    "Both stop with an error",
+    "Both compile it silently",
+    "gcc warns and writes `main.o`; clang stops with an error",
+    "gcc stops with an error; clang only warns",
+  ]}
+  answer={2}
+  explain="C17 does not allow calling an undeclared function. gcc 13 only warns, so the mistake can reach the linker; clang 22 refuses. Include the header and both are satisfied."
+/>
+
+## Make: rules
+
+Typing every compile command gets old, and recompiling everything gets slow. **Make** reads a `Makefile` made of **rules**: a target, a colon, its **prerequisites**, then **recipe** lines that start with a **TAB** character.
+
+```make
+CC ?= cc
+CFLAGS = -std=c17 -Wall -Wextra -pedantic -g -O0
+LDLIBS =
+
+prog: main.o area.o
+	$(CC) -o prog main.o area.o $(LDLIBS)
+
+main.o: main.c area.h
+	$(CC) $(CFLAGS) -c main.c
+
+area.o: area.c area.h
+	$(CC) $(CFLAGS) -c area.c
+```
+
+A bare `make` builds the **first** target. `CC` is the compiler, `CFLAGS` your compile flags and `LDLIBS` libraries such as `-lm`, which go last on the link line. Each object rule lists **every header** its `.c` file includes: you keep that list by hand.
+
+<Analogy
+  js="`npm run build` and the other scripts in `package.json`"
+  c="`make` and the rules in a Makefile"
+  breaksDown="A script always runs all of its commands. Make reads a graph of files, compares their change times, and runs only the recipes whose output is older than an input."
+/>
+
+<Choice
+  question="Which rule has to run again after you edit only `area.c`?"
+  options={[
+    "`main.o`, then `prog`",
+    "All three",
+    "Only `area.o`",
+    "`area.o`, then `prog`",
+  ]}
+  answer={3}
+  explain="`area.o` is older than `area.c`, so it is rebuilt. That makes `prog` older than `area.o`, so it is linked again. `main.o` does not depend on `area.c`."
+/>
+
+## Up to date, and `-n`
+
+The first build, a run of the program, and `make` again with nothing changed:
+
+<Transcript session="m03-make" step={1} />
+
+<Transcript session="m03-make" step={2} />
+
+<Transcript session="m03-make" step={3} />
+
+`touch area.h` changes only the file's time, as saving it would. `make -n` prints what make would run, and runs nothing:
+
+<Transcript session="m03-make" step={4} />
+
+Now a Makefile with one mistake. The `main.o` rule lists `main.c` but **not** `area.h`, although `main.c` includes it and prints the unit `area.h` defines:
+
+```c fragment
+#define UNIT "cm2"
+```
+
+<Choice
+  question="You build, change `cm2` to `mm2` in `area.h`, and run `make`. What does `./prog` print?"
+  options={[
+    "`12 mm2`, because make rebuilds everything that includes the header",
+    "`12 cm2`, because `main.o` is not rebuilt",
+    "Nothing: the link fails",
+    "`12 cm2`, because make reports that everything is up to date",
+  ]}
+  answer={1}
+  explain="`area.o` lists the header, so it is rebuilt and the program is linked again. `main.o` does not list it, so the old object, with the old text inside, goes into the new program. Make never reads your `#include` lines."
+/>
+
+## The stale build
+
+The stored run. Look at which files get compiled the second time, and at what the program still prints.
+
+<Transcript session="m03-make-stale" />
+
+When a change seems to have no effect, `make clean` and build again. If that helps, a prerequisite is missing.
+
+Two more things can go wrong. A recipe line that fails stops make, using the exit status you met in 3.2. A recipe indented with spaces is not a recipe at all. `fail.mk` has `false` followed by an `echo`; `spaces.mk` is indented with spaces:
+
+<Transcript session="m03-make-rules" step={1} />
+
+<Transcript session="m03-make-rules" step={2} />
+
+<Choice
+  question="`make` says `missing separator`. What is the usual cause?"
+  options={[
+    "A header is missing from the prerequisites",
+    "Two targets have the same name",
+    "A recipe line starts with spaces instead of a TAB",
+    "The first rule is `clean`",
+  ]}
+  answer={2}
+  explain="Only a TAB marks a recipe line. Set your editor to keep tabs in a Makefile."
+/>
+
+## Targets that are not files
+
+`clean` removes what you built. It is a name for a job, not a file it creates. But make treats every target as a file unless you list it in `.PHONY`, as in `.PHONY: clean test`.
+
+Here a file called `clean` happens to exist:
+
+<Transcript session="m03-make-rules" step={3} />
+
+<Transcript session="m03-make-rules" step={4} />
+
+macOS ships make **3.81**, from 2006. Everything in this lesson works there and on current Linux, so stick to it.
+
+Now put a first session with a downloaded project in order.
+
+<Order
+  session="m03-make-order"
+  items={['make -n', 'make', './prog', 'make clean']}
+  prompt="See what make would do without running anything, then build, run, and remove the build products."
+  explain="`-n` only prints. `make` builds `prog`, so it has to come before `./prog`, and `make clean` deletes `prog`, so it comes last."
+/>
+
+## Write the other half
+
+`main.c` and `luhn.h` are written. Write `luhn.c` to match the header. This runs in your browser, which compiles both `.c` files.
+
+<Exercise id="m03-luhn-module" />
+
+## Split Credit yourself
+
+On your machine now: split Credit into `main.c`, `luhn.c` and `luhn.h`, and write the Makefile. The tests edit the time of `luhn.h` and check that make notices.
+
+<Exercise id="m03-split-credit" />
+
+**What you know now:** how translation units are compiled and linked, what goes in a header, how to use include guards, `static` and `extern`, how to read undefined-reference, multiple-definition and implicit-declaration messages, and how to write a Makefile with correct prerequisites.

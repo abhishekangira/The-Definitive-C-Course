@@ -11,6 +11,7 @@ import { parse as parseYaml } from 'yaml';
 import type { CourseManifest, VideoEntry } from '../../src/content-model/types';
 import { moduleIdOf, type ExerciseInfo, type ModuleCtx, type SiteCtx } from './context';
 import { checkLesson, checkModuleVideos, loadLesson, type LessonStats, type LoadedLesson } from './lesson';
+import { checkMakefiles } from './makefile';
 import { Collector, sortMessages, type LintMessage } from './messages';
 import { checkCourse, checkModule, loadModuleYaml } from './module';
 import { checkQuiz, loadQuiz, type QuizDoc } from './quiz';
@@ -196,6 +197,7 @@ export function lintContent(o: LintOptions): LintResult {
       lessonStats.push({ ...st, file: lesson.file, module: mod.id, minutes: typeof minutes === 'number' ? minutes : undefined });
     }
     checkModuleVideos(mod, rep);
+    checkMakefiles(mod.dir, file => rep.at(file, mod.id));
     const seenIds = new Map<string, { file: string; line: number }>();
     for (const q of quizzes) { checkQuiz(q, mod, site, rep, seenIds); quizItems += q.items.length; }
     checkModule(mod, moduleYaml, site, lessons, quizzes.find(q => q.kind === 'retrieval'), rep);

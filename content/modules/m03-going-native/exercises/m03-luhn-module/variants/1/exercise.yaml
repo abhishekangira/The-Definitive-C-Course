@@ -1,0 +1,24 @@
+id: m03-luhn-module/variants/1
+kind: ct
+title: Write ean.c
+prompt: |
+  `main.c` and `ean.h` are written for you. `main.c` reads barcode numbers (EAN-13) and prints `ok` or `bad` for
+  each, then how many were bad. Write `ean.c`, the file that defines what `ean.h` declares:
+
+  - `ean_valid(code)` returns 1 when the check passes and 0 otherwise. From the right, add the digits, counting every
+    second digit (the second from the right, the fourth, and so on) three times. It passes when the total ends in 0.
+  - `ean_rejects` counts the calls to `ean_valid` that returned 0. The header only declares it, so `ean.c` must
+    define it.
+
+  Keep any helper function private to `ean.c`.
+runsIn: browser
+file: ean.c
+hints:
+  - 'Every name ean.h declares needs exactly one definition in ean.c: one variable and one function.'
+  - 'Define `int ean_rejects = 0;` outside every function. Inside ean_valid, work out the result first, then count it if it failed.'
+  - |
+    for (int position = 0; code > 0; position++, code /= 10) {
+        int digit = (int)(code % 10);
+        sum += position % 2 == 1 ? 3 * digit : digit;
+    }
+variants: []

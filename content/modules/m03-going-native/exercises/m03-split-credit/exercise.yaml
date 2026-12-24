@@ -1,0 +1,26 @@
+id: m03-split-credit
+kind: lt
+title: Split Credit into two files
+prompt: |
+  Download the project, unzip it, and open the folder. `credit.c` already works: it is Credit from Module 2 in one
+  file. Split it:
+
+  - `luhn.h`: the declaration of `luhn_valid`, inside an include guard
+  - `luhn.c`: the definition of `luhn_valid`
+  - `main.c`: everything else
+  - `Makefile`: rules that build `main.o` and `luhn.o` separately, then link them into `credit`
+
+  `make` must rebuild both object files when `luhn.h` changes. Delete `credit.c` when you are done, run `make test`
+  until every check passes, and paste the code it prints.
+runsIn: native
+file: main.c
+hints:
+  - 'Move one function at a time: luhn_valid goes into luhn.c, and whatever still calls it needs its declaration. Where should that declaration live so both files see the same one?'
+  - '`static` makes a function private to its file, so luhn_valid has to lose it. Each object file rule lists the .c file and every header that file includes, and the program rule lists the two objects.'
+  - |
+    credit: main.o luhn.o
+    	$(CC) $(CFLAGS) -o credit main.o luhn.o -lm
+
+    main.o: main.c luhn.h learnc.h
+    	$(CC) $(CFLAGS) -c main.c
+variants: ['1']

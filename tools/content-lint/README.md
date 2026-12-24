@@ -95,6 +95,12 @@ is measured on the cards learners see: a fence that has an `id` ends a card, a `
 | `video-limit` | error | At most 2 distinct videos per module. |
 | `unknown-component` | warning | An element that is not a known lesson component (`KNOWN_ELEMENTS` in `lesson.ts`: the sets in `cards.ts` plus `Card`, `TestExample`, `Kbd`). |
 
+### Makefiles (`Makefile`, `makefile`, `*.mk` anywhere under a module)
+
+| Rule id | Severity | What it enforces |
+|---|---|---|
+| `make-3.81` | error | No construct newer than GNU make 3.81 (what macOS ships): `.RECIPEPREFIX`, `::=`, `!=`, `undefine`, `private`, `.ONESHELL`, `$(file …)`, `&:`. It reads the text, so it rejects only this list; `$(file` is checked in recipes too, the others only outside them. |
+
 ### `module.yaml` and `course.yaml`
 
 | Rule id | Severity | What it enforces |
@@ -170,6 +176,7 @@ x86-64 Linux run, whatever platform the learner chose.
 | `lesson.ts` | MDX parsing, fence lowering, cadence and element rules. |
 | `quiz.ts` | Quiz loading and the item, checkpoint and retrieval rules. |
 | `module.ts` | `module.yaml` and `course.yaml` rules. |
+| `makefile.ts` | The make 3.81 rule. |
 | `samples.ts` | The fence-meta rules shared by lesson fences and quiz code. |
 | `jsx.ts`, `yaml-file.ts`, `messages.ts`, `context.ts` | JSX attribute evaluation (literal expressions from the ESTree), YAML with line positions, the message collector, shared run state. |
 | `lint.test.ts` | About 100 tests. `fixtures/good` is a complete two-module site that must produce **no** message; most tests copy it to a temp folder, make one change and assert exactly the rule that should fire (boundaries included: 250/251 words, 25/60 minutes, ±0.1 h, 8/12 items). `fixtures/bad` is one module of bad lessons, one of bad `module.yaml` fields and one of bad quizzes, asserted down to the line. |

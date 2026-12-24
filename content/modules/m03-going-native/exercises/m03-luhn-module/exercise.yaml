@@ -1,0 +1,28 @@
+id: m03-luhn-module
+kind: ct
+title: Write luhn.c
+prompt: |
+  `main.c` and `luhn.h` are written for you. `main.c` reads card numbers and prints `valid` or `invalid` for each,
+  then how many it checked. Write `luhn.c`, the file that defines what `luhn.h` declares:
+
+  - `luhn_valid(number)` returns 1 when the digits of `number` pass the Luhn checksum, and 0 otherwise. From the right,
+    double every second digit (a doubled digit above 9 counts as that value minus 9), add all the digits, and pass
+    when the total ends in 0.
+  - `luhn_checks` counts the calls to `luhn_valid`. The header only declares it, so `luhn.c` must define it.
+
+  Keep any helper function private to `luhn.c`.
+runsIn: browser
+file: luhn.c
+hints:
+  - 'Start from the header: every name it declares needs exactly one definition in luhn.c, one variable and one function.'
+  - '`extern int luhn_checks;` in the header is only a declaration. The definition is `int luhn_checks = 0;` at the top of luhn.c, outside every function, and a helper gets `static` so no other file can call it.'
+  - |
+    int luhn_valid(long long number) {
+        luhn_checks++;
+        int sum = 0;
+        for (int position = 0; number > 0; position++, number /= 10) {
+            /* add this digit, doubled when position is odd */
+        }
+        return sum % 10 == 0;
+    }
+variants: ['1']

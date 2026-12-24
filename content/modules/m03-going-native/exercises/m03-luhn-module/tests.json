@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "sources": [
+    "luhn.c",
+    "main.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "a valid Visa number",
+      "run": {
+        "stdin": "4111111111111111\n"
+      },
+      "expect": {
+        "stdout": "valid\nchecked 1\n",
+        "exit": 0
+      },
+      "hint": "Count positions from the right, starting at 0: the odd positions are the doubled ones."
+    },
+    {
+      "name": "a wrong last digit",
+      "run": {
+        "stdin": "4111111111111112\n"
+      },
+      "expect": {
+        "stdout": "invalid\nchecked 1\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "a valid Amex number",
+      "run": {
+        "stdin": "378282246310005\n"
+      },
+      "expect": {
+        "stdout": "valid\nchecked 1\n",
+        "exit": 0
+      },
+      "hint": "A doubled digit above 9 counts as that value minus 9."
+    },
+    {
+      "name": "three numbers in one run",
+      "run": {
+        "stdin": "5555555555554444\n4222222222222\n1234567890\n"
+      },
+      "expect": {
+        "stdout": "valid\nvalid\ninvalid\nchecked 3\n",
+        "exit": 0
+      },
+      "hint": "luhn_checks goes up once for every call to luhn_valid."
+    },
+    {
+      "name": "no numbers",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "checked 0\n",
+        "exit": 0
+      }
+    }
+  ]
+}

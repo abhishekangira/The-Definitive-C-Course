@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "title": "Split Credit into two files",
+  "binary": "credit",
+  "sources": [
+    "main.c",
+    "luhn.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "Visa, 16 digits",
+      "run": {
+        "stdin": "4012888888881881\n"
+      },
+      "expect": {
+        "stdout": "Number: VISA\n",
+        "exit": 0
+      },
+      "hint": "The program already worked as one file. Did every part of it move into main.c or luhn.c?"
+    },
+    {
+      "name": "Mastercard",
+      "run": {
+        "stdin": "5555555555554444\n"
+      },
+      "expect": {
+        "stdout": "Number: MASTERCARD\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "Amex",
+      "run": {
+        "stdin": "378282246310005\n"
+      },
+      "expect": {
+        "stdout": "Number: AMEX\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "a failed checksum",
+      "run": {
+        "stdin": "4111111111111112\n"
+      },
+      "expect": {
+        "stdout": "Number: INVALID\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "asks again after zero",
+      "run": {
+        "stdin": "0\n4222222222222\n"
+      },
+      "expect": {
+        "stdout": "Number: Number: VISA\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "make builds credit",
+      "make": {
+        "target": "credit",
+        "expectRebuild": [
+          "main.c",
+          "luhn.c"
+        ]
+      },
+      "hint": "credit needs main.o and luhn.o as prerequisites."
+    },
+    {
+      "name": "main.o is rebuilt when luhn.h changes",
+      "make": {
+        "target": "main.o",
+        "expectRebuild": [
+          "luhn.h"
+        ]
+      },
+      "hint": "List the headers main.c includes among the prerequisites of main.o."
+    },
+    {
+      "name": "luhn.o is rebuilt when luhn.h changes",
+      "make": {
+        "target": "luhn.o",
+        "expectRebuild": [
+          "luhn.h"
+        ]
+      },
+      "hint": "List luhn.h among the prerequisites of luhn.o."
+    }
+  ]
+}
