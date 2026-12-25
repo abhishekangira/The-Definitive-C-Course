@@ -1,0 +1,10 @@
+# Lesson 3.4: a sanitizer checks only the code that runs, with the values it gets.
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog
+      as: ubsan
+      stdin: "12\n"
+    - run: ./prog
+      as: ubsan
+      stdin: "100000\n"
+      exit: any

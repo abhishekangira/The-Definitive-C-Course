@@ -1,0 +1,188 @@
+---
+id: m03-l5
+title: Valgrind, leaks and the analyser
+minutes: 35
+summary: Find a value that was never set with Valgrind or a static analyser, learn what macOS leaks can and cannot do, and preview a memory leak.
+---
+
+## A bug the sanitizers miss
+
+Module 1 showed that a local variable starts with no value of its own. Here the total is passed to a function that adds to it, and nobody ever sets it:
+
+```c fragment
+#include <stdio.h>
+
+static void add_digit(int *sum, int d) { *sum += d; }
+
+int main(void) {
+    int sum;
+    for (int d = 1; d <= 3; d++) {
+        add_digit(&sum, d);
+    }
+    if (sum == 123456789) {
+        puts("jackpot");
+    }
+    return 0;
+}
+```
+
+`&sum` hands `add_digit` the place where `sum` lives, so `*sum += d` changes `main`'s variable. Module 4 explains this. ASan and UBSan do not report reads of a value that was never set.
+
+<Choice
+  question="You build it with `-std=c17 -Wall -Wextra -pedantic -g -O0`. What does the compiler say?"
+  options={[
+    "It refuses to build: `sum` has no value",
+    "It builds without any warning",
+    "It warns that `add_digit` is unused",
+    "It sets `sum` to 0 for you",
+  ]}
+  answer={1}
+  explain="At `-O0` neither gcc nor clang warns here. The value is read through another function, where the check does not reach."
+/>
+
+## Ask Valgrind
+
+**Valgrind** runs your unchanged program on a simulated processor and tracks which bytes have been given a value. It runs on Linux and WSL. `--track-origins=yes` also says where an unset value came from, and `--error-exitcode=1` makes the exit status show a report.
+
+Build with `-g` so it can name lines. Lines that start with `==PID==` are Valgrind's.
+
+<CompilerError
+  session="m03-valgrind-uninit"
+  step={2}
+  stage="run"
+  fix={false}
+  question="What is Valgrind reporting?"
+  options={[
+    "A write outside an array",
+    "A leak of allocated memory",
+    "A decision that depends on a value never set",
+    "A division by zero",
+  ]}
+  answer={2}
+  explain="The `if` has to decide which way to go, and the value it compares was never set."
+/>
+
+## Where it points
+
+The report has two places. The first is where the value was **used** to decide something: the `if`. Reading and adding the unset value earlier was not reported, because Valgrind waits until it can change what your program does.
+
+The second, under `Uninitialised value was created by`, names the function whose stack holds the variable. It gives a line of that function, not the line of the declaration.
+
+<Choice
+  question="Which change fixes this bug?"
+  options={[
+    "Delete the `if`",
+    "Start with `int sum = 0;`",
+    "Declare `sum` inside `add_digit`",
+    "Compile with `-O2`",
+  ]}
+  answer={1}
+  explain="The report shows where the damage appeared. The cause is earlier: `sum` never got a first value. Follow the variable back from the line Valgrind names."
+/>
+
+## On a Mac: what `leaks` says
+
+Valgrind does not run on Apple Silicon Macs. macOS has `leaks`, and `leaks --atExit -- ./prog` checks the program as it ends.
+
+<Choice
+  question="What will `leaks` say about the unset `sum`?"
+  options={[
+    "The same report as Valgrind",
+    "It names the declaration of `sum`",
+    "Nothing: it looks for memory that was never freed",
+    "It stops the program at the `if`",
+  ]}
+  answer={2}
+  explain="`leaks` hunts for blocks of allocated memory that were never released. It does not track whether a value was set."
+/>
+
+## Ask the analyser
+
+The `leaks` run of the same program:
+
+<Transcript session="m03-leaks-uninit" step={2} />
+
+The other route reads your **source** without running it. First, ordinary warnings with optimisation on (`-O2`). Only gcc warns here: clang and Apple clang print nothing, so on a Mac this route does not find it. Compare the tabs:
+
+<Transcript session="m03-analyse-uninit" step={1} />
+
+Then the **static analyser**: `gcc -fanalyzer`, or `clang --analyze` (Apple clang too). clang names its checker in brackets; search for that name, because the wording changes between versions.
+
+<Transcript session="m03-analyse-uninit" step={2} />
+
+<Choice
+  question="On a Mac, which of these can find this unset value?"
+  options={[
+    "`leaks --atExit`",
+    "`clang --analyze`",
+    "Running the program twice",
+    "`echo $?`",
+  ]}
+  answer={1}
+  explain="The analyser follows the path from the declaration into `add_digit`. A Linux container or a cloud Linux machine also gives you Valgrind."
+/>
+
+## A preview of a leak
+
+This card uses `malloc`, which Module 6 teaches. All you need today: `malloc` asks for a block of memory, and it stays yours until you hand it back with `free`. A block you never hand back is a **leak**.
+
+On Linux, Valgrind lists it as `definitely lost`; on a Mac, `leaks` counts it. ASan on Linux reports it too.
+
+<CompilerError
+  session="m03-leak"
+  step={2}
+  stage="run"
+  fix="leak"
+  question="What is wrong?"
+  options={[
+    "`scores` was never set",
+    "A block of memory was never freed",
+    "`scores[0]` is outside the block",
+    "`printf` uses the wrong format",
+  ]}
+  answer={1}
+  explain="The line named is where the block was asked for. The fix is to call `free(scores)` once you are done with it."
+>
+
+```c id=m03-leak-fixed predict=none
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int *scores = malloc(10 * sizeof *scores);
+    if (scores == NULL) {
+        return 1;
+    }
+    scores[0] = 90;
+    printf("first = %d\n", scores[0]);
+    free(scores);
+    return 0;
+}
+```
+
+</CompilerError>
+
+## The price of Valgrind
+
+Because Valgrind simulates every instruction and tracks every byte, a program can run **tens of times slower** under it. It needs no special build, only `-g` for line numbers, and it should not be given a build that has ASan in it.
+
+<Choice
+  question="Your test suite takes 10 seconds. How should you use Valgrind on it?"
+  options={[
+    "Ship the program running under Valgrind",
+    "Run it under Valgrind now and then, and expect it to take far longer",
+    "Add `-fsanitize=address` first so it is faster",
+    "Skip `-g` so it is faster",
+  ]}
+  answer={1}
+  explain="It is a checking tool for test runs. Without `-g` the report cannot name your lines, and it does not mix with ASan."
+/>
+
+## What to use where
+
+| You have | For an unset value | For a leak |
+| --- | --- | --- |
+| Linux or WSL | Valgrind, `gcc -fanalyzer` | Valgrind, ASan |
+| macOS | `clang --analyze` | `leaks --atExit` |
+
+**What you know now:** the sanitizers from the last lesson do not report unset values; Valgrind reports them where they are used and says which function they came from; an analyser reads the source without running it; and `leaks` is for leaks only.

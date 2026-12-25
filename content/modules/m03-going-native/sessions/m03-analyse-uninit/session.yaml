@@ -1,0 +1,16 @@
+# Lesson 3.5: ways to find the same uninitialised value without Valgrind.
+steps:
+  linux:
+    - run: $CC $CFLAGS -O2 -c u.c
+      as: warnings
+    - run: $CC $CFLAGS -fanalyzer -c u.c
+      as: gcc -fanalyzer
+      only: gcc
+    - run: $CC --analyze u.c
+      as: clang --analyze
+      only: clang
+  macos:
+    - run: $CC $CFLAGS -O2 -c u.c
+      as: warnings
+    - run: $CC --analyze u.c
+      as: clang --analyze

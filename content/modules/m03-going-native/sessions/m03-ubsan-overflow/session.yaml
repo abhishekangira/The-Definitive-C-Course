@@ -1,0 +1,14 @@
+# Lesson 3.4: UBSan reports signed overflow and carries on. UBSAN_OPTIONS=halt_on_error=1 (when the program runs) or
+# -fno-sanitize-recover=all (when it is built) stops it at the report.
+bug: main.c:6
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog
+      as: ubsan
+      exit: any
+    - run: UBSAN_OPTIONS=halt_on_error=1 ./prog
+      as: ubsan
+      exit: fail
+    - run: $CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all -o prog main.c && ./prog
+      as: ubsan
+      exit: fail

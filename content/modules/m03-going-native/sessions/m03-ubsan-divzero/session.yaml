@@ -1,0 +1,10 @@
+# Lesson 3.4: lesson 3.3's division by zero under UBSan. It halts at the report (-fno-sanitize-recover=all): in
+# recover mode the trap that follows on x86-64 gives a second, unstable report from the runtime's signal handler.
+bug: div.c:8
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=undefined -fno-sanitize-recover=all -o prog div.c
+    - run: ./prog
+      as: ubsan
+      stdin: "7 0\n"
+      exit: fail

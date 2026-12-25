@@ -1,0 +1,8 @@
+# Lesson 3.4: a shift count as wide as the type, read at run time so no compiler warns about it.
+bug: main.c:8
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog
+      as: ubsan
+      stdin: "32\n"
+      exit: any

@@ -1,0 +1,8 @@
+# Lesson 3.4: a write one past the end of a local array, found by AddressSanitizer at the write. ASan alone: with
+# UBSan too, gcc's report dumps the bytes next to the array, which differ from run to run.
+bug: main.c:6
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer -o prog main.c && ./prog
+      as: asan
+      exit: fail

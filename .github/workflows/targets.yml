@@ -94,7 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04-arm]
-        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, m03-split-credit, toolchain-lab]
+        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, m03-sanitize, m03-split-credit, toolchain-lab]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
@@ -114,6 +114,10 @@ jobs:
           - project: m03-gdb-hunt
             path: content/modules/m03-going-native/exercises/m03-gdb-hunt
             exercise: m03-gdb-hunt
+          # Lesson 3.4's LT: its memory check (the sanitizers) is what the seeded bugs fail.
+          - project: m03-sanitize
+            path: content/modules/m03-going-native/exercises/m03-sanitize
+            exercise: m03-sanitize
           # Lesson 3.7's LT: the learner's Makefile under make 3.81 and the arm64 link (no memory check).
           - project: m03-split-credit
             path: content/modules/m03-going-native/exercises/m03-split-credit

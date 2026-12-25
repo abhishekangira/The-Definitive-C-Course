@@ -1,0 +1,16 @@
+# Cases for `tests.json`. Expected stdout and exit codes are generated: npm run exercises:expect
+memory: true
+cases:
+  - name: three small scores
+    stdin: "70 80 90\n"
+  - name: two very large scores
+    stdin: "2000000000 2000000000\n"
+    hint: "The average of these two fits in an int. Does their total? Build with the sanitizers and feed it the same input."
+  - name: no scores at all
+    stdin: ""
+    hint: "With no input, what is count? Print `no scores` and finish instead of dividing."
+  - name: an average that is not whole
+    stdin: "-1 0\n"
+    hint: "Round toward zero, as integer division of two signed numbers does. Keep the count and the total signed."
+  - name: a single score
+    stdin: "55\n"
