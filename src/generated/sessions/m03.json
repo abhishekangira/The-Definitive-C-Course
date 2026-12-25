@@ -1531,7 +1531,7 @@
     },
     "m03-report-unset": {
       "dir": "sessions/m03-report-unset",
-      "hash": "315946299ca13619",
+      "hash": "2d24a990f982505a",
       "id": "m03-report-unset",
       "platforms": [
         "linux-gcc",
@@ -1558,7 +1558,7 @@
         ]
       },
       "sources": {
-        "main.c": "#include <stdio.h>\n\nstatic void add_even(int *count, int n) {\n    if (n % 2 == 0) {\n        *count += 1;\n    }\n}\n\nint main(void) {\n    int evens;\n    for (int n = 1; n <= 6; n++) {\n        add_even(&evens, n);\n    }\n    if (evens > 1000) {\n        puts(\"many\");\n    }\n    return 0;\n}\n"
+        "main.c": "#include <stdio.h>\n\nstatic void add_even(int *count, int n) {\n    if (n % 2 == 0) {\n        *count += 1;\n    }\n}\n\nint main(void) {\n    int evens;\n    for (int n = 1; n <= 6; n++) {\n        add_even(&evens, n);\n    }\n    if (evens == 123456789) {\n        puts(\"many\");\n    }\n    return 0;\n}\n"
       }
     },
     "m03-sanitize-paths": {
@@ -2062,7 +2062,7 @@
     },
     "m03-warnings": {
       "dir": "sessions/m03-warnings",
-      "hash": "9625a185bfdf4a0a",
+      "hash": "ae529f634b92d559",
       "id": "m03-warnings",
       "platforms": [
         "linux-gcc",
