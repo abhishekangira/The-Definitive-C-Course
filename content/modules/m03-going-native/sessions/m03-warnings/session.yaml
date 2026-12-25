@@ -1,4 +1,4 @@
-# Lesson 3.6: the strict flags pass this file; -Wconversion and -Wshadow each name a line. Nothing is run.
+# Lesson 3.6: the strict flags pass this file; -Wconversion and -Wshadow each name a line. The last step builds and runs it.
 steps:
   all:
     - run: $CC $CFLAGS -c main.c

@@ -28,21 +28,9 @@ int main(void) {
 }
 ```
 
-<Choice
-  question="The input is `-3`. What happens?"
-  options={[
-    "It prints `price = -15`",
-    "The program stops and names the condition that was false",
-    "`price` returns 0",
-    "The compiler refuses to build it",
-  ]}
-  answer={1}
-  explain="The condition is checked while the program runs. When it is false, `assert` prints it with the file and line and ends the program there."
-/>
-
 ## How it ends, and switching it off
 
-The stored run:
+The input is `-3`. The condition is false, so `assert` prints it with the file and line and ends the program there. The stored run:
 
 <Transcript session="m03-assert" step={2} />
 
@@ -63,6 +51,8 @@ Some builds add `-DNDEBUG`. That defines the macro `NDEBUG` before your file is 
 />
 
 ## What `assert` is for
+
+This is the `-DNDEBUG` build, given the same input:
 
 <Transcript session="m03-assert" step={4} />
 
@@ -101,21 +91,7 @@ int main(void) {
 }
 ```
 
-<Choice
-  question="What does a build with the course flags say about this file?"
-  options={[
-    "It builds with no warning",
-    "It stops with an error at `int total`",
-    "It warns that `long long` does not fit in `int`",
-    "It warns that `total` is declared twice",
-  ]}
-  answer={0}
-  explain="Both lines that look suspicious are legal C, and neither warning is part of these flags."
-/>
-
-## Two more flags
-
-`-Wconversion` reports a value that may change when it is converted to another type. `-Wshadow` reports a name that hides an outer one. clang gives the first warning here a narrower name.
+Both suspicious lines are legal C, and the course flags print nothing. Two more flags look further: `-Wconversion` reports a value that may change when it is converted to another type, and `-Wshadow` reports a name that hides an outer one. clang gives the first warning here a narrower name.
 
 <Transcript session="m03-warnings" step={2} />
 
@@ -140,13 +116,55 @@ The run:
 <Choice
   question="A program prints a wrong sum for one input. It does not crash, and a sanitized build stays quiet. How do you find the moment the sum goes wrong?"
   options={[
-    "Run it under `leaks`",
-    "Add `-DNDEBUG`",
+    "Run it under `leaks --atExit`",
+    "Build it with AddressSanitizer",
     "Stop it in the debugger and watch the variable",
-    "Turn off the warnings",
+    "Run `clang --analyze` on it",
   ]}
   answer={2}
   explain="Wrong arithmetic that breaks no rule of C is invisible to the sanitizers. A watchpoint shows each change to the value."
+/>
+
+## A number that grows
+
+<Choice
+  question="A running total in an `int` may get too big for one large input. You want the run to report the exact line where it stops fitting. What do you build with?"
+  options={[
+    "`-fsanitize=undefined`",
+    "`-fsanitize=address`",
+    "`-DNDEBUG`",
+    "`-Wshadow`",
+  ]}
+  answer={0}
+  explain="Signed overflow is undefined behaviour, and UBSan reports it, with file and line, when the run reaches it."
+/>
+
+## One past the end
+
+<Choice
+  question="A function gets a pointer to its caller's array and may write one element past the end. Which should report the write and its line when it happens?"
+  options={[
+    "`-Wconversion`",
+    "AddressSanitizer",
+    "`leaks --atExit`",
+    "An `assert` after the loop",
+  ]}
+  answer={1}
+  explain="ASan watches the memory around arrays while the program runs, so it catches the write itself, even through a pointer."
+/>
+
+## Memory that is not given back
+
+<Choice
+  question="A program runs correctly on a Mac, but you suspect it never frees a block it asked for with `malloc`. What do you run to check?"
+  options={[
+    "The program with UBSan",
+    "A breakpoint in `main`",
+    "`leaks --atExit`",
+    "A build with `-Wshadow`",
+  ]}
+  answer={2}
+  explain="`leaks` looks, as the program ends, for blocks that were never freed. On Linux and WSL, use `valgrind --leak-check=full`."
 />
 
 ## Before it runs
@@ -210,7 +228,7 @@ The next five runs are mixed up. Each command is only `sh run.sh`, a script that
     "The debugger: a crash",
   ]}
   answer={0}
-  explain="`==PID==` lines are Valgrind's. It names the `if` that used the value, and the function whose stack holds it."
+  explain="`Memcheck`, on the first line, is Valgrind's memory checker. It names the `if` that used the value, and the function whose stack holds it."
 />
 
 ## A fourth report
@@ -231,6 +249,24 @@ The next five runs are mixed up. Each command is only `sh run.sh`, a script that
 
 ## A fifth report
 
+The file that was run:
+
+```c fragment
+#include <stdio.h>
+
+int steps_down(int floor) {
+    if (floor == 0) {
+        return 0;
+    }
+    return 1 + steps_down(floor - 2);
+}
+
+int main(void) {
+    printf("%d\n", steps_down(7));
+    return 0;
+}
+```
+
 <Transcript session="m03-report-crash" />
 
 <Choice
@@ -242,21 +278,23 @@ The next five runs are mixed up. Each command is only `sh run.sh`, a script that
     "The linker: a function has no definition",
   ]}
   answer={1}
-  explain="Numbered frames of one function, and a stop on `SIGSEGV`, come from gdb or lldb. Counting down from 7 by 2 skips 0, so the recursion never ends."
+  explain="A stop reason (`SIGSEGV`, or `EXC_BAD_ACCESS` under lldb on a Mac) followed by frames of your program is gdb or lldb. Counting down from 7 by 2 skips 0, so the recursion never ends."
 />
 
 ## What no tool proves
 
-<Choice
-  question="Every tool in this module is quiet on your program. What do you know?"
-  options={[
-    "It has no bugs",
-    "It has no bugs that involve memory",
-    "No tool found a problem in what it could run or model; tests of the results still matter",
-    "It is safe to remove the tests",
-  ]}
-  answer={2}
-  explain="The sanitizers, Valgrind and the debugger see only the paths you run, and an analyser only what it can model. None of them knows what answer you wanted. A test does, and it tells you next week if a bug comes back."
-/>
+A quiet tool has not proved that your program is free of bugs. The sanitizers, Valgrind and the debugger see only the paths you run, and an analyser only what it can model.
 
 **What you know now:** `assert` states what your own code relies on and disappears with `-DNDEBUG`; `-Wconversion` and `-Wshadow` find things the course flags pass; and each tool sees a different kind of bug and writes a recognisable report.
+
+<Choice
+  question="Every tool is quiet. The program must print `none` for an empty list. What checks that, now and after your next change?"
+  options={[
+    "UBSan",
+    "The static analyser",
+    "A test that compares the output",
+    "`-Wconversion`",
+  ]}
+  answer={2}
+  explain="None of the tools knows what answer you wanted. A test does, and it tells you next week if a bug comes back."
+/>

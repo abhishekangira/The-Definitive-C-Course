@@ -11,7 +11,7 @@ int main(void) {
     for (int n = 1; n <= 6; n++) {
         add_even(&evens, n);
     }
-    if (evens > 1000) {
+    if (evens == 123456789) {
         puts("many");
     }
     return 0;
