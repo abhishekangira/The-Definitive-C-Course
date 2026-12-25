@@ -1,0 +1,12 @@
+# Lesson 3.6: a failed assert aborts, and -DNDEBUG compiles it out. ./prog runs alone, so bash prints no job message
+# with a PID and the step stores the exit status of the signal.
+steps:
+  all:
+    - run: $CC $CFLAGS -o prog main.c
+    - run: ./prog
+      as: assert
+      stdin: "-3\n"
+      exit: fail
+    - run: $CC $CFLAGS -DNDEBUG -o prog main.c
+    - run: ./prog
+      stdin: "-3\n"

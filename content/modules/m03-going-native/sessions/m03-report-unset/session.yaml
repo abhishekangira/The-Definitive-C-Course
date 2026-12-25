@@ -1,0 +1,7 @@
+# Lesson 3.6, name that report: Valgrind on a count that is never set (Linux only).
+bug: main.c:14
+steps:
+  linux:
+    - run: sh run.sh
+      as: report
+      exit: fail

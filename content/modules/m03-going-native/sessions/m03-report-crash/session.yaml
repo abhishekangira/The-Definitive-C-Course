@@ -1,0 +1,7 @@
+# Lesson 3.6, name that report: a debugger on a recursion that skips its base case. The empty environment keeps the
+# frame numbers the same whoever runs it (see m03-crash).
+steps:
+  all:
+    - run: sh run.sh
+      as: report
+      exit: any

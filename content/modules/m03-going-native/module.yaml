@@ -27,6 +27,7 @@ lessons:
   - 03-the-debugger
   - 04-sanitizers
   - 05-valgrind-leaks-analyser
+  - 06-which-tool-when
   - 07-two-files-and-a-makefile
 problemSet: []
 project: toolchain-lab

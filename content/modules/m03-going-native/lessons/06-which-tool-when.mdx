@@ -1,0 +1,262 @@
+---
+id: m03-l6
+title: Which tool, when
+minutes: 25
+summary: State what must be true with assert, turn on extra warnings, pick the tool that fits a bug, and recognise each tool's report.
+---
+
+## State what must be true
+
+`assert(condition)`, from `<assert.h>`, lets you write down something you believe is always true at that point in your program. The program checks it each time it gets there.
+
+```c fragment
+#include <assert.h>
+#include <stdio.h>
+
+static int price(int quantity) {
+    assert(quantity >= 0);
+    return quantity * 5;
+}
+
+int main(void) {
+    int quantity = 0;
+    if (scanf("%d", &quantity) != 1) {
+        return 1;
+    }
+    printf("price = %d\n", price(quantity));
+    return 0;
+}
+```
+
+<Choice
+  question="The input is `-3`. What happens?"
+  options={[
+    "It prints `price = -15`",
+    "The program stops and names the condition that was false",
+    "`price` returns 0",
+    "The compiler refuses to build it",
+  ]}
+  answer={1}
+  explain="The condition is checked while the program runs. When it is false, `assert` prints it with the file and line and ends the program there."
+/>
+
+## How it ends, and switching it off
+
+The stored run:
+
+<Transcript session="m03-assert" step={2} />
+
+Exit status 134 is 128 + 6: `abort()`, which a failed `assert` calls, raises `SIGABRT`.
+
+Some builds add `-DNDEBUG`. That defines the macro `NDEBUG` before your file is read, and `<assert.h>` looks for it.
+
+<Choice
+  question="The same program is built with `-DNDEBUG` and given `-3`. What happens?"
+  options={[
+    "It stops with the same message",
+    "It prints `price = -15`",
+    "It prints nothing and returns 1",
+    "It does not compile",
+  ]}
+  answer={1}
+  explain="With `NDEBUG` defined, `assert` expands to nothing, so the condition is never tested."
+/>
+
+## What `assert` is for
+
+<Transcript session="m03-assert" step={4} />
+
+<Choice
+  question="Which check should **not** be an `assert`?"
+  options={[
+    "That a helper is never called with a negative count",
+    "That the number a user typed is in range",
+    "That a `switch` never reaches an impossible case",
+    "That a loop's index is still inside its bounds",
+  ]}
+  answer={1}
+  explain="A user can type anything, and the check must still be there when `assert` is compiled out. Handle bad input with `if` and an error message. Keep `assert` for mistakes in your own code."
+/>
+
+## Two suspicious lines
+
+Read this file before you build it with the course flags, `-std=c17 -Wall -Wextra -pedantic`.
+
+```c fragment
+#include <stdio.h>
+
+static int tenth(long long n) {
+    int result = n / 10;
+    return result;
+}
+
+int main(void) {
+    int total = 0;
+    for (int i = 0; i < 3; i++) {
+        int total = tenth(100LL * i);
+        printf("%d\n", total);
+    }
+    printf("total = %d\n", total);
+    return 0;
+}
+```
+
+<Choice
+  question="What does a build with the course flags say about this file?"
+  options={[
+    "It builds with no warning",
+    "It stops with an error at `int total`",
+    "It warns that `long long` does not fit in `int`",
+    "It warns that `total` is declared twice",
+  ]}
+  answer={0}
+  explain="Both lines that look suspicious are legal C, and neither warning is part of these flags."
+/>
+
+## Two more flags
+
+`-Wconversion` reports a value that may change when it is converted to another type. `-Wshadow` reports a name that hides an outer one. clang gives the first warning here a narrower name.
+
+<Transcript session="m03-warnings" step={2} />
+
+<Choice
+  question="The program's last line prints `total`. What will it show?"
+  options={[
+    "`total = 30`",
+    "`total = 20`",
+    "`total = 0`",
+    "`total = 10`",
+  ]}
+  answer={2}
+  explain="The `total` inside the loop is a new variable that exists only there. The outer one is never changed. The run is on the next card."
+/>
+
+## Pick the tool
+
+The run:
+
+<Transcript session="m03-warnings" step={3} />
+
+<Choice
+  question="A program prints a wrong sum for one input. It does not crash, and a sanitized build stays quiet. How do you find the moment the sum goes wrong?"
+  options={[
+    "Run it under `leaks`",
+    "Add `-DNDEBUG`",
+    "Stop it in the debugger and watch the variable",
+    "Turn off the warnings",
+  ]}
+  answer={2}
+  explain="Wrong arithmetic that breaks no rule of C is invisible to the sanitizers. A watchpoint shows each change to the value."
+/>
+
+## Before it runs
+
+<Choice
+  question="A variable gets a value only inside an `if`. You want to hear about it on a Mac, without running the program. What do you use?"
+  options={[
+    "`leaks --atExit`",
+    "`clang --analyze`",
+    "AddressSanitizer",
+    "A breakpoint",
+  ]}
+  answer={1}
+  explain="The static analyser follows the paths through your source. The other three need a running program."
+/>
+
+## Name that report
+
+The next five runs are mixed up. Each command is only `sh run.sh`, a script that builds or checks the program with one tool. Read the output.
+
+<CompilerError
+  session="m03-report-overflow"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "AddressSanitizer: a write outside an array",
+    "UBSan: a product too large for `int`",
+    "Valgrind: a value that was never set",
+    "`assert`: a false condition",
+  ]}
+  answer={1}
+  explain="`runtime error:` with a place in your file is UBSan. `30000 * 86400` does not fit in an `int`."
+/>
+
+## A second report
+
+<CompilerError
+  session="m03-report-read"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "Valgrind: memory that was never freed",
+    "The compiler: an implicit conversion",
+    "AddressSanitizer: a read past the end of a local array",
+    "UBSan: a bad shift",
+  ]}
+  answer={2}
+  explain="`ERROR: AddressSanitizer`, `READ of size 4`, and the variable named lower down. `i <= 3` reads `marks[3]`, one past the end."
+/>
+
+## A third report
+
+<CompilerError
+  session="m03-report-unset"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "Valgrind: a decision that depends on a value never set",
+    "Valgrind: a block that was never freed",
+    "AddressSanitizer: a write outside an array",
+    "The debugger: a crash",
+  ]}
+  answer={0}
+  explain="`==PID==` lines are Valgrind's. It names the `if` that used the value, and the function whose stack holds it."
+/>
+
+## A fourth report
+
+<CompilerError
+  session="m03-report-branch"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "UBSan: a division by zero",
+    "Valgrind: a leak",
+    "The static analyser: a value that may never have been set is copied",
+    "`assert`: a false condition",
+  ]}
+  answer={2}
+  explain="A checker name in brackets, such as `core.uninitialized`, is clang's analyser. Nothing ran: it found the path where `age` is 13 or more and `fee` stays unset."
+/>
+
+## A fifth report
+
+<Transcript session="m03-report-crash" />
+
+<Choice
+  question="Which tool printed this, and what happened?"
+  options={[
+    "AddressSanitizer: a read outside an array",
+    "A debugger: the program crashed while calling itself again and again",
+    "`assert`: a condition was false",
+    "The linker: a function has no definition",
+  ]}
+  answer={1}
+  explain="Numbered frames of one function, and a stop on `SIGSEGV`, come from gdb or lldb. Counting down from 7 by 2 skips 0, so the recursion never ends."
+/>
+
+## What no tool proves
+
+<Choice
+  question="Every tool in this module is quiet on your program. What do you know?"
+  options={[
+    "It has no bugs",
+    "It has no bugs that involve memory",
+    "No tool found a problem in what it could run or model; tests of the results still matter",
+    "It is safe to remove the tests",
+  ]}
+  answer={2}
+  explain="The sanitizers, Valgrind and the debugger see only the paths you run, and an analyser only what it can model. None of them knows what answer you wanted. A test does, and it tells you next week if a bug comes back."
+/>
+
+**What you know now:** `assert` states what your own code relies on and disappears with `-DNDEBUG`; `-Wconversion` and `-Wshadow` find things the course flags pass; and each tool sees a different kind of bug and writes a recognisable report.

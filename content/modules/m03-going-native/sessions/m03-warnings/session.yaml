@@ -1,0 +1,7 @@
+# Lesson 3.6: the strict flags pass this file; -Wconversion and -Wshadow each name a line. Nothing is run.
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c
+    - run: $CC $CFLAGS -Wconversion -Wshadow -c main.c
+      as: compiler
+    - run: $CC $CFLAGS -o prog main.c && ./prog
