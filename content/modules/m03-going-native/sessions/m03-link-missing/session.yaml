@@ -1,0 +1,7 @@
+# Lesson 3.7: both files compile, but the link command leaves area.o out.
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c area.c
+    - run: $CC main.o -o prog
+      as: ld
+      exit: fail

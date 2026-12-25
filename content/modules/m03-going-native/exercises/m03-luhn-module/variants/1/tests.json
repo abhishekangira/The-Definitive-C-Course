@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "sources": [
+    "ean.c",
+    "main.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "a valid barcode",
+      "run": {
+        "stdin": "4006381333931\n"
+      },
+      "expect": {
+        "stdout": "ok\nrejected 0\n",
+        "exit": 0
+      },
+      "hint": "Count positions from the right, starting at 0: the odd positions count three times."
+    },
+    {
+      "name": "a wrong check digit",
+      "run": {
+        "stdin": "4006381333932\n"
+      },
+      "expect": {
+        "stdout": "bad\nrejected 1\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "three barcodes in one run",
+      "run": {
+        "stdin": "9780306406157\n1234567890123\n5901234123457\n"
+      },
+      "expect": {
+        "stdout": "ok\nbad\nok\nrejected 1\n",
+        "exit": 0
+      },
+      "hint": "ean_rejects goes up only when the check fails."
+    },
+    {
+      "name": "no barcodes",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "rejected 0\n",
+        "exit": 0
+      }
+    }
+  ]
+}

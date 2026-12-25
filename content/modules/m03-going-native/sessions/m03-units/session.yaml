@@ -1,0 +1,14 @@
+# Lesson 3.7: two translation units, compiled one at a time. The nm step lists both objects (U area in main.o, T area
+# in area.o); the asm and objdump steps feed V7's other two views of main.o.
+steps:
+  all:
+    - run: $CC $CFLAGS -fno-ident -c main.c -o main.o
+    - run: $CC $CFLAGS -fno-ident -c area.c -o area.o
+    - run: $CC $CFLAGS -fno-ident -S main.c -o main.s
+    - run: sed '/^\t\.section\t\.debug_/,$d' main.s
+      as: asm
+    - run: nm main.o area.o
+      as: nm
+    - run: objdump -d -l main.o
+      as: objdump
+    - run: $CC main.o area.o -o prog && ./prog

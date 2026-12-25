@@ -25,8 +25,9 @@ lessons:
   - 01-install-and-doctor
   - 02-compiling-by-hand
   - 03-the-debugger
+  - 07-two-files-and-a-makefile
 problemSet: []
 project: toolchain-lab
-coreExercises: [m03-gdb-hunt]
+coreExercises: [m03-gdb-hunt, m03-luhn-module, m03-split-credit]
 retrieval:
   sources: [m01, m02]

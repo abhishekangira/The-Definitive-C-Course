@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "title": "Split Cash into two files",
+  "binary": "cash",
+  "sources": [
+    "main.c",
+    "coins.c"
+  ],
+  "warnings": "error",
+  "tests": [
+    {
+      "name": "41 cents",
+      "run": {
+        "stdin": "41\n"
+      },
+      "expect": {
+        "stdout": "Cents: 4\n",
+        "exit": 0
+      },
+      "hint": "The program already worked as one file. Did every part of it move into main.c or coins.c?"
+    },
+    {
+      "name": "0 cents",
+      "run": {
+        "stdin": "0\n"
+      },
+      "expect": {
+        "stdout": "Cents: 0\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "99 cents",
+      "run": {
+        "stdin": "99\n"
+      },
+      "expect": {
+        "stdout": "Cents: 9\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "asks again after a negative",
+      "run": {
+        "stdin": "-1\n30\n"
+      },
+      "expect": {
+        "stdout": "Cents: Cents: 2\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "make builds cash",
+      "make": {
+        "target": "cash",
+        "expectRebuild": [
+          "main.c",
+          "coins.c"
+        ]
+      },
+      "hint": "cash needs main.o and coins.o as prerequisites."
+    },
+    {
+      "name": "main.o is rebuilt when coins.h changes",
+      "make": {
+        "target": "main.o",
+        "expectRebuild": [
+          "coins.h"
+        ]
+      },
+      "hint": "List the headers main.c includes among the prerequisites of main.o."
+    },
+    {
+      "name": "coins.o is rebuilt when coins.h changes",
+      "make": {
+        "target": "coins.o",
+        "expectRebuild": [
+          "coins.h"
+        ]
+      },
+      "hint": "List coins.h among the prerequisites of coins.o."
+    }
+  ]
+}
