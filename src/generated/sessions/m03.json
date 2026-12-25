@@ -82,6 +82,75 @@
         "main.c": "#include <stdio.h>\n\nint main(void) {\n    int squares[4] = {0};\n    for (int i = 0; i <= 4; i++) {\n        squares[i] = i * i;\n    }\n    printf(\"last = %d\\n\", squares[3]);\n    return 0;\n}\n"
       }
     },
+    "m03-assert": {
+      "dir": "sessions/m03-assert",
+      "hash": "13fa976656b43a36",
+      "id": "m03-assert",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "assert",
+            "cmd": "./prog",
+            "exit": 134,
+            "stderr": "prog: main.c:5: int price(int): Assertion `quantity >= 0' failed.\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -DNDEBUG -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "price = -15\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "assert",
+            "cmd": "./prog",
+            "exit": 134,
+            "stderr": "prog: main.c:5: price: Assertion `quantity >= 0' failed.\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -DNDEBUG -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "price = -15\n"
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <assert.h>\n#include <stdio.h>\n\nstatic int price(int quantity) {\n    assert(quantity >= 0);\n    return quantity * 5;\n}\n\nint main(void) {\n    int quantity = 0;\n    if (scanf(\"%d\", &quantity) != 1) {\n        return 1;\n    }\n    printf(\"price = %d\\n\", price(quantity));\n    return 0;\n}\n"
+      }
+    },
     "m03-bridge": {
       "dir": "sessions/m03-bridge",
       "hash": "27704fa442fe8891",
@@ -1338,6 +1407,160 @@
         "main.c": "#include <stdio.h>\n\nint square(int x) {\n    return x * x;\n}\n\nint main(void) {\n    int n = 5;\n    int sq = square(n);\n    printf(\"%d squared is %d\\n\", n, sq);\n    return 0;\n}\n"
       }
     },
+    "m03-report-branch": {
+      "dir": "sessions/m03-report-branch",
+      "hash": "cb27953521e5bcd5",
+      "id": "m03-report-branch",
+      "platforms": [
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 0,
+            "stderr": "main.c:15:5: warning: Assigned value is uninitialized [core.uninitialized.Assign]\n   15 |     int total = fee;\n      |     ^~~~~~~~~   ~~~\n1 warning generated.\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nstatic void child_fee(int age, int *fee) {\n    if (age < 13) {\n        *fee = 5;\n    }\n}\n\nint main(void) {\n    int age = 0, fee;\n    if (scanf(\"%d\", &age) != 1) {\n        return 1;\n    }\n    child_fee(age, &fee);\n    int total = fee;\n    printf(\"%d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-report-crash": {
+      "dir": "sessions/m03-report-crash",
+      "hash": "04edf4cc0156004f",
+      "id": "m03-report-crash",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (x86_64).\n(lldb) settings set target.inherit-env false\n(lldb) process launch\nProcess <pid> launched: '<dir>/prog' (x86_64)\nProcess <pid> stopped\n* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=<addr1>)\n    frame #0: <addr2> prog`steps_down(floor=<unavailable>) at main.c:3\n   1   \t#include <stdio.h>\n   2   \t\n-> 3   \tint steps_down(int floor) {\n   4   \t    if (floor == 0) {\n   5   \t        return 0;\n   6   \t    }\n   7   \t    return 1 + steps_down(floor - 2);\nLikely cause: floor accessed <addr1>\n(lldb) thread backtrace -c 3\n* thread #1, name = 'prog', stop reason = signal SIGSEGV: address not mapped to object (fault address=<addr1>)\n  * frame #0: <addr2> prog`steps_down(floor=<unavailable>) at main.c:3\n    frame #1: <addr3> prog`steps_down(floor=-1048511) at main.c:7:16\n    frame #2: <addr3> prog`steps_down(floor=-1048509) at main.c:7:16\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nProgram received signal SIGSEGV, Segmentation fault.\n<addr1> in steps_down (floor=-1048513) at main.c:7\n7\t    return 1 + steps_down(floor - 2);\n#0  <addr1> in steps_down (floor=-1048513) at main.c:7\n#1  <addr2> in steps_down (floor=-1048511) at main.c:7\n#2  <addr2> in steps_down (floor=-1048509) at main.c:7\n"
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint steps_down(int floor) {\n    if (floor == 0) {\n        return 0;\n    }\n    return 1 + steps_down(floor - 2);\n}\n\nint main(void) {\n    printf(\"%d\\n\", steps_down(7));\n    return 0;\n}\n"
+      }
+    },
+    "m03-report-overflow": {
+      "dir": "sessions/m03-report-overflow",
+      "hash": "6f25e57baf9582d5",
+      "id": "m03-report-overflow",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "main.c:8:24: runtime error: signed integer overflow: 30000 * 86400 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:24 \n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "main.c:8:9: runtime error: signed integer overflow: 30000 * 86400 cannot be represented in type 'int'\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int days = 0;\n    if (scanf(\"%d\", &days) != 1) {\n        return 1;\n    }\n    int seconds = days * 86400;\n    printf(\"%d\\n\", seconds);\n    return 0;\n}\n"
+      }
+    },
+    "m03-report-read": {
+      "dir": "sessions/m03-report-read",
+      "hash": "2d638ac1f9158607",
+      "id": "m03-report-read",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nREAD of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:7:16\n    #1 <addr6> in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16\n    #2 <addr7> in __libc_start_main csu/../csu/libc-start.c:360:3\n    #3 <addr8> in _start (<dir>/prog+<addr9>) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 44 in frame\n    #0 <addr10> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 44) 'marks' (line 4) <== Memory access at offset 44 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:7:16 in main\nShadow bytes around the buggy address:\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr15>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr16>: f1 f1 f1 f1 00[04]f3 f3 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr21>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nREAD of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:7\n    #1 <addr6> in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #2 <addr7> in __libc_start_main_impl ../csu/libc-start.c:360\n    #3 <addr8> in _start (<dir>/prog+0x1184) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 44 in frame\n    #0 <addr9> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 44) 'marks' (line 4) <== Memory access at offset 44 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:7 in main\nShadow bytes around the buggy address:\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr15>: f1 f1 f1 f1 00[04]f3 f3 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int marks[3] = {70, 80, 90};\n    int sum = 0;\n    for (int i = 0; i <= 3; i++) {\n        sum += marks[i];\n    }\n    printf(\"%d\\n\", sum);\n    return 0;\n}\n"
+      }
+    },
+    "m03-report-unset": {
+      "dir": "sessions/m03-report-unset",
+      "hash": "315946299ca13619",
+      "id": "m03-report-unset",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (main.c:14)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (main.c:9)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 1,
+            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (main.c:14)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (main.c:9)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nstatic void add_even(int *count, int n) {\n    if (n % 2 == 0) {\n        *count += 1;\n    }\n}\n\nint main(void) {\n    int evens;\n    for (int n = 1; n <= 6; n++) {\n        add_even(&evens, n);\n    }\n    if (evens > 1000) {\n        puts(\"many\");\n    }\n    return 0;\n}\n"
+      }
+    },
     "m03-sanitize-paths": {
       "dir": "sessions/m03-sanitize-paths",
       "hash": "d1b06521da559cc4",
@@ -1835,6 +2058,63 @@
       },
       "sources": {
         "u.c": "#include <stdio.h>\n\nstatic void add_digit(int *sum, int d) { *sum += d; }\n\nint main(void) {\n    int sum;\n    for (int d = 1; d <= 3; d++) {\n        add_digit(&sum, d);\n    }\n    if (sum == 123456789) {\n        puts(\"jackpot\");\n    }\n    return 0;\n}\n"
+      }
+    },
+    "m03-warnings": {
+      "dir": "sessions/m03-warnings",
+      "hash": "9625a185bfdf4a0a",
+      "id": "m03-warnings",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "compiler",
+            "cmd": "$CC $CFLAGS -Wconversion -Wshadow -c main.c",
+            "exit": 0,
+            "stderr": "main.c:4:20: warning: implicit conversion loses integer precision: 'long long' to 'int' [-Wshorten-64-to-32]\n    4 |     int result = n / 10;\n      |         ~~~~~~   ~~^~~~\nmain.c:11:13: warning: declaration shadows a local variable [-Wshadow]\n   11 |         int total = tenth(100LL * i);\n      |             ^\nmain.c:9:9: note: previous declaration is here\n    9 |     int total = 0;\n      |         ^\n2 warnings generated.\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "0\n10\n20\ntotal = 0\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "compiler",
+            "cmd": "$CC $CFLAGS -Wconversion -Wshadow -c main.c",
+            "exit": 0,
+            "stderr": "main.c: In function 'tenth':\nmain.c:4:18: warning: conversion from 'long long int' to 'int' may change value [-Wconversion]\n    4 |     int result = n / 10;\n      |                  ^\nmain.c: In function 'main':\nmain.c:11:13: warning: declaration of 'total' shadows a previous local [-Wshadow]\n   11 |         int total = tenth(100LL * i);\n      |             ^~~~~\nmain.c:9:9: note: shadowed declaration is here\n    9 |     int total = 0;\n      |         ^~~~~\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "0\n10\n20\ntotal = 0\n"
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nstatic int tenth(long long n) {\n    int result = n / 10;\n    return result;\n}\n\nint main(void) {\n    int total = 0;\n    for (int i = 0; i < 3; i++) {\n        int total = tenth(100LL * i);\n        printf(\"%d\\n\", total);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
       }
     },
     "m03-watch": {
