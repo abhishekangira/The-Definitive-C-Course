@@ -1,0 +1,11 @@
+# Lesson 3.7: build, run, nothing to do, then what a touched header would rebuild.
+# sleep 1: make 3.81 (macOS) compares whole-second mtimes, so a touch in the build's second would not rebuild.
+steps:
+  all:
+    - run: make
+      as: make
+    - run: ./prog
+    - run: make
+      as: make
+    - run: sleep 1 && touch area.h && make -n
+      as: make

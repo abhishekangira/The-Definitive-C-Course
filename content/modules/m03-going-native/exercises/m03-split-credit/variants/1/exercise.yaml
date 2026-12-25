@@ -1,0 +1,28 @@
+id: m03-split-credit/variants/1
+kind: lt
+title: Split Cash into two files
+prompt: |
+  Download the variant and unzip it. `cash.c` already works: it prints the fewest coins for an amount of cents.
+  Split it:
+
+  - `coins.h`: the declaration of `count_coins`, inside an include guard
+  - `coins.c`: the definition of `count_coins`
+  - `main.c`: everything else
+  - `Makefile`: rules that build `main.o` and `coins.o` separately, then link them into `cash`
+
+  `make` must rebuild both object files when `coins.h` changes. Delete `cash.c` when you are done, run `make test`
+  until every check passes, and paste the code it prints.
+runsIn: native
+file: main.c
+hints:
+  - 'Move count_coins out first, then ask what main.c needs to see in order to call it.'
+  - '`static` hides a function from other files, so count_coins has to lose it. Each object rule lists its .c file and the headers that file includes.'
+  - |
+    ```make
+    cash: main.o coins.o
+    	$(CC) $(CFLAGS) -o cash main.o coins.o -lm
+
+    main.o: main.c coins.h learnc.h
+    	$(CC) $(CFLAGS) -c main.c
+    ```
+variants: []

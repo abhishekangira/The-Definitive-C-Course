@@ -1,0 +1,13 @@
+# Lesson 3.7: `int total;` with no initialiser in a header. Linux compilers default to -fno-common, so the link
+# fails; Apple's linker has linked it (see the m97 link-multiple fixture), so macOS records whatever happens.
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c add.c
+  linux:
+    - run: $CC main.o add.o -o prog
+      as: ld
+      exit: fail
+  macos:
+    - run: $CC main.o add.o -o prog
+      as: ld
+      exit: any

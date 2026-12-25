@@ -27,8 +27,9 @@ lessons:
   - 03-the-debugger
   - 04-sanitizers
   - 05-valgrind-leaks-analyser
+  - 07-two-files-and-a-makefile
 problemSet: []
 project: toolchain-lab
-coreExercises: [m03-gdb-hunt, m03-sanitize]
+coreExercises: [m03-gdb-hunt, m03-sanitize, m03-luhn-module, m03-split-credit]
 retrieval:
   sources: [m01, m02]

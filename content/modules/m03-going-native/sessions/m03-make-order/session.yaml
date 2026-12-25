@@ -1,0 +1,7 @@
+# Lesson 3.7's ordering question: its steps are the items, so no harness steps and no repeated command.
+steps:
+  all:
+    - run: make -n
+    - run: make
+    - run: ./prog
+    - run: make clean

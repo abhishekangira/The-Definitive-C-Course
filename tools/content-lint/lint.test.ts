@@ -1451,3 +1451,29 @@ describe('lesson <Order> and <StepPredict>', () => {
     expect(run(order(GDB, '{...p} session="gdb" step={2}'))).toEqual([expect.stringContaining('takes no spread props')]);
   });
 });
+
+describe('make-3.81', () => {
+  const fixture = (name: string) => readFileSync(path.join(HERE, 'fixtures', 'make381', name), 'utf8');
+
+  it.each(['Makefile', 'exercises/x/solution/Makefile', 'sessions/s/spaces.mk'])('reads %s and reports each newer construct on its line', rel => {
+    const { result } = lintGoodWith({ [`${M1}/${rel}`]: fixture('bad.mk') });
+    expect(errorsOf(result, 'make-3.81', rel).map(m => [m.line, m.message.split(' needs ')[0]])).toEqual([
+      [1, '.RECIPEPREFIX (3.82)'],
+      [2, '::= assignment (4.0)'],
+      [3, '!= assignment (4.0)'],
+      [4, 'undefine (3.82)'],
+      [5, 'private (3.82)'],
+      [6, '.ONESHELL (3.82)'],
+      [7, 'grouped targets &: (4.3)'],
+      [8, '$(file …) (4.0)'],
+      [10, '$(file …) (4.0)'],
+      [11, '::= assignment (4.0)'],
+      [12, '!= assignment (4.0)'],
+    ]);
+  });
+
+  it('leaves 3.81 syntax, comments and shell recipes alone', () => {
+    const { result } = lintGoodWith({ [`${M1}/Makefile`]: fixture('good.mk') });
+    expect(hits(result, 'make-3.81')).toEqual([]);
+  });
+});

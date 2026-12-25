@@ -2,86 +2,6 @@
   "generatedBy": "tools/verify sessions; gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; clang22: Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80); gdb: GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1; valgrind: valgrind-3.22.0; lldb: lldb version 22.1.8; make: GNU Make 4.3",
   "module": "m03",
   "sessions": {
-    "m03-analyse-uninit": {
-      "dir": "sessions/m03-analyse-uninit",
-      "hash": "51597a2c4c43ca57",
-      "id": "m03-analyse-uninit",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang",
-        "macos"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "as": "warnings",
-            "cmd": "$CC $CFLAGS -O2 -c u.c",
-            "exit": 0,
-            "stderr": "",
-            "stdout": ""
-          },
-          {
-            "as": "clang --analyze",
-            "cmd": "$CC --analyze u.c",
-            "exit": 0,
-            "stderr": "u.c:3:47: warning: The left expression of the compound assignment uses uninitialized memory [core.uninitialized.Assign]\n    3 | static void add_digit(int *sum, int d) { *sum += d; }\n      |                                          ~~~~ ^\n1 warning generated.\n",
-            "stdout": ""
-          }
-        ],
-        "linux-gcc": [
-          {
-            "as": "warnings",
-            "cmd": "$CC $CFLAGS -O2 -c u.c",
-            "exit": 0,
-            "stderr": "u.c: In function 'main':\nu.c:10:8: warning: 'sum' is used uninitialized [-Wuninitialized]\n   10 |     if (sum == 123456789) {\n      |        ^\nu.c:6:9: note: 'sum' was declared here\n    6 |     int sum;\n      |         ^~~\n",
-            "stdout": ""
-          },
-          {
-            "as": "gcc -fanalyzer",
-            "cmd": "$CC $CFLAGS -fanalyzer -c u.c",
-            "exit": 0,
-            "stderr": "u.c: In function 'add_digit':\nu.c:3:42: warning: use of uninitialized value '*sum' [CWE-457] [-Wanalyzer-use-of-uninitialized-value]\n    3 | static void add_digit(int *sum, int d) { *sum += d; }\n      |                                          ^~~~\n  'main': events 1-6\n    |\n    |    5 | int main(void) {\n    |      |     ^~~~\n    |      |     |\n    |      |     (1) entry to 'main'\n    |    6 |     int sum;\n    |      |         ~~~\n    |      |         |\n    |      |         (2) region created on stack here\n    |      |         (3) capacity: 4 bytes\n    |    7 |     for (int d = 1; d <= 3; d++) {\n    |      |                     ~~~~~~\n    |      |                       |\n    |      |                       (4) following 'true' branch (when 'd <= 3')...\n    |    8 |         add_digit(&sum, d);\n    |      |         ~~~~~~~~~~~~~~~~~~\n    |      |         |\n    |      |         (5) ...to here\n    |      |         (6) calling 'add_digit' from 'main'\n    |\n    +--> 'add_digit': events 7-8\n           |\n           |    3 | static void add_digit(int *sum, int d) { *sum += d; }\n           |      |             ^~~~~~~~~                    ~~~~\n           |      |             |                            |\n           |      |             (7) entry to 'add_digit'     (8) use of uninitialized value '*sum' here\n           |\n",
-            "stdout": ""
-          }
-        ]
-      },
-      "sources": {
-        "u.c": "#include <stdio.h>\n\nstatic void add_digit(int *sum, int d) { *sum += d; }\n\nint main(void) {\n    int sum;\n    for (int d = 1; d <= 3; d++) {\n        add_digit(&sum, d);\n    }\n    if (sum == 123456789) {\n        puts(\"jackpot\");\n    }\n    return 0;\n}\n"
-      }
-    },
-    "m03-asan-stack": {
-      "dir": "sessions/m03-asan-stack",
-      "hash": "fed291d2881daade",
-      "id": "m03-asan-stack",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang",
-        "macos"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "as": "asan",
-            "cmd": "$CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 1,
-            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nWRITE of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:6:20\n    #1 <addr6> in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16\n    #2 <addr7> in __libc_start_main csu/../csu/libc-start.c:360:3\n    #3 <addr8> in _start (<dir>/prog+<addr9>) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 48 in frame\n    #0 <addr10> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 48) 'squares' (line 4) <== Memory access at offset 48 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:6:20 in main\nShadow bytes around the buggy address:\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr15>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr16>: f1 f1 f1 f1 00 00[f3]f3 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr21>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
-            "stdout": ""
-          }
-        ],
-        "linux-gcc": [
-          {
-            "as": "asan",
-            "cmd": "$CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 1,
-            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nWRITE of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:6\n    #1 <addr6> in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #2 <addr7> in __libc_start_main_impl ../csu/libc-start.c:360\n    #3 <addr8> in _start (<dir>/prog+0x11a4) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 48 in frame\n    #0 <addr9> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 48) 'squares' (line 4) <== Memory access at offset 48 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:6 in main\nShadow bytes around the buggy address:\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr15>: f1 f1 f1 f1 00 00[f3]f3 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
-            "stdout": ""
-          }
-        ]
-      },
-      "sources": {
-        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int squares[4] = {0};\n    for (int i = 0; i <= 4; i++) {\n        squares[i] = i * i;\n    }\n    printf(\"last = %d\\n\", squares[3]);\n    return 0;\n}\n"
-      }
-    },
     "m03-bridge": {
       "dir": "sessions/m03-bridge",
       "hash": "27704fa442fe8891",
@@ -450,10 +370,10 @@
         "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
       }
     },
-    "m03-leak": {
-      "dir": "sessions/m03-leak",
-      "hash": "7af150c9f80a3223",
-      "id": "m03-leak",
+    "m03-implicit": {
+      "dir": "sessions/m03-implicit",
+      "hash": "a8e963b3a31a8514",
+      "id": "m03-implicit",
       "platforms": [
         "linux-gcc",
         "linux-clang",
@@ -462,49 +382,23 @@
       "runs": {
         "linux-clang": [
           {
-            "cmd": "$CC $CFLAGS -o prog main.c",
-            "exit": 0,
-            "stderr": "",
-            "stdout": ""
-          },
-          {
-            "as": "valgrind",
-            "cmd": "valgrind --leak-check=full --error-exitcode=1 ./prog",
+            "cmd": "$CC $CFLAGS -c main.c",
             "exit": 1,
-            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 40 bytes in 1 blocks\n==PID==   total heap usage: 2 allocs, 1 frees, 4,136 bytes allocated\n==PID== \n==PID== 40 bytes in 1 blocks are definitely lost in loss record 1 of 1\n==PID==    at <addr1>: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)\n==PID==    by <addr2>: main (main.c:5)\n==PID== \n==PID== LEAK SUMMARY:\n==PID==    definitely lost: 40 bytes in 1 blocks\n==PID==    indirectly lost: 0 bytes in 0 blocks\n==PID==      possibly lost: 0 bytes in 0 blocks\n==PID==    still reachable: 0 bytes in 0 blocks\n==PID==         suppressed: 0 bytes in 0 blocks\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
-            "stdout": "first = 90\n"
+            "stderr": "main.c:4:20: error: call to undeclared function 'area'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^\n1 error generated.\n",
+            "stdout": ""
           }
         ],
         "linux-gcc": [
           {
-            "cmd": "$CC $CFLAGS -o prog main.c",
+            "cmd": "$CC $CFLAGS -c main.c",
             "exit": 0,
-            "stderr": "",
+            "stderr": "main.c: In function 'main':\nmain.c:4:20: warning: implicit declaration of function 'area' [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^~~~\n",
             "stdout": ""
-          },
-          {
-            "as": "valgrind",
-            "cmd": "valgrind --leak-check=full --error-exitcode=1 ./prog",
-            "exit": 1,
-            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 40 bytes in 1 blocks\n==PID==   total heap usage: 2 allocs, 1 frees, 4,136 bytes allocated\n==PID== \n==PID== 40 bytes in 1 blocks are definitely lost in loss record 1 of 1\n==PID==    at <addr1>: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)\n==PID==    by <addr2>: main (main.c:5)\n==PID== \n==PID== LEAK SUMMARY:\n==PID==    definitely lost: 40 bytes in 1 blocks\n==PID==    indirectly lost: 0 bytes in 0 blocks\n==PID==      possibly lost: 0 bytes in 0 blocks\n==PID==    still reachable: 0 bytes in 0 blocks\n==PID==         suppressed: 0 bytes in 0 blocks\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
-            "stdout": "first = 90\n"
           }
         ]
       },
       "sources": {
-        "main.c": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int *scores = malloc(10 * sizeof *scores);\n    if (scores == NULL) {\n        return 1;\n    }\n    scores[0] = 90;\n    printf(\"first = %d\\n\", scores[0]);\n    return 0;\n}\n"
-      }
-    },
-    "m03-leaks-uninit": {
-      "dir": "sessions/m03-leaks-uninit",
-      "hash": "b41d7b510872da49",
-      "id": "m03-leaks-uninit",
-      "platforms": [
-        "macos"
-      ],
-      "runs": {},
-      "sources": {
-        "u.c": "#include <stdio.h>\n\nstatic void add_digit(int *sum, int d) { *sum += d; }\n\nint main(void) {\n    int sum;\n    for (int d = 1; d <= 3; d++) {\n        add_digit(&sum, d);\n    }\n    if (sum == 123456789) {\n        puts(\"jackpot\");\n    }\n    return 0;\n}\n"
+        "main.c": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
       }
     },
     "m03-libm": {
@@ -572,6 +466,146 @@
       },
       "sources": {
         "main.c": "#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char **argv) {\n    double x = argc > 1 ? strtod(argv[1], NULL) : 2.0;\n    printf(\"%.3f\\n\", sqrt(x));\n    return 0;\n}\n"
+      }
+    },
+    "m03-link-missing": {
+      "dir": "sessions/m03-link-missing",
+      "hash": "60f2ba2dc0ccd181",
+      "id": "m03-link-missing",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c area.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x1a): undefined reference to `area'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c area.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "int area(int w, int h) {\n    return w * h;\n}\n",
+        "main.c": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
+      }
+    },
+    "m03-link-multiple": {
+      "dir": "sessions/m03-link-multiple",
+      "hash": "e4b4745832710a25",
+      "id": "m03-link-multiple",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:(.bss+0x0): multiple definition of `total'; main.o:(.bss+0x0): first defined here\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "add.c": "#include \"total.h\"\n\nvoid add(int n) {\n    total += n;\n}\n",
+        "main.c": "#include <stdio.h>\n#include \"total.h\"\n\nint main(void) {\n    add(5);\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+        "total.h": "#ifndef TOTAL_H\n#define TOTAL_H\n\nint total = 0;\n\nvoid add(int n);\n\n#endif\n"
+      }
+    },
+    "m03-link-tentative": {
+      "dir": "sessions/m03-link-tentative",
+      "hash": "f40cea3ea6531ed9",
+      "id": "m03-link-tentative",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:(.bss+0x0): multiple definition of `total'; main.o:(.bss+0x0): first defined here\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "add.c": "#include \"total.h\"\n\nvoid add(int n) {\n    total += n;\n}\n",
+        "main.c": "#include <stdio.h>\n#include \"total.h\"\n\nint main(void) {\n    add(5);\n    printf(\"%d\\n\", total);\n    return 0;\n}\n",
+        "total.h": "#ifndef TOTAL_H\n#define TOTAL_H\n\nint total;\n\nvoid add(int n);\n\n#endif\n"
       }
     },
     "m03-lldb-tour": {
@@ -686,6 +720,284 @@
       },
       "sources": {
         "tour.c": "#include <stdio.h>\n\nint digit_sum(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum += n % 10;\n        n /= 10;\n    }\n    return sum;\n}\n\nint main(void) {\n    int n = 0, total = 0;\n    for (int i = 1; scanf(\"%d\", &n) == 1; i++) {\n        int s = digit_sum(n);\n        total += s;\n        printf(\"%d: %d\\n\", i, s);\n    }\n    printf(\"total = %d\\n\", total);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make": {
+      "dir": "sessions/m03-make",
+      "hash": "923cd8604f92d4b8",
+      "id": "m03-make",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'prog' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && touch area.h && make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'prog' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && touch area.h && make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make-order": {
+      "dir": "sessions/m03-make-order",
+      "hash": "4f2d5fd01ce38399",
+      "id": "m03-make-order",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog main.o area.o\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog main.o area.o\n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
+      }
+    },
+    "m03-make-rules": {
+      "dir": "sessions/m03-make-rules",
+      "hash": "c34006be358d55a8",
+      "id": "m03-make-rules",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make -f fail.mk",
+            "exit": 2,
+            "stderr": "make: *** [fail.mk:2: all] Error 1\n",
+            "stdout": "false\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make -f spaces.mk",
+            "exit": 2,
+            "stderr": "spaces.mk:2: *** missing separator (did you mean TAB instead of 8 spaces?).  Stop.\n",
+            "stdout": ""
+          },
+          {
+            "as": "make",
+            "cmd": "touch clean && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'clean' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "echo '.PHONY: clean' >> clean.mk && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make -f fail.mk",
+            "exit": 2,
+            "stderr": "make: *** [fail.mk:2: all] Error 1\n",
+            "stdout": "false\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make -f spaces.mk",
+            "exit": 2,
+            "stderr": "spaces.mk:2: *** missing separator (did you mean TAB instead of 8 spaces?).  Stop.\n",
+            "stdout": ""
+          },
+          {
+            "as": "make",
+            "cmd": "touch clean && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: 'clean' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "echo '.PHONY: clean' >> clean.mk && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog\n"
+          }
+        ]
+      },
+      "sources": {}
+    },
+    "m03-make-stale": {
+      "dir": "sessions/m03-make-stale",
+      "hash": "af3867501563a65a",
+      "id": "m03-make-stale",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "as": "make",
+            "cmd": "make && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && sed -i.bak 's/cm2/mm2/' area.h && make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\nclang-22 -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "as": "make",
+            "cmd": "make && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && sed -i.bak 's/cm2/mm2/' area.h && make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          }
+        ]
+      },
+      "sources": {
+        "area.c": "#include \"area.h\"\n\nint area(int w, int h) {\n    return w * h;\n}\n",
+        "area.h": "#ifndef AREA_H\n#define AREA_H\n\n#define UNIT \"cm2\"\n\nint area(int w, int h);\n\n#endif\n",
+        "main.c": "#include <stdio.h>\n#include \"area.h\"\n\nint main(void) {\n    printf(\"%d %s\\n\", area(3, 4), UNIT);\n    return 0;\n}\n"
       }
     },
     "m03-optimized": {
@@ -889,53 +1201,6 @@
         "main.c": "#include <stdio.h>\n\nint square(int x) {\n    return x * x;\n}\n\nint main(void) {\n    int n = 5;\n    int sq = square(n);\n    printf(\"%d squared is %d\\n\", n, sq);\n    return 0;\n}\n"
       }
     },
-    "m03-sanitize-paths": {
-      "dir": "sessions/m03-sanitize-paths",
-      "hash": "d1b06521da559cc4",
-      "id": "m03-sanitize-paths",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang",
-        "macos"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "",
-            "stdout": "area = 144\n"
-          },
-          {
-            "as": "ubsan",
-            "cmd": "./prog",
-            "exit": 0,
-            "stderr": "main.c:8:21: runtime error: signed integer overflow: 100000 * 100000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:21 \n",
-            "stdout": "area = 1410065408\n"
-          }
-        ],
-        "linux-gcc": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "",
-            "stdout": "area = 144\n"
-          },
-          {
-            "as": "ubsan",
-            "cmd": "./prog",
-            "exit": 0,
-            "stderr": "main.c:8:9: runtime error: signed integer overflow: 100000 * 100000 cannot be represented in type 'int'\n",
-            "stdout": "area = 1410065408\n"
-          }
-        ]
-      },
-      "sources": {
-        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int side = 0;\n    if (scanf(\"%d\", &side) != 1) {\n        return 1;\n    }\n    int area = side * side;\n    printf(\"area = %d\\n\", area);\n    return 0;\n}\n"
-      }
-    },
     "m03-stage-compile": {
       "dir": "sessions/m03-stage-compile",
       "hash": "c586a97d1559795a",
@@ -1095,10 +1360,10 @@
         "main.c": "#include <no_such_header.h>\n\nint main(void) {\n    printf(\"ready\\n\");\n    return 0;\n}\n"
       }
     },
-    "m03-ubsan-divzero": {
-      "dir": "sessions/m03-ubsan-divzero",
-      "hash": "8a7232d723a17ad1",
-      "id": "m03-ubsan-divzero",
+    "m03-units": {
+      "dir": "sessions/m03-units",
+      "hash": "a079affc72802758",
+      "id": "m03-units",
       "platforms": [
         "linux-gcc",
         "linux-clang",
@@ -1107,175 +1372,102 @@
       "runs": {
         "linux-clang": [
           {
-            "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-sanitize-recover=all -o prog div.c",
+            "cmd": "$CC $CFLAGS -fno-ident -c main.c -o main.o",
             "exit": 0,
             "stderr": "",
             "stdout": ""
           },
           {
-            "as": "ubsan",
-            "cmd": "./prog",
-            "exit": 1,
-            "stderr": "div.c:8:38: runtime error: division by zero\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior div.c:8:38 \n",
-            "stdout": ""
-          }
-        ],
-        "linux-gcc": [
-          {
-            "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-sanitize-recover=all -o prog div.c",
+            "cmd": "$CC $CFLAGS -fno-ident -c area.c -o area.o",
             "exit": 0,
             "stderr": "",
             "stdout": ""
           },
           {
-            "as": "ubsan",
-            "cmd": "./prog",
-            "exit": 1,
-            "stderr": "div.c:8:38: runtime error: division by zero\n",
-            "stdout": ""
-          }
-        ]
-      },
-      "sources": {
-        "div.c": "#include <stdio.h>\n\nint main(void) {\n    int a = 0, b = 0;\n    if (scanf(\"%d %d\", &a, &b) != 2) {\n        return 1;\n    }\n    printf(\"%d / %d = %d\\n\", a, b, a / b);\n    return 0;\n}\n"
-      }
-    },
-    "m03-ubsan-overflow": {
-      "dir": "sessions/m03-ubsan-overflow",
-      "hash": "369655a6eac8672b",
-      "id": "m03-ubsan-overflow",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang",
-        "macos"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \n",
-            "stdout": "balance = -2147483296\n"
-          },
-          {
-            "as": "ubsan",
-            "cmd": "UBSAN_OPTIONS=halt_on_error=1 ./prog",
-            "exit": 1,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \n",
-            "stdout": ""
-          },
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all -o prog main.c && ./prog",
-            "exit": 1,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \n",
-            "stdout": ""
-          }
-        ],
-        "linux-gcc": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\n",
-            "stdout": "balance = -2147483296\n"
-          },
-          {
-            "as": "ubsan",
-            "cmd": "UBSAN_OPTIONS=halt_on_error=1 ./prog",
-            "exit": 1,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\n",
-            "stdout": ""
-          },
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all -o prog main.c && ./prog",
-            "exit": 1,
-            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\n",
-            "stdout": ""
-          }
-        ]
-      },
-      "sources": {
-        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int balance = 2147483000;\n    int deposit = 1000;\n    balance += deposit;\n    printf(\"balance = %d\\n\", balance);\n    return 0;\n}\n"
-      }
-    },
-    "m03-ubsan-shift": {
-      "dir": "sessions/m03-ubsan-shift",
-      "hash": "c6a626f9aceef094",
-      "id": "m03-ubsan-shift",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang",
-        "macos"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "main.c:8:24: runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:24 \n",
-            "stdout": "still running\n"
-          }
-        ],
-        "linux-gcc": [
-          {
-            "as": "ubsan",
-            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
-            "exit": 0,
-            "stderr": "main.c:8:24: runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'\n",
-            "stdout": "still running\n"
-          }
-        ]
-      },
-      "sources": {
-        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int bits = 0;\n    if (scanf(\"%d\", &bits) != 1) {\n        return 1;\n    }\n    unsigned mask = 1u << bits;\n    printf(\"still running\\n\");\n    return mask == 0;\n}\n"
-      }
-    },
-    "m03-valgrind-uninit": {
-      "dir": "sessions/m03-valgrind-uninit",
-      "hash": "48aaed3a3ccf4aa3",
-      "id": "m03-valgrind-uninit",
-      "platforms": [
-        "linux-gcc",
-        "linux-clang"
-      ],
-      "runs": {
-        "linux-clang": [
-          {
-            "cmd": "$CC $CFLAGS -o prog u.c",
+            "cmd": "$CC $CFLAGS -fno-ident -S main.c -o main.s",
             "exit": 0,
             "stderr": "",
             "stdout": ""
           },
           {
-            "as": "valgrind",
-            "cmd": "valgrind --track-origins=yes --error-exitcode=1 ./prog",
-            "exit": 1,
-            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (u.c:10)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (u.c:5)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
-            "stdout": ""
+            "as": "asm",
+            "cmd": "sed '/^\\t\\.section\\t\\.debug_/,$d' main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\t.file\t\"main.c\"\n\t.file\t0 \"<dir>\" \"main.c\" md5 <addr1>\n\t.text\n\t.globl\tmain                            # -- Begin function main\n\t.p2align\t4\n\t.type\tmain,@function\nmain:                                   # @main\n.Lfunc_begin0:\n\t.loc\t0 5 0                           # main.c:5:0\n\t.cfi_startproc\n# %bb.0:\n\tpushq\t%rbp\n\t.cfi_def_cfa_offset 16\n\t.cfi_offset %rbp, -16\n\tmovq\t%rsp, %rbp\n\t.cfi_def_cfa_register %rbp\n\tsubq\t$16, %rsp\n\tmovl\t$0, -4(%rbp)\n.Ltmp0:\n\t.loc\t0 6 20 prologue_end             # main.c:6:20\n\tmovl\t$3, %edi\n\tmovl\t$4, %esi\n\tcallq\tarea@PLT\n\tmovl\t%eax, %esi\n\t.loc\t0 6 5 is_stmt 0                 # main.c:6:5\n\tleaq\t.L.str(%rip), %rdi\n\tmovb\t$0, %al\n\tcallq\tprintf@PLT\n\t.loc\t0 7 5 is_stmt 1                 # main.c:7:5\n\txorl\t%eax, %eax\n\t.loc\t0 7 5 epilogue_begin is_stmt 0  # main.c:7:5\n\taddq\t$16, %rsp\n\tpopq\t%rbp\n\t.cfi_def_cfa %rsp, 8\n\tretq\n.Ltmp1:\n.Lfunc_end0:\n\t.size\tmain, .Lfunc_end0-main\n\t.cfi_endproc\n                                        # -- End function\n\t.type\t.L.str,@object                  # @.str\n\t.section\t.rodata.str1.1,\"aMS\",@progbits,1\n.L.str:\n\t.asciz\t\"%d\\n\"\n\t.size\t.L.str, 4\n\n"
+          },
+          {
+            "as": "nm",
+            "cmd": "nm main.o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\n0000000000000000 r .L.str\n                 U area\n0000000000000000 T main\n                 U printf\n\narea.o:\n0000000000000000 T area\n"
+          },
+          {
+            "as": "objdump",
+            "cmd": "objdump -d -l main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <main>:\nmain():\n<dir>/main.c:5\n   0:\t55                   \tpush   %rbp\n   1:\t48 89 e5             \tmov    %rsp,%rbp\n   4:\t48 83 ec 10          \tsub    $0x10,%rsp\n   8:\tc7 45 fc 00 00 00 00 \tmovl   $0x0,-0x4(%rbp)\n<dir>/main.c:6\n   f:\tbf 03 00 00 00       \tmov    $0x3,%edi\n  14:\tbe 04 00 00 00       \tmov    $0x4,%esi\n  19:\te8 00 00 00 00       \tcall   1e <main+0x1e>\n  1e:\t89 c6                \tmov    %eax,%esi\n  20:\t48 8d 3d 00 00 00 00 \tlea    0x0(%rip),%rdi        # 27 <main+0x27>\n  27:\tb0 00                \tmov    $0x0,%al\n  29:\te8 00 00 00 00       \tcall   2e <main+0x2e>\n<dir>/main.c:7\n  2e:\t31 c0                \txor    %eax,%eax\n  30:\t48 83 c4 10          \tadd    $0x10,%rsp\n  34:\t5d                   \tpop    %rbp\n  35:\tc3                   \tret\n"
+          },
+          {
+            "cmd": "$CC main.o area.o -o prog && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12\n"
           }
         ],
         "linux-gcc": [
           {
-            "cmd": "$CC $CFLAGS -o prog u.c",
+            "cmd": "$CC $CFLAGS -fno-ident -c main.c -o main.o",
             "exit": 0,
             "stderr": "",
             "stdout": ""
           },
           {
-            "as": "valgrind",
-            "cmd": "valgrind --track-origins=yes --error-exitcode=1 ./prog",
-            "exit": 1,
-            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (u.c:10)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (u.c:5)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
+            "cmd": "$CC $CFLAGS -fno-ident -c area.c -o area.o",
+            "exit": 0,
+            "stderr": "",
             "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -S main.c -o main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "asm",
+            "cmd": "sed '/^\\t\\.section\\t\\.debug_/,$d' main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\t.file\t\"main.c\"\n\t.text\n.Ltext0:\n\t.file 0 \"<dir>\" \"main.c\"\n\t.section\t.rodata\n.LC0:\n\t.string\t\"%d\\n\"\n\t.text\n\t.globl\tmain\n\t.type\tmain, @function\nmain:\n.LFB0:\n\t.file 1 \"main.c\"\n\t.loc 1 5 16\n\t.cfi_startproc\n\tendbr64\n\tpushq\t%rbp\n\t.cfi_def_cfa_offset 16\n\t.cfi_offset 6, -16\n\tmovq\t%rsp, %rbp\n\t.cfi_def_cfa_register 6\n\t.loc 1 6 5\n\tmovl\t$4, %esi\n\tmovl\t$3, %edi\n\tcall\tarea@PLT\n\t.loc 1 6 5 is_stmt 0 discriminator 1\n\tmovl\t%eax, %esi\n\tleaq\t.LC0(%rip), %rax\n\tmovq\t%rax, %rdi\n\tmovl\t$0, %eax\n\tcall\tprintf@PLT\n\t.loc 1 7 12 is_stmt 1\n\tmovl\t$0, %eax\n\t.loc 1 8 1\n\tpopq\t%rbp\n\t.cfi_def_cfa 7, 8\n\tret\n\t.cfi_endproc\n.LFE0:\n\t.size\tmain, .-main\n.Letext0:\n\t.file 2 \"/usr/include/stdio.h\"\n"
+          },
+          {
+            "as": "nm",
+            "cmd": "nm main.o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\n                 U area\n0000000000000000 T main\n                 U printf\n\narea.o:\n0000000000000000 T area\n"
+          },
+          {
+            "as": "objdump",
+            "cmd": "objdump -d -l main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <main>:\nmain():\n<dir>/main.c:5\n   0:\tf3 0f 1e fa          \tendbr64\n   4:\t55                   \tpush   %rbp\n   5:\t48 89 e5             \tmov    %rsp,%rbp\n<dir>/main.c:6\n   8:\tbe 04 00 00 00       \tmov    $0x4,%esi\n   d:\tbf 03 00 00 00       \tmov    $0x3,%edi\n  12:\te8 00 00 00 00       \tcall   17 <main+0x17>\n<dir>/main.c:6 (discriminator 1)\n  17:\t89 c6                \tmov    %eax,%esi\n  19:\t48 8d 05 00 00 00 00 \tlea    0x0(%rip),%rax        # 20 <main+0x20>\n  20:\t48 89 c7             \tmov    %rax,%rdi\n  23:\tb8 00 00 00 00       \tmov    $0x0,%eax\n  28:\te8 00 00 00 00       \tcall   2d <main+0x2d>\n<dir>/main.c:7\n  2d:\tb8 00 00 00 00       \tmov    $0x0,%eax\n<dir>/main.c:8\n  32:\t5d                   \tpop    %rbp\n  33:\tc3                   \tret\n"
+          },
+          {
+            "cmd": "$CC main.o area.o -o prog && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12\n"
           }
         ]
       },
       "sources": {
-        "u.c": "#include <stdio.h>\n\nstatic void add_digit(int *sum, int d) { *sum += d; }\n\nint main(void) {\n    int sum;\n    for (int d = 1; d <= 3; d++) {\n        add_digit(&sum, d);\n    }\n    if (sum == 123456789) {\n        puts(\"jackpot\");\n    }\n    return 0;\n}\n"
+        "area.c": "int area(int w, int h) {\n    return w * h;\n}\n",
+        "main.c": "#include <stdio.h>\n\nint area(int w, int h);\n\nint main(void) {\n    printf(\"%d\\n\", area(3, 4));\n    return 0;\n}\n"
       }
     },
     "m03-watch": {

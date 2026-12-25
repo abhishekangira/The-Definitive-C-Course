@@ -44,8 +44,8 @@ Each flag has one job:
 - `-o prog` names the output executable. Leave `-o` out and the compiler writes a default file named `a.out`.
 
 <Analogy
-  js="Source maps (`app.js.map`) alongside a bundle"
-  c="`-g` debug info in the binary"
+  js="Source maps (app.js.map) alongside a bundle"
+  c="-g debug info in the binary"
   breaksDown="A bundler can emit a separate source map on save with hot reload. In C, `-g` is baked in when you compile, so any edit requires rebuilding, and turning on `-O2` can fold or remove local variables so the debugger reports them as optimised out."
 />
 
