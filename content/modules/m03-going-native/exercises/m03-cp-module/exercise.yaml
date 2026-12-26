@@ -9,10 +9,12 @@ prompt: |
   - `convert.c`: their definitions
 
   ```c
-  // The temperature in tenths of a degree Fahrenheit: F = C x 9/5 + 32, so 100 C gives 2120.
+  // The temperature in tenths of a degree Fahrenheit:
+  // F = C x 9/5 + 32, so 100 C gives 2120.
   int fahrenheit_tenths(int celsius);
 
-  // Returns 1 when water freezes at this temperature (0 C or below), otherwise 0.
+  // Returns 1 when water freezes at this temperature
+  // (0 C or below), otherwise 0.
   int is_freezing(int celsius);
   ```
 
