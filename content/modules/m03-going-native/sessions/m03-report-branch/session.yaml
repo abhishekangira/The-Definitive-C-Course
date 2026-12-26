@@ -1,0 +1,8 @@
+# Lesson 3.6, name that report: clang --analyze on a value set on one branch only. gcc 13 -fanalyzer says nothing about
+# this program, so the session is clang only.
+bug: main.c:15
+steps:
+  all:
+    - run: sh run.sh
+      as: report
+      only: clang

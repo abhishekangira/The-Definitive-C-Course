@@ -1,0 +1,300 @@
+---
+id: m03-l6
+title: Which tool, when
+minutes: 25
+summary: State what must be true with assert, turn on extra warnings, pick the tool that fits a bug, and recognise each tool's report.
+---
+
+## State what must be true
+
+`assert(condition)`, from `<assert.h>`, lets you write down something you believe is always true at that point in your program. The program checks it each time it gets there.
+
+```c fragment
+#include <assert.h>
+#include <stdio.h>
+
+static int price(int quantity) {
+    assert(quantity >= 0);
+    return quantity * 5;
+}
+
+int main(void) {
+    int quantity = 0;
+    if (scanf("%d", &quantity) != 1) {
+        return 1;
+    }
+    printf("price = %d\n", price(quantity));
+    return 0;
+}
+```
+
+## How it ends, and switching it off
+
+The input is `-3`. The condition is false, so `assert` prints it with the file and line and ends the program there. The stored run:
+
+<Transcript session="m03-assert" step={2} />
+
+Exit status 134 is 128 + 6: `abort()`, which a failed `assert` calls, raises `SIGABRT`.
+
+Some builds add `-DNDEBUG`. That defines the macro `NDEBUG` before your file is read, and `<assert.h>` looks for it.
+
+<Choice
+  question="The same program is built with `-DNDEBUG` and given `-3`. What happens?"
+  options={[
+    "It stops with the same message",
+    "It prints `price = -15`",
+    "It prints nothing and returns 1",
+    "It does not compile",
+  ]}
+  answer={1}
+  explain="With `NDEBUG` defined, `assert` expands to nothing, so the condition is never tested."
+/>
+
+## What `assert` is for
+
+This is the `-DNDEBUG` build, given the same input:
+
+<Transcript session="m03-assert" step={4} />
+
+<Choice
+  question="Which check should **not** be an `assert`?"
+  options={[
+    "That a helper is never called with a negative count",
+    "That the number a user typed is in range",
+    "That a `switch` never reaches an impossible case",
+    "That a loop's index is still inside its bounds",
+  ]}
+  answer={1}
+  explain="A user can type anything, and the check must still be there when `assert` is compiled out. Handle bad input with `if` and an error message. Keep `assert` for mistakes in your own code."
+/>
+
+## Two suspicious lines
+
+Read this file before you build it with the course flags, `-std=c17 -Wall -Wextra -pedantic`.
+
+```c fragment
+#include <stdio.h>
+
+static int tenth(long long n) {
+    int result = n / 10;
+    return result;
+}
+
+int main(void) {
+    int total = 0;
+    for (int i = 0; i < 3; i++) {
+        int total = tenth(100LL * i);
+        printf("%d\n", total);
+    }
+    printf("total = %d\n", total);
+    return 0;
+}
+```
+
+Both suspicious lines are legal C, and the course flags print nothing. Two more flags look further: `-Wconversion` reports a value that may change when it is converted to another type, and `-Wshadow` reports a name that hides an outer one. clang gives the first warning here a narrower name.
+
+<Transcript session="m03-warnings" step={2} />
+
+<Choice
+  question="The program's last line prints `total`. What will it show?"
+  options={[
+    "`total = 30`",
+    "`total = 20`",
+    "`total = 0`",
+    "`total = 10`",
+  ]}
+  answer={2}
+  explain="The `total` inside the loop is a new variable that exists only there. The outer one is never changed. The run is on the next card."
+/>
+
+## Pick the tool
+
+The run:
+
+<Transcript session="m03-warnings" step={3} />
+
+<Choice
+  question="A program prints a wrong sum for one input. It does not crash, and a sanitized build stays quiet. How do you find the moment the sum goes wrong?"
+  options={[
+    "Run it under `leaks --atExit`",
+    "Build it with AddressSanitizer",
+    "Stop it in the debugger and watch the variable",
+    "Run `clang --analyze` on it",
+  ]}
+  answer={2}
+  explain="Wrong arithmetic that breaks no rule of C is invisible to the sanitizers. A watchpoint shows each change to the value."
+/>
+
+## A number that grows
+
+<Choice
+  question="A running total in an `int` may get too big for one large input. You want the run to report the exact line where it stops fitting. What do you build with?"
+  options={[
+    "`-fsanitize=undefined`",
+    "`-fsanitize=address`",
+    "`-DNDEBUG`",
+    "`-Wshadow`",
+  ]}
+  answer={0}
+  explain="Signed overflow is undefined behaviour, and UBSan reports it, with file and line, when the run reaches it."
+/>
+
+## One past the end
+
+<Choice
+  question="A function gets a pointer to its caller's array and may write one element past the end. Which should report the write and its line when it happens?"
+  options={[
+    "`-Wconversion`",
+    "AddressSanitizer",
+    "`leaks --atExit`",
+    "An `assert` after the loop",
+  ]}
+  answer={1}
+  explain="ASan watches the memory around arrays while the program runs, so it catches the write itself, even through a pointer."
+/>
+
+## Memory that is not given back
+
+<Choice
+  question="A program runs correctly on a Mac, but you suspect it never frees a block it asked for with `malloc`. What do you run to check?"
+  options={[
+    "The program with UBSan",
+    "A breakpoint in `main`",
+    "`leaks --atExit`",
+    "A build with `-Wshadow`",
+  ]}
+  answer={2}
+  explain="`leaks` looks, as the program ends, for blocks that were never freed. On Linux and WSL, use `valgrind --leak-check=full`."
+/>
+
+## Before it runs
+
+<Choice
+  question="A variable gets a value only inside an `if`. You want to hear about it on a Mac, without running the program. What do you use?"
+  options={[
+    "`leaks --atExit`",
+    "`clang --analyze`",
+    "AddressSanitizer",
+    "A breakpoint",
+  ]}
+  answer={1}
+  explain="The static analyser follows the paths through your source. The other three need a running program."
+/>
+
+## Name that report
+
+The next five runs are mixed up. Each command is only `sh run.sh`, a script that builds or checks the program with one tool. Read the output.
+
+<CompilerError
+  session="m03-report-overflow"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "AddressSanitizer: a write outside an array",
+    "UBSan: a product too large for `int`",
+    "Valgrind: a value that was never set",
+    "`assert`: a false condition",
+  ]}
+  answer={1}
+  explain="`runtime error:` with a place in your file is UBSan. `30000 * 86400` does not fit in an `int`."
+/>
+
+## A second report
+
+<CompilerError
+  session="m03-report-read"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "Valgrind: memory that was never freed",
+    "The compiler: an implicit conversion",
+    "AddressSanitizer: a read past the end of a local array",
+    "UBSan: a bad shift",
+  ]}
+  answer={2}
+  explain="`ERROR: AddressSanitizer`, `READ of size 4`, and the variable named lower down. `i <= 3` reads `marks[3]`, one past the end."
+/>
+
+## A third report
+
+<CompilerError
+  session="m03-report-unset"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "Valgrind: a decision that depends on a value never set",
+    "Valgrind: a block that was never freed",
+    "AddressSanitizer: a write outside an array",
+    "The debugger: a crash",
+  ]}
+  answer={0}
+  explain="`Memcheck`, on the first line, is Valgrind's memory checker. It names the `if` that used the value, and the function whose stack holds it."
+/>
+
+## A fourth report
+
+<CompilerError
+  session="m03-report-branch"
+  fix={false}
+  question="Which tool printed this, and what does it say is wrong?"
+  options={[
+    "UBSan: a division by zero",
+    "Valgrind: a leak",
+    "The static analyser: a value that may never have been set is copied",
+    "`assert`: a false condition",
+  ]}
+  answer={2}
+  explain="A checker name in brackets, such as `core.uninitialized`, is clang's analyser. Nothing ran: it found the path where `age` is 13 or more and `fee` stays unset."
+/>
+
+## A fifth report
+
+The file that was run:
+
+```c fragment
+#include <stdio.h>
+
+int steps_down(int floor) {
+    if (floor == 0) {
+        return 0;
+    }
+    return 1 + steps_down(floor - 2);
+}
+
+int main(void) {
+    printf("%d\n", steps_down(7));
+    return 0;
+}
+```
+
+<Transcript session="m03-report-crash" />
+
+<Choice
+  question="Which tool printed this, and what happened?"
+  options={[
+    "AddressSanitizer: a read outside an array",
+    "A debugger: the program crashed while calling itself again and again",
+    "`assert`: a condition was false",
+    "The linker: a function has no definition",
+  ]}
+  answer={1}
+  explain="A stop reason (`SIGSEGV`, or `EXC_BAD_ACCESS` under lldb on a Mac) followed by frames of your program is gdb or lldb. Counting down from 7 by 2 skips 0, so the recursion never ends."
+/>
+
+## What no tool proves
+
+A quiet tool has not proved that your program is free of bugs. The sanitizers, Valgrind and the debugger see only the paths you run, and an analyser only what it can model.
+
+**What you know now:** `assert` states what your own code relies on and disappears with `-DNDEBUG`; `-Wconversion` and `-Wshadow` find things the course flags pass; and each tool sees a different kind of bug and writes a recognisable report.
+
+<Choice
+  question="Every tool is quiet. The program must print `none` for an empty list. What checks that, now and after your next change?"
+  options={[
+    "UBSan",
+    "The static analyser",
+    "A test that compares the output",
+    "`-Wconversion`",
+  ]}
+  answer={2}
+  explain="None of the tools knows what answer you wanted. A test does, and it tells you next week if a bug comes back."
+/>

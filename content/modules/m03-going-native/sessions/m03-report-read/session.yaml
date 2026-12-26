@@ -1,0 +1,7 @@
+# Lesson 3.6, name that report (`as: report`, because the label shows on the tab): ASan on a read past a local array.
+bug: main.c:7
+steps:
+  all:
+    - run: sh run.sh
+      as: report
+      exit: fail

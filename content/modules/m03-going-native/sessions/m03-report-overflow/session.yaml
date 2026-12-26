@@ -1,0 +1,8 @@
+# Lesson 3.6, name that report: UBSan. The command is a script, so it does not name the tool.
+bug: main.c:8
+steps:
+  all:
+    - run: sh run.sh
+      as: report
+      stdin: "30000\n"
+      exit: fail
