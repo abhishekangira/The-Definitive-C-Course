@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sources": [
+    "average.c"
+  ],
+  "warnings": "error",
+  "memory": true,
+  "tests": [
+    {
+      "name": "small readings",
+      "run": {
+        "stdin": "3 4 8\n"
+      },
+      "expect": {
+        "stdout": "count = 3\ntotal = 15\naverage = 5\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "one reading",
+      "run": {
+        "stdin": "17\n"
+      },
+      "expect": {
+        "stdout": "count = 1\ntotal = 17\naverage = 17\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "large readings",
+      "run": {
+        "stdin": "2000000000 2000000000 2000000000\n"
+      },
+      "expect": {
+        "stdout": "count = 3\ntotal = 6000000000\naverage = 2000000000\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "large negative readings",
+      "run": {
+        "stdin": "-1500000000 -1500000000\n"
+      },
+      "expect": {
+        "stdout": "count = 2\ntotal = -3000000000\naverage = -1500000000\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "no readings",
+      "run": {
+        "stdin": "none\n"
+      },
+      "expect": {
+        "stdout": "no readings\n",
+        "exit": 1
+      }
+    }
+  ]
+}

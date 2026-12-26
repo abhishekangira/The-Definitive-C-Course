@@ -1,0 +1,15 @@
+# Checkpoint transfer question: two static libraries in the wrong order. libreport needs libmoney, and GNU ld reads an
+# archive once, when it reaches it. The archives are built here; the learner sees only the link command and its result.
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c report.c money.c
+    - run: ar rcs libreport.a report.o
+    - run: ar rcs libmoney.a money.o
+  linux:
+    - run: $CC main.o -L. -lmoney -lreport -o prog
+      as: ld
+      exit: fail
+  macos:
+    - run: $CC main.o -L. -lmoney -lreport -o prog
+      as: ld
+      exit: any

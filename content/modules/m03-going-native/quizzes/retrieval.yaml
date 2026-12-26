@@ -1,0 +1,89 @@
+# Module 3 retrieval quiz: Module 1 and 2 ideas that Module 3 builds on.
+- id: m03-r-long-size
+  type: choice
+  from: m02
+  prompt: "In the browser (wasm32), what is `sizeof(long)`, and what is it on a 64-bit Linux or Mac machine?"
+  choices:
+    - "4 in the browser, 8 on 64-bit Linux and macOS"
+    - "8 everywhere"
+    - "4 everywhere"
+    - "8 in the browser, 4 on 64-bit Linux and macOS"
+  answer: 0
+  explain: "The size of `long` depends on the platform: 4 bytes on wasm32 and 8 on 64-bit Linux and macOS. That is why some programs print something different on your own machine."
+- id: m03-r-signed-overflow
+  type: choice
+  from: m02
+  prompt: "An `int` holds `INT_MAX` and the program adds 1 to it. What does C say happens?"
+  choices:
+    - "It wraps to `INT_MIN`, always"
+    - "It is undefined behaviour: the standard promises nothing"
+    - "It stays at `INT_MAX`"
+    - "The compiler must refuse the program"
+  answer: 1
+  explain: "Signed overflow is undefined behaviour. It may look like wrapping in one build and do something else in another, which is why a sanitizer that reports it is useful."
+- id: m03-r-shift
+  type: choice
+  from: m02
+  prompt: "On a machine where `int` is 32 bits, which of these shifts is undefined behaviour?"
+  choices:
+    - "`1u << 31`"
+    - "`8 >> 1`"
+    - "`1u << 32`"
+    - "`0xF0 >> 4`"
+  answer: 2
+  explain: "Shifting by the width of the type or more is undefined. `1u << 31` is fine because `unsigned` has room for that bit."
+- id: m03-r-unsigned-wrap
+  type: choice
+  from: m02
+  prompt: "`unsigned u = 0; u--;` What is `u` now?"
+  choices:
+    - "-1"
+    - "Undefined"
+    - "0"
+    - "The largest value an `unsigned` can hold"
+  answer: 3
+  explain: "Unsigned arithmetic wraps modulo 2 to the power of the width, and that is defined. Signed overflow is the undefined one."
+- id: m03-r-uninitialised
+  type: choice
+  from: m01
+  prompt: "`int count;` is declared inside a function and read before anything is stored in it. What can you rely on?"
+  choices:
+    - "It is 0"
+    - "Nothing: it has no value you can rely on, and a compiler may or may not warn"
+    - "The program will not compile"
+    - "It is the value from the last call"
+  answer: 1
+  explain: "A local does not start at zero. A compiler sometimes warns, but not in every case, so tools that track this at run time or read the source are useful."
+- id: m03-r-prototype
+  type: choice
+  from: m01
+  prompt: "`main` calls `area`, which is defined lower down in the same file. What makes the call compile cleanly?"
+  choices:
+    - "A declaration (prototype) of `area` above `main`"
+    - "Nothing is needed: C reads the whole file first"
+    - "An `#include` of the same file"
+    - "A second definition of `area` above `main`"
+  answer: 0
+  explain: "The compiler reads from top to bottom. A prototype tells it the name and types; the definition can come later, and the linker connects the two."
+- id: m03-r-include
+  type: choice
+  from: m01
+  prompt: "What does `#include <stdio.h>` do?"
+  choices:
+    - "Loads the compiled standard library into the program"
+    - "Pastes the header's text into the file before it is compiled"
+    - "Imports only the functions you call"
+    - "Tells the linker to search `stdio`"
+  answer: 1
+  explain: "`#include` is a textual paste done by the preprocessor. The header holds declarations; the code of `printf` arrives at the link stage."
+- id: m03-r-exit-status
+  type: choice
+  from: m01
+  prompt: "`main` returns 1. What do the tools that ran the program, such as a shell or `make`, take from that?"
+  choices:
+    - "It succeeded once"
+    - "Nothing: only printed text counts"
+    - "It failed: any exit status other than 0 means failure"
+    - "It should be run again"
+  answer: 2
+  explain: "0 means success and anything else means failure. A shell shows it with `echo $?`, and `make` stops at a command that fails."

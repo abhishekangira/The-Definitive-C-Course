@@ -1,0 +1,35 @@
+id: m03-cp-module
+kind: lt
+title: Add a module
+prompt: |
+  Download the project. `main.c` reads temperatures in whole degrees Celsius until the input ends. It includes
+  `convert.h`, which does not exist yet. Add the module and teach the Makefile to build it:
+
+  - `convert.h`: an include guard and these two declarations
+  - `convert.c`: their definitions
+
+  ```c
+  // The temperature in tenths of a degree Fahrenheit:
+  // F = C x 9/5 + 32, so 100 C gives 2120.
+  int fahrenheit_tenths(int celsius);
+
+  // Returns 1 when water freezes at this temperature
+  // (0 C or below), otherwise 0.
+  int is_freezing(int celsius);
+  ```
+
+  - `Makefile`: rules that build `main.o` and `convert.o` separately, then link them into `weather`
+
+  `make` must rebuild both object files when `convert.h` changes. Run `make test` until every check passes, and paste
+  the code it prints.
+runsIn: native
+file: main.c
+hints:
+  - 'Three things are missing: a header with the declarations, a .c file with the definitions, and Makefile rules.'
+  - 'Each object file rule lists the .c file and every header that file includes. The program rule lists the two objects.'
+  - |
+    ```make
+    weather: main.o convert.o
+    	$(CC) $(CFLAGS) -o weather main.o convert.o
+    ```
+variants: []

@@ -1,0 +1,19 @@
+id: m03-cp-fix-average
+kind: lt
+title: Fix the average
+prompt: |
+  `average.c` reads whole numbers until the input ends, then prints how many it read, their total and their average
+  (division drops the fraction). A user reports that the total and average are wrong for large readings, although
+  small ones work. Download the project, find the cause with the tools on your machine, fix it, run `make test` until
+  every check passes, and paste the code it prints.
+runsIn: native
+file: average.c
+hints:
+  - 'Try the large numbers from the report yourself, in a build with the sanitizers on.'
+  - 'A report about signed integer overflow names the line where a value stopped fitting its type.'
+  - |
+    ```c
+    long long total = 0;
+    ```
+    The format that prints it has to change with the type.
+variants: []
