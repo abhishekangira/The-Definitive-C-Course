@@ -1,0 +1,9 @@
+# Checkpoint: the one int that has no positive twin. UBSan reports the negation and carries on.
+bug: main.c:8
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=undefined -fno-omit-frame-pointer -o prog main.c
+    - run: ./prog
+      as: ubsan
+      stdin: "-2147483648\n"
+      exit: any

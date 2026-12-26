@@ -1,0 +1,106 @@
+# Module 3 checkpoint. Code and session questions are answered by running them: tools/verify stores the outputs and
+# the reports. A fixed list of 10 items (no pools). 80% to pass.
+- id: m03-cp-sizes
+  type: predict
+  prompt: "What exactly does this program print in the browser?"
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        printf("%zu %zu\n", sizeof(long) + sizeof(int), sizeof(char *) * 3);
+        return 0;
+    }
+  meta: platform predict64="On a 64-bit Linux or Mac machine, what does the same program print?"
+  explain: "`long` and pointers are 4 bytes in the browser and 8 on 64-bit Linux and macOS. `int` is 4 on both."
+- id: m03-cp-trace
+  type: sp
+  sample: m03-cp-trace
+  line: 14
+  prompt: "gdb on x86-64 Linux is paused before line 14. Predict where one `step` goes and what `bt` shows."
+  code: |
+    #include <stdio.h>
+
+    int twice(int n) {
+        int result = n * 2;
+        return result;
+    }
+
+    int shipping(int items) {
+        int cost = twice(items) + 3;
+        return cost;
+    }
+
+    int main(void) {
+        int due = shipping(4);
+        printf("%d\n", due);
+        return 0;
+    }
+  meta: trace predict=none
+  explain: "`step` enters `shipping`, the function called on line 14, so `bt` lists `shipping` with `main` below it. `next` would have run the whole call and stopped on line 15."
+- id: m03-cp-debug-order
+  type: order
+  session: m03-cp-gdb
+  step: 2
+  prompt: "You want to stop inside `discount` in `price.c`, look at the call stack, then move to the caller and read its `total`, and finally let the program finish. Put the gdb commands in order."
+  items: ["break discount", "run", "bt", "up", "print total", "continue"]
+  explain: "The breakpoint comes before `run`, or the program would finish without stopping. `bt` shows the stack, `up` selects the caller's frame so `total` is in reach, and `continue` lets it run to the end."
+- id: m03-cp-make-order
+  type: order
+  session: m03-cp-make
+  prompt: "The folder holds only sources and a Makefile whose program is `stock`, built from `main.o` and `stock.o`. Compile just `stock.o`, then preview what is still left to do, then do it, run the program, and finally delete what was built."
+  items: ["make stock.o", "make -n", "make", "./stock", "make clean"]
+  explain: "`make stock.o` builds one target. `make -n` prints the commands a `make` would run without running them, so it shows only the work left. Then `make` does it, and `make clean` removes the results."
+- id: m03-cp-ubsan
+  type: ce
+  session: m03-cp-ubsan
+  prompt: "The program reads one `int` and was given `-2147483648`. What does this report say?"
+  choices:
+    - "The input could not be read as an `int`"
+    - "Negating the value gives a number that does not fit in an `int`"
+    - "An array was read past its end"
+    - "A value that was never set was used"
+  answer: 1
+  explain: "An `int` reaches one step further below zero than above it, so the smallest value has no positive twin. UBSan reports the negation, and by default the program carries on."
+- id: m03-cp-uninit
+  type: ce
+  session: m03-cp-uninit
+  prompt: "The report is from Valgrind on Linux or the static analyser on a Mac (see the tabs). What is wrong with the program?"
+  choices:
+    - "A block of memory was never freed"
+    - "It divides by zero"
+    - "A value that was never set decides a branch"
+    - "It writes past the end of an array"
+  answer: 2
+  explain: "`read_limit` stores a value only when `requested` is above 0, and it was called with 0, so `limit` is tested without ever being set."
+- id: m03-cp-link
+  type: ce
+  session: m03-cp-link
+  stage: link
+  prompt: "`post.c` has a function called `shipping`, and `main.c` calls `shipping`. Why does the build fail?"
+  choices:
+    - "`shipping` is `static` in `post.c`, so it is private to that file"
+    - "`main.c` is missing `#include <stdlib.h>`"
+    - "`shipping` is defined twice"
+    - "The prototype in `main.c` has the wrong return type"
+  answer: 0
+  explain: "A `static` function is visible only inside its own file, so the linker finds no definition for the name `main.o` asks for. Each file compiled on its own, which is why the failure is at the link stage."
+- id: m03-cp-link-order
+  type: ce
+  session: m03-cp-order
+  transfer: true
+  prompt: "`main.o` calls `print_report`, which is in `libreport.a`, and `print_report` calls `print_money`, which is in `libmoney.a`. Read the link command on the Linux/WSL tabs (GNU ld); the macOS tab shows the same command with Apple's linker. What is the fix on Linux?"
+  choices:
+    - "Add `#include` lines for both libraries in `main.c`"
+    - "Put `-lreport` before `-lmoney`"
+    - "Put `-L.` after the libraries"
+    - "Compile `main.c` again with `-g`"
+  answer: 1
+  explain: "GNU ld reads each static library once, in the order given, and takes only what is missing at that point. `libmoney.a` came before anything needed `print_money`, so it was skipped. A library goes after the code that uses it. Apple's linker accepts either order."
+- id: m03-cp-fix-average
+  type: exercise
+  exercise: m03-cp-fix-average
+  prompt: "A bug report on your own machine. Fix the program so all its checks pass."
+- id: m03-cp-module
+  type: exercise
+  exercise: m03-cp-module
+  prompt: "Add a module, a header and a Make rule on your own machine."
