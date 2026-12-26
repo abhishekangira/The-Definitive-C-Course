@@ -16,8 +16,7 @@
       "expect": {
         "stdout": "25 C = 77.0 F\n100 C = 212.0 F\nfreezing: 0\n",
         "exit": 0
-      },
-      "hint": "F = C x 9/5 + 32, in tenths."
+      }
     },
     {
       "name": "freezing point and below",
@@ -27,8 +26,7 @@
       "expect": {
         "stdout": "0 C = 32.0 F\n-5 C = 23.0 F\n-40 C = -40.0 F\nfreezing: 3\n",
         "exit": 0
-      },
-      "hint": "0 C itself freezes."
+      }
     },
     {
       "name": "a mix",
@@ -58,8 +56,7 @@
           "main.c",
           "convert.c"
         ]
-      },
-      "hint": "weather needs main.o and convert.o as prerequisites."
+      }
     },
     {
       "name": "main.o is rebuilt when convert.h changes",
@@ -68,8 +65,7 @@
         "expectRebuild": [
           "convert.h"
         ]
-      },
-      "hint": "List the headers main.c includes among the prerequisites of main.o."
+      }
     },
     {
       "name": "convert.o is rebuilt when convert.h changes",
@@ -78,8 +74,7 @@
         "expectRebuild": [
           "convert.h"
         ]
-      },
-      "hint": "List convert.h among the prerequisites of convert.o."
+      }
     }
   ]
 }

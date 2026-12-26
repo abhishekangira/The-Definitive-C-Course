@@ -122,7 +122,7 @@ jobs:
           - project: m03-split-credit
             path: content/modules/m03-going-native/exercises/m03-split-credit
             exercise: m03-split-credit
-          # The checkpoint's two LT items: fix-a-bug (its memory check is what the seeded overflow fails) and add-a-module
+          # The checkpoint's two LT items: fix-a-bug (the seeded overflow fails two output tests and the memory check) and add-a-module
           # (the learner's Makefile under make 3.81).
           - project: m03-cp-fix-average
             path: content/modules/m03-going-native/exercises/m03-cp-fix-average

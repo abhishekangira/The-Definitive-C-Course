@@ -64,7 +64,27 @@
 - id: m03-cp-uninit
   type: ce
   session: m03-cp-uninit
-  prompt: "The report is from Valgrind on Linux or the static analyser on a Mac (see the tabs). What is wrong with the program?"
+  prompt: |
+    The report is from Valgrind on Linux or the static analyser on a Mac (see the tabs). What is wrong with `u.c`?
+
+    ```c
+    #include <stdio.h>
+
+    static void read_limit(int *limit, int requested) {
+        if (requested > 0) {
+            *limit = requested;
+        }
+    }
+
+    int main(void) {
+        int limit;
+        read_limit(&limit, 0);
+        if (limit > 100) {
+            puts("large order");
+        }
+        return 0;
+    }
+    ```
   choices:
     - "A block of memory was never freed"
     - "It divides by zero"
@@ -76,7 +96,33 @@
   type: ce
   session: m03-cp-link
   stage: link
-  prompt: "`post.c` has a function called `shipping`, and `main.c` calls `shipping`. Why does the build fail?"
+  prompt: |
+    `main.c` calls `shipping`. Why does the build fail?
+
+    `main.c`:
+
+    ```c
+    #include <stdio.h>
+
+    int shipping(int grams);
+
+    int main(void) {
+        printf("shipping: %d\n", shipping(1200));
+        return 0;
+    }
+    ```
+
+    `post.c`:
+
+    ```c
+    static int shipping(int grams) {
+        return grams <= 1000 ? 5 : 9;
+    }
+
+    int post_total(int price, int grams) {
+        return price + shipping(grams);
+    }
+    ```
   choices:
     - "`shipping` is `static` in `post.c`, so it is private to that file"
     - "`main.c` is missing `#include <stdlib.h>`"
@@ -88,7 +134,7 @@
   type: ce
   session: m03-cp-order
   transfer: true
-  prompt: "`main.o` calls `print_report`, which is in `libreport.a`, and `print_report` calls `print_money`, which is in `libmoney.a`. Read the link command on the Linux/WSL tabs (GNU ld); the macOS tab shows the same command with Apple's linker. What is the fix on Linux?"
+  prompt: "`main.o` calls `print_report`, which is in `libreport.a`, and `print_report` calls `print_money`, which is in `libmoney.a`. In the link command, `-L.` looks for libraries in this folder and `-lmoney` means `libmoney.a`. Read the command on the Linux/WSL tabs (GNU ld); the macOS tab shows the same command with Apple's linker. What is the fix on Linux?"
   choices:
     - "Add `#include` lines for both libraries in `main.c`"
     - "Put `-lreport` before `-lmoney`"
