@@ -20,6 +20,24 @@
         "target": "macos-arm64-appleclang"
       }
     },
+    "m03-leak-fixed": {
+      "hash": "5d536b6b0bf09c4b",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "first = 90\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
     "m03-pipeline-demo": {
       "hash": "f3e08ef03de1d64e",
       "result": {
@@ -88,6 +106,24 @@
           "signal": null,
           "stderr": "",
           "stdout": "ready\n"
+        },
+        "target": "macos-arm64-appleclang"
+      }
+    },
+    "m03-ubsan-overflow-fixed": {
+      "hash": "51aa1e18b5275822",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "balance = 2147484000\n"
         },
         "target": "macos-arm64-appleclang"
       }
