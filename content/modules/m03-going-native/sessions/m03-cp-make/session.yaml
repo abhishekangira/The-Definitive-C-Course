@@ -1,0 +1,8 @@
+# Checkpoint ordering question: its steps are the items, so no harness steps and no repeated command.
+steps:
+  all:
+    - run: make stock.o
+    - run: make -n
+    - run: make
+    - run: ./stock
+    - run: make clean

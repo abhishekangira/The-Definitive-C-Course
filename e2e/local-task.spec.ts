@@ -7,7 +7,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 import { COMPILE_FLAGS } from '../src/testing/project-zip';
 import { parseLearnerFile } from '../src/testing/token';
-import { clickThroughModules, completeChoice, completeLocalTask, expectAccessible, previewBase, progressJson, reachCard, seedPriorModules } from './lib';
+import { answerQuiz, clickThroughModules, completeChoice, completeLocalTask, expectAccessible, previewBase, progressJson, reachCard, seedPriorModules } from './lib';
 
 const mod = clickThroughModules('m03')[0];
 const STEM = '01-install-and-doctor';
@@ -42,6 +42,11 @@ test.describe.serial('m03 lesson 3.1: the doctor LT and "my machine"', () => {
   });
 
   test('the LT download is the m03-doctor project with compile_flags.txt and this browser\'s seed', async () => {
+    // The lessons open after the warm-up.
+    await page.goto(`#/m/${mod.id}/retrieval`);
+    await answerQuiz(page, mod, 'retrieval');
+    await page.getByRole('button', { name: 'Finish warm-up' }).click();
+    await expect(page.getByText('Warm-up done: the lessons are open.')).toBeVisible();
     const card = await reachCard(page, mod, STEM, '[data-interaction="lt"]');
     const box = card.locator('[data-interaction="lt"]');
     await expect(box).toHaveAttribute('data-exercise', 'm03-doctor');

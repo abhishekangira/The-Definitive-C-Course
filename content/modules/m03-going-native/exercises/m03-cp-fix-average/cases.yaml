@@ -1,0 +1,13 @@
+# Cases for `tests.json`. Expected stdout and exit codes are generated: npm run exercises:expect
+memory: true
+cases:
+  - name: small readings
+    stdin: "3 4 8\n"
+  - name: one reading
+    stdin: "17\n"
+  - name: large readings
+    stdin: "2000000000 2000000000 2000000000\n"
+  - name: large negative readings
+    stdin: "-1500000000 -1500000000\n"
+  - name: no readings
+    stdin: "none\n"

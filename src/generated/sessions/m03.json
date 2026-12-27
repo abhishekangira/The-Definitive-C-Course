@@ -43,6 +43,22 @@
             "stderr": "u.c: In function 'add_digit':\nu.c:3:42: warning: use of uninitialized value '*sum' [CWE-457] [-Wanalyzer-use-of-uninitialized-value]\n    3 | static void add_digit(int *sum, int d) { *sum += d; }\n      |                                          ^~~~\n  'main': events 1-6\n    |\n    |    5 | int main(void) {\n    |      |     ^~~~\n    |      |     |\n    |      |     (1) entry to 'main'\n    |    6 |     int sum;\n    |      |         ~~~\n    |      |         |\n    |      |         (2) region created on stack here\n    |      |         (3) capacity: 4 bytes\n    |    7 |     for (int d = 1; d <= 3; d++) {\n    |      |                     ~~~~~~\n    |      |                       |\n    |      |                       (4) following 'true' branch (when 'd <= 3')...\n    |    8 |         add_digit(&sum, d);\n    |      |         ~~~~~~~~~~~~~~~~~~\n    |      |         |\n    |      |         (5) ...to here\n    |      |         (6) calling 'add_digit' from 'main'\n    |\n    +--> 'add_digit': events 7-8\n           |\n           |    3 | static void add_digit(int *sum, int d) { *sum += d; }\n           |      |             ^~~~~~~~~                    ~~~~\n           |      |             |                            |\n           |      |             (7) entry to 'add_digit'     (8) use of uninitialized value '*sum' here\n           |\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "as": "warnings",
+            "cmd": "$CC $CFLAGS -O2 -c u.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "clang --analyze",
+            "cmd": "$CC --analyze u.c",
+            "exit": 0,
+            "stderr": "u.c:3:47: warning: The left expression of the compound assignment is an uninitialized value. The computed value will also be garbage [core.uninitialized.Assign]\n    3 | static void add_digit(int *sum, int d) { *sum += d; }\n      |                                          ~~~~ ^\n1 warning generated.\n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -74,6 +90,15 @@
             "cmd": "$CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer -o prog main.c && ./prog",
             "exit": 1,
             "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nWRITE of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:6\n    #1 <addr6> in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #2 <addr7> in __libc_start_main_impl ../csu/libc-start.c:360\n    #3 <addr8> in _start (<dir>/prog+0x11a4) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 48 in frame\n    #0 <addr9> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 48) 'squares' (line 4) <== Memory access at offset 48 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:6 in main\nShadow bytes around the buggy address:\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr15>: f1 f1 f1 f1 00 00[f3]f3 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
+            "stdout": ""
+          }
+        ],
+        "macos": [
+          {
+            "as": "asan",
+            "cmd": "$CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer -o prog main.c && ./prog",
+            "exit": 134,
+            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nWRITE of size 4 at <addr1> thread T0\n    #0 <addr5> in main main.c:6\n    #1 <addr6>  (<unknown module>)\n\nAddress <addr1> is located in stack of thread T0 at offset 48 in frame\n    #0 <addr7> in main main.c:3\n\n  This frame has 1 object(s):\n    [32, 48) 'squares' (line 4) <== Memory access at offset 48 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow main.c:6 in main\nShadow bytes around the buggy address:\n  <addr8>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr9>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr13>: f1 f1 f1 f1 00 00[f3]f3 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr15>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\nbash: line 1:  <pid> Abort trap: 6           ./prog\n",
             "stdout": ""
           }
         ]
@@ -145,6 +170,33 @@
             "stderr": "",
             "stdout": "price = -15\n"
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "assert",
+            "cmd": "./prog",
+            "exit": 134,
+            "stderr": "Assertion failed: (quantity >= 0), function price, file main.c, line 5.\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -DNDEBUG -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "price = -15\n"
+          }
         ]
       },
       "sources": {
@@ -177,6 +229,322 @@
       },
       "sources": {
         "bridge.c": "#include <stdio.h>\n\nint square(int x) {\n    int y = x * x;\n    return y;\n}\n\nint main(void) {\n    int a = 3;\n    int b = square(a);\n    printf(\"%d\\n\", b);\n    return 0;\n}\n"
+      }
+    },
+    "m03-cp-gdb": {
+      "dir": "sessions/m03-cp-gdb",
+      "hash": "a3a8dc336a23a4a8",
+      "id": "m03-cp-gdb",
+      "platforms": [
+        "linux-gcc"
+      ],
+      "runs": {
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog price.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "gdb",
+            "cmd": "gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break discount' -ex run -ex bt -ex up -ex 'print total' -ex continue ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Breakpoint 1 at 0x1157: file price.c, line 4.\n\nBreakpoint 1, discount (price=250, percent=20) at price.c:4\n4\t    int off = price * percent / 100;\n#0  discount (price=250, percent=20) at price.c:4\n#1  <addr1> in main () at price.c:10\n#1  <addr1> in main () at price.c:10\n10\t    int paid = discount(total, 20);\n$1 = 250\npaid = 200\n[Inferior 1 (process <pid>) exited normally]\n"
+          }
+        ]
+      },
+      "sources": {
+        "price.c": "#include <stdio.h>\n\nint discount(int price, int percent) {\n    int off = price * percent / 100;\n    return price - off;\n}\n\nint main(void) {\n    int total = 250;\n    int paid = discount(total, 20);\n    printf(\"paid = %d\\n\", paid);\n    return 0;\n}\n"
+      }
+    },
+    "m03-cp-link": {
+      "dir": "sessions/m03-cp-link",
+      "hash": "d8aaa01f2b55051e",
+      "id": "m03-cp-link",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c post.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o post.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x15): undefined reference to `shipping'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c post.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o post.o -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0xe): undefined reference to `shipping'\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint shipping(int grams);\n\nint main(void) {\n    printf(\"shipping: %d\\n\", shipping(1200));\n    return 0;\n}\n",
+        "post.c": "static int shipping(int grams) {\n    return grams <= 1000 ? 5 : 9;\n}\n\nint post_total(int price, int grams) {\n    return price + shipping(grams);\n}\n"
+      }
+    },
+    "m03-cp-make": {
+      "dir": "sessions/m03-cp-make",
+      "hash": "a0dcbf7a7d662438",
+      "id": "m03-cp-make",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "make stock.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c stock.c\n"
+          },
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "clang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\nclang-22 -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+          },
+          {
+            "cmd": "./stock",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "boxes: 3\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f stock *.o\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "make stock.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c stock.c\n"
+          },
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+          },
+          {
+            "cmd": "./stock",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "boxes: 3\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f stock *.o\n"
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n#include \"stock.h\"\n\nint main(void) {\n    printf(\"boxes: %d\\n\", boxes_needed(25, 12));\n    return 0;\n}\n",
+        "stock.c": "#include \"stock.h\"\n\nint boxes_needed(int items, int per_box) {\n    return (items + per_box - 1) / per_box;\n}\n",
+        "stock.h": "#ifndef STOCK_H\n#define STOCK_H\n\nint boxes_needed(int items, int per_box);\n\n#endif\n"
+      }
+    },
+    "m03-cp-order": {
+      "dir": "sessions/m03-cp-order",
+      "hash": "c9374c70d888a31d",
+      "id": "m03-cp-order",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c report.c money.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "ar rcs libreport.a report.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "ar rcs libmoney.a money.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -L. -lmoney -lreport -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: ./libreport.a(report.o): in function `print_report':\n<dir>/report.c:7:(.text+0x1d): undefined reference to `print_money'\nclang-22: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c report.c money.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "ar rcs libreport.a report.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "ar rcs libmoney.a money.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -L. -lmoney -lreport -o prog",
+            "exit": 1,
+            "stderr": "/usr/bin/ld: ./libreport.a(report.o): in function `print_report':\n<dir>/report.c:7:(.text+0x29): undefined reference to `print_money'\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "void print_report(int cents);\n\nint main(void) {\n    print_report(1999);\n    return 0;\n}\n",
+        "money.c": "#include <stdio.h>\n\nvoid print_money(int cents) {\n    printf(\"%d.%02d\\n\", cents / 100, cents % 100);\n}\n",
+        "report.c": "#include <stdio.h>\n\nvoid print_money(int cents);\n\nvoid print_report(int cents) {\n    printf(\"total: \");\n    print_money(cents);\n}\n"
+      }
+    },
+    "m03-cp-ubsan": {
+      "dir": "sessions/m03-cp-ubsan",
+      "hash": "c72e2b16f46b7846",
+      "id": "m03-cp-ubsan",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-omit-frame-pointer -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ubsan",
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "main.c:8:29: runtime error: negation of -2147483648 cannot be represented in type 'int'; cast to an unsigned type to negate this value to itself\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:29 \n",
+            "stdout": "size of change: -2147483648\n"
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-omit-frame-pointer -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ubsan",
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "main.c:8:9: runtime error: negation of -2147483648 cannot be represented in type 'int'; cast to an unsigned type to negate this value to itself\n",
+            "stdout": "size of change: -2147483648\n"
+          }
+        ]
+      },
+      "sources": {
+        "main.c": "#include <stdio.h>\n\nint main(void) {\n    int change = 0;\n    if (scanf(\"%d\", &change) != 1) {\n        return 1;\n    }\n    int size = change < 0 ? -change : change;\n    printf(\"size of change: %d\\n\", size);\n    return 0;\n}\n"
+      }
+    },
+    "m03-cp-uninit": {
+      "dir": "sessions/m03-cp-uninit",
+      "hash": "b611100be0cf874d",
+      "id": "m03-cp-uninit",
+      "platforms": [
+        "linux-gcc",
+        "linux-clang",
+        "macos"
+      ],
+      "runs": {
+        "linux-clang": [
+          {
+            "cmd": "$CC $CFLAGS -o prog u.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "valgrind",
+            "cmd": "valgrind --track-origins=yes --error-exitcode=1 ./prog",
+            "exit": 1,
+            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (u.c:12)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (u.c:9)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
+            "stdout": ""
+          }
+        ],
+        "linux-gcc": [
+          {
+            "cmd": "$CC $CFLAGS -o prog u.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "valgrind",
+            "cmd": "valgrind --track-origins=yes --error-exitcode=1 ./prog",
+            "exit": 1,
+            "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== Conditional jump or move depends on uninitialised value(s)\n==PID==    at <addr1>: main (u.c:12)\n==PID==  Uninitialised value was created by a stack allocation\n==PID==    at <addr2>: main (u.c:9)\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 0 bytes in 0 blocks\n==PID==   total heap usage: 0 allocs, 0 frees, 0 bytes allocated\n==PID== \n==PID== All heap blocks were freed -- no leaks are possible\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
+            "stdout": ""
+          }
+        ]
+      },
+      "sources": {
+        "u.c": "#include <stdio.h>\n\nstatic void read_limit(int *limit, int requested) {\n    if (requested > 0) {\n        *limit = requested;\n    }\n}\n\nint main(void) {\n    int limit;\n    read_limit(&limit, 0);\n    if (limit > 100) {\n        puts(\"large order\");\n    }\n    return 0;\n}\n"
       }
     },
     "m03-crash": {
@@ -544,6 +912,14 @@
             "stderr": "main.c: In function 'main':\nmain.c:4:20: warning: implicit declaration of function 'area' [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^~~~\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 1,
+            "stderr": "main.c:4:20: error: call to undeclared function 'area'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n    4 |     printf(\"%d\\n\", area(3, 4));\n      |                    ^\n1 error generated.\n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -589,6 +965,21 @@
             "stderr": "==PID== Memcheck, a memory error detector\n==PID== Command: ./prog\n==PID== \n==PID== \n==PID== HEAP SUMMARY:\n==PID==     in use at exit: 40 bytes in 1 blocks\n==PID==   total heap usage: 2 allocs, 1 frees, 4,136 bytes allocated\n==PID== \n==PID== 40 bytes in 1 blocks are definitely lost in loss record 1 of 1\n==PID==    at <addr1>: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)\n==PID==    by <addr2>: main (main.c:5)\n==PID== \n==PID== LEAK SUMMARY:\n==PID==    definitely lost: 40 bytes in 1 blocks\n==PID==    indirectly lost: 0 bytes in 0 blocks\n==PID==      possibly lost: 0 bytes in 0 blocks\n==PID==    still reachable: 0 bytes in 0 blocks\n==PID==         suppressed: 0 bytes in 0 blocks\n==PID== \n==PID== For lists of detected and suppressed errors, rerun with: -s\n==PID== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)\n",
             "stdout": "first = 90\n"
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "leaks",
+            "cmd": "leaks --atExit -- ./prog",
+            "exit": 1,
+            "stderr": "",
+            "stdout": "first = 90\nProcess:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 187 nodes malloced for 107 KB\nProcess <pid>: 1 leak for 48 total leaked bytes.\n\nSTACK OF 1 INSTANCE OF 'ROOT LEAK: <malloc in main>':\n2   dyld                                  <addr2> start + 6076\n1   prog                                  <addr3> main + 24  main.c:5\n0   libsystem_malloc.dylib                <addr4> _malloc_zone_malloc_instrumented_or_legacy + 152 \n====\n    1 (48 bytes) ROOT LEAK: <malloc in main <addr5>> [48]\n\n\n\n"
+          }
         ]
       },
       "sources": {
@@ -602,7 +993,23 @@
       "platforms": [
         "macos"
       ],
-      "runs": {},
+      "runs": {
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -o prog u.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "leaks",
+            "cmd": "leaks --atExit -- ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "Process:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 185 nodes malloced for 11 KB\nProcess <pid>: 0 leaks for 0 total leaked bytes.\n\n"
+          }
+        ]
+      },
       "sources": {
         "u.c": "#include <stdio.h>\n\nstatic void add_digit(int *sum, int d) { *sum += d; }\n\nint main(void) {\n    int sum;\n    for (int d = 1; d <= 3; d++) {\n        add_digit(&sum, d);\n    }\n    if (sum == 123456789) {\n        puts(\"jackpot\");\n    }\n    return 0;\n}\n"
       }
@@ -713,6 +1120,21 @@
             "stderr": "/usr/bin/ld: main.o: in function `main':\n<dir>/main.c:6:(.text+0x13): undefined reference to `area'\ncollect2: error: ld returned 1 exit status\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c area.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o -o prog",
+            "exit": 1,
+            "stderr": "Undefined symbols for architecture arm64:\n  \"_area\", referenced from:\n      _main in main.o\nld: symbol(s) not found for architecture arm64\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -757,6 +1179,21 @@
             "cmd": "$CC main.o add.o -o prog",
             "exit": 1,
             "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 1,
+            "stderr": "duplicate symbol '_total' in:\n    <dir>/add.o\n    <dir>/main.o\nld: 1 duplicate symbols\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n",
             "stdout": ""
           }
         ]
@@ -804,6 +1241,21 @@
             "cmd": "$CC main.o add.o -o prog",
             "exit": 1,
             "stderr": "/usr/bin/ld: add.o:<dir>/total.h:4: multiple definition of `total'; main.o:<dir>/total.h:4: first defined here\ncollect2: error: ld returned 1 exit status\n",
+            "stdout": ""
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c add.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ld",
+            "cmd": "$CC main.o add.o -o prog",
+            "exit": 0,
+            "stderr": "",
             "stdout": ""
           }
         ]
@@ -995,6 +1447,35 @@
             "stderr": "",
             "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
           }
+        ],
+        "macos": [
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: `prog' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && touch area.h && make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n"
+          }
         ]
       },
       "sources": {
@@ -1051,6 +1532,32 @@
             "exit": 0,
             "stderr": "",
             "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ngcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          },
+          {
+            "cmd": "make clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog main.o area.o\n"
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "make -n",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n"
           },
           {
             "cmd": "./prog",
@@ -1141,6 +1648,36 @@
             "stderr": "",
             "stdout": "rm -f prog\n"
           }
+        ],
+        "macos": [
+          {
+            "as": "make",
+            "cmd": "make -f fail.mk",
+            "exit": 2,
+            "stderr": "make: *** [all] Error 1\n",
+            "stdout": "false\n"
+          },
+          {
+            "as": "make",
+            "cmd": "make -f spaces.mk",
+            "exit": 2,
+            "stderr": "spaces.mk:2: *** missing separator (did you mean TAB instead of 8 spaces?).  Stop.\n",
+            "stdout": ""
+          },
+          {
+            "as": "make",
+            "cmd": "touch clean && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "make: `clean' is up to date.\n"
+          },
+          {
+            "as": "make",
+            "cmd": "echo '.PHONY: clean' >> clean.mk && make -f clean.mk clean",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "rm -f prog\n"
+          }
         ]
       },
       "sources": {}
@@ -1191,6 +1728,28 @@
             "exit": 0,
             "stderr": "",
             "stdout": "gcc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ngcc -o prog main.o area.o \n"
+          },
+          {
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12 cm2\n"
+          }
+        ],
+        "macos": [
+          {
+            "as": "make",
+            "cmd": "make && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n12 cm2\n"
+          },
+          {
+            "as": "make",
+            "cmd": "sleep 1 && sed -i.bak 's/cm2/mm2/' area.h && make",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c area.c\ncc -o prog main.o area.o \n"
           },
           {
             "cmd": "./prog",
@@ -1424,6 +1983,15 @@
             "stderr": "main.c:15:5: warning: Assigned value is uninitialized [core.uninitialized.Assign]\n   15 |     int total = fee;\n      |     ^~~~~~~~~   ~~~\n1 warning generated.\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 0,
+            "stderr": "main.c:15:5: warning: Assigned value is garbage or undefined [core.uninitialized.Assign]\n   15 |     int total = fee;\n      |     ^~~~~~~~~   ~~~\n1 warning generated.\n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -1456,6 +2024,15 @@
             "exit": 0,
             "stderr": "",
             "stdout": "\nProgram received signal SIGSEGV, Segmentation fault.\n<addr1> in steps_down (floor=-1048513) at main.c:7\n7\t    return 1 + steps_down(floor - 2);\n#0  <addr1> in steps_down (floor=-1048513) at main.c:7\n#1  <addr2> in steps_down (floor=-1048511) at main.c:7\n#2  <addr2> in steps_down (floor=-1048509) at main.c:7\n"
+          }
+        ],
+        "macos": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "(lldb) target create \"./prog\"\nCurrent executable set to '<dir>/prog' (arm64).\n(lldb) settings set target.inherit-env false\n(lldb) process launch\nProcess <pid> launched: '<dir>/prog' (arm64)\nProcess <pid> stopped\n* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_ACCESS (code=2, address=<addr1>)\n    frame #0: <addr2> prog`steps_down(floor=<unavailable>) at main.c:3\n   1   \t#include <stdio.h>\n   2   \t\n-> 3   \tint steps_down(int floor) {\n   4   \t    if (floor == 0) {\n   5   \t        return 0;\n   6   \t    }\n   7   \t    return 1 + steps_down(floor - 2);\nTarget 0: (prog) stopped.\n(lldb) thread backtrace -c 3\n* thread #1, queue = 'com.apple.main-thread', stop reason = EXC_BAD_ACCESS (code=2, address=<addr1>)\n  * frame #0: <addr2> prog`steps_down(floor=<unavailable>) at main.c:3\n    frame #1: <addr3> prog`steps_down(floor=-523097) at main.c:7:16\n    frame #2: <addr3> prog`steps_down(floor=-523095) at main.c:7:16\n"
           }
         ]
       },
@@ -1490,6 +2067,15 @@
             "stderr": "main.c:8:9: runtime error: signed integer overflow: 30000 * 86400 cannot be represented in type 'int'\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 134,
+            "stderr": "main.c:8:24: runtime error: signed integer overflow: 30000 * 86400 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:24 \n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -1521,6 +2107,15 @@
             "cmd": "sh run.sh",
             "exit": 1,
             "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nREAD of size 4 at <addr1> thread T0\n    #0 <addr5> in main <dir>/main.c:7\n    #1 <addr6> in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58\n    #2 <addr7> in __libc_start_main_impl ../csu/libc-start.c:360\n    #3 <addr8> in _start (<dir>/prog+0x1184) (BuildId: <id>)\n\nAddress <addr1> is located in stack of thread T0 at offset 44 in frame\n    #0 <addr9> in main <dir>/main.c:3\n\n  This frame has 1 object(s):\n    [32, 44) 'marks' (line 4) <== Memory access at offset 44 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow <dir>/main.c:7 in main\nShadow bytes around the buggy address:\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr13>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr15>: f1 f1 f1 f1 00[04]f3 f3 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr19>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr20>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
+            "stdout": ""
+          }
+        ],
+        "macos": [
+          {
+            "as": "report",
+            "cmd": "sh run.sh",
+            "exit": 134,
+            "stderr": "=================================================================\n==PID==ERROR: AddressSanitizer: stack-buffer-overflow on address <addr1> at pc <addr2> bp <addr3> sp <addr4>\nREAD of size 4 at <addr1> thread T0\n    #0 <addr5> in main main.c:7\n    #1 <addr6>  (<unknown module>)\n\nAddress <addr1> is located in stack of thread T0 at offset 44 in frame\n    #0 <addr7> in main main.c:3\n\n  This frame has 1 object(s):\n    [32, 44) 'marks' (line 4) <== Memory access at offset 44 overflows this variable\nHINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork\n      (longjmp and C++ exceptions *are* supported)\nSUMMARY: AddressSanitizer: stack-buffer-overflow main.c:7 in main\nShadow bytes around the buggy address:\n  <addr8>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr9>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr10>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr11>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr12>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n=><addr13>: 00 00 00 00 f1 f1 f1 f1 00[04]f3 f3 00 00 00 00\n  <addr14>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr15>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr16>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr17>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n  <addr18>: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\nShadow byte legend (one shadow byte represents 8 application bytes):\n  Addressable:           00\n  Partially addressable: 01 02 03 04 05 06 07 \n  Heap left redzone:       fa\n  Freed heap region:       fd\n  Stack left redzone:      f1\n  Stack mid redzone:       f2\n  Stack right redzone:     f3\n  Stack after return:      f5\n  Stack use after scope:   f8\n  Global redzone:          f9\n  Global init order:       f6\n  Poisoned by user:        f7\n  Container overflow:      fc\n  Array cookie:            ac\n  Intra object redzone:    bb\n  ASan internal:           fe\n  Left alloca redzone:     ca\n  Right alloca redzone:    cb\n==PID==ABORTING\n",
             "stdout": ""
           }
         ]
@@ -1600,6 +2195,22 @@
             "cmd": "./prog",
             "exit": 0,
             "stderr": "main.c:8:9: runtime error: signed integer overflow: 100000 * 100000 cannot be represented in type 'int'\n",
+            "stdout": "area = 1410065408\n"
+          }
+        ],
+        "macos": [
+          {
+            "as": "ubsan",
+            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "area = 144\n"
+          },
+          {
+            "as": "ubsan",
+            "cmd": "./prog",
+            "exit": 0,
+            "stderr": "main.c:8:21: runtime error: signed integer overflow: 100000 * 100000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:21 \n",
             "stdout": "area = 1410065408\n"
           }
         ]
@@ -1806,6 +2417,21 @@
             "stderr": "div.c:8:38: runtime error: division by zero\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-sanitize-recover=all -o prog div.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "ubsan",
+            "cmd": "./prog",
+            "exit": 134,
+            "stderr": "div.c:8:38: runtime error: division by zero\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior div.c:8:38 \n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -1867,6 +2493,29 @@
             "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\n",
             "stdout": ""
           }
+        ],
+        "macos": [
+          {
+            "as": "ubsan",
+            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \n",
+            "stdout": "balance = -2147483296\n"
+          },
+          {
+            "as": "ubsan",
+            "cmd": "UBSAN_OPTIONS=halt_on_error=1 ./prog",
+            "exit": 134,
+            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \n",
+            "stdout": ""
+          },
+          {
+            "as": "ubsan",
+            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all -o prog main.c && ./prog",
+            "exit": 134,
+            "stderr": "main.c:6:13: runtime error: signed integer overflow: 2147483000 + 1000 cannot be represented in type 'int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:6:13 \nbash: line 1: <pid> Abort trap: 6           ./prog\n",
+            "stdout": ""
+          }
         ]
       },
       "sources": {
@@ -1898,6 +2547,15 @@
             "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
             "exit": 0,
             "stderr": "main.c:8:24: runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'\n",
+            "stdout": "still running\n"
+          }
+        ],
+        "macos": [
+          {
+            "as": "ubsan",
+            "cmd": "$CC $CFLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "main.c:8:24: runtime error: shift exponent 32 is too large for 32-bit type 'unsigned int'\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:24 \n",
             "stdout": "still running\n"
           }
         ]
@@ -2009,6 +2667,53 @@
             "stderr": "",
             "stdout": "12\n"
           }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c main.c -o main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -c area.c -o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -fno-ident -S main.c -o main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "asm",
+            "cmd": "sed '/^\\t\\.section\\t\\.debug_/,$d' main.s",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\t.section\t__TEXT,__text,regular,pure_instructions\n\t.build_version macos, 15, 0\tsdk_version 15, 5\n\t.file\t0 \"<dir>\" \"main.c\" md5 <addr1>\n\t.globl\t_main                           ; -- Begin function main\n\t.p2align\t2\n_main:                                  ; @main\nLfunc_begin0:\n\t.loc\t0 5 0                           ; main.c:5:0\n\t.cfi_startproc\n; %bb.0:\n\tsub\tsp, sp, #32\n\tstp\tx29, x30, [sp, #16]             ; 16-byte Folded Spill\n\tadd\tx29, sp, #16\n\t.cfi_def_cfa w29, 16\n\t.cfi_offset w30, -8\n\t.cfi_offset w29, -16\n\tmov\tw8, #0                          ; =0x0\n\tstr\tw8, [sp, #8]                    ; 4-byte Folded Spill\n\tstur\twzr, [x29, #-4]\nLtmp0:\n\t.loc\t0 6 20 prologue_end             ; main.c:6:20\n\tmov\tw0, #3                          ; =0x3\n\tmov\tw1, #4                          ; =0x4\n\tbl\t_area\n\t.loc\t0 6 5 is_stmt 0                 ; main.c:6:5\n\tmov\tx9, sp\n                                        ; implicit-def: $x8\n\tmov\tx8, x0\n\tstr\tx8, [x9]\n\tadrp\tx0, l_.str@PAGE\n\tadd\tx0, x0, l_.str@PAGEOFF\n\tbl\t_printf\n\tldr\tw0, [sp, #8]                    ; 4-byte Folded Reload\n\t.loc\t0 7 5 epilogue_begin is_stmt 1  ; main.c:7:5\n\tldp\tx29, x30, [sp, #16]             ; 16-byte Folded Reload\n\tadd\tsp, sp, #32\n\tret\nLtmp1:\nLfunc_end0:\n\t.cfi_endproc\n                                        ; -- End function\n\t.section\t__TEXT,__cstring,cstring_literals\nl_.str:                                 ; @.str\n\t.asciz\t\"%d\\n\"\n\n\t.section\t__DWARF,__debug_abbrev,regular,debug\nLsection_abbrev:\n\t.byte\t1                               ; Abbreviation Code\n\t.byte\t17                              ; DW_TAG_compile_unit\n\t.byte\t1                               ; DW_CHILDREN_yes\n\t.byte\t37                              ; DW_AT_producer\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t19                              ; DW_AT_language\n\t.byte\t5                               ; DW_FORM_data2\n\t.byte\t3                               ; DW_AT_name\n\t.byte\t37                              ; DW_FORM_strx1\n\t.ascii\t\"\\202|\"                         ; DW_AT_LLVM_sysroot\n\t.byte\t37                              ; DW_FORM_strx1\n\t.ascii\t\"\\357\\177\"                      ; DW_AT_APPLE_sdk\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t114                             ; DW_AT_str_offsets_base\n\t.byte\t23                              ; DW_FORM_sec_offset\n\t.byte\t16                              ; DW_AT_stmt_list\n\t.byte\t23                              ; DW_FORM_sec_offset\n\t.byte\t27                              ; DW_AT_comp_dir\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t17                              ; DW_AT_low_pc\n\t.byte\t27                              ; DW_FORM_addrx\n\t.byte\t18                              ; DW_AT_high_pc\n\t.byte\t6                               ; DW_FORM_data4\n\t.byte\t115                             ; DW_AT_addr_base\n\t.byte\t23                              ; DW_FORM_sec_offset\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t2                               ; Abbreviation Code\n\t.byte\t52                              ; DW_TAG_variable\n\t.byte\t0                               ; DW_CHILDREN_no\n\t.byte\t73                              ; DW_AT_type\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t58                              ; DW_AT_decl_file\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t59                              ; DW_AT_decl_line\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t2                               ; DW_AT_location\n\t.byte\t24                              ; DW_FORM_exprloc\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t3                               ; Abbreviation Code\n\t.byte\t1                               ; DW_TAG_array_type\n\t.byte\t1                               ; DW_CHILDREN_yes\n\t.byte\t73                              ; DW_AT_type\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t4                               ; Abbreviation Code\n\t.byte\t33                              ; DW_TAG_subrange_type\n\t.byte\t0                               ; DW_CHILDREN_no\n\t.byte\t73                              ; DW_AT_type\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t55                              ; DW_AT_count\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t5                               ; Abbreviation Code\n\t.byte\t36                              ; DW_TAG_base_type\n\t.byte\t0                               ; DW_CHILDREN_no\n\t.byte\t3                               ; DW_AT_name\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t62                              ; DW_AT_encoding\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t11                              ; DW_AT_byte_size\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t6                               ; Abbreviation Code\n\t.byte\t36                              ; DW_TAG_base_type\n\t.byte\t0                               ; DW_CHILDREN_no\n\t.byte\t3                               ; DW_AT_name\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t11                              ; DW_AT_byte_size\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t62                              ; DW_AT_encoding\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t7                               ; Abbreviation Code\n\t.byte\t46                              ; DW_TAG_subprogram\n\t.byte\t0                               ; DW_CHILDREN_no\n\t.byte\t17                              ; DW_AT_low_pc\n\t.byte\t27                              ; DW_FORM_addrx\n\t.byte\t18                              ; DW_AT_high_pc\n\t.byte\t6                               ; DW_FORM_data4\n\t.byte\t64                              ; DW_AT_frame_base\n\t.byte\t24                              ; DW_FORM_exprloc\n\t.byte\t3                               ; DW_AT_name\n\t.byte\t37                              ; DW_FORM_strx1\n\t.byte\t58                              ; DW_AT_decl_file\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t59                              ; DW_AT_decl_line\n\t.byte\t11                              ; DW_FORM_data1\n\t.byte\t39                              ; DW_AT_prototyped\n\t.byte\t25                              ; DW_FORM_flag_present\n\t.byte\t73                              ; DW_AT_type\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t63                              ; DW_AT_external\n\t.byte\t25                              ; DW_FORM_flag_present\n\t.byte\t0                               ; EOM(1)\n\t.byte\t0                               ; EOM(2)\n\t.byte\t0                               ; EOM(3)\n\t.section\t__DWARF,__debug_info,regular,debug\nLsection_info:\nLcu_begin0:\n.set Lset0, Ldebug_info_end0-Ldebug_info_start0 ; Length of Unit\n\t.long\tLset0\nLdebug_info_start0:\n\t.short\t5                               ; DWARF version number\n\t.byte\t1                               ; DWARF Unit Type\n\t.byte\t8                               ; Address Size (in bytes)\n.set Lset1, Lsection_abbrev-Lsection_abbrev ; Offset Into Abbrev. Section\n\t.long\tLset1\n\t.byte\t1                               ; Abbrev [1] 0xc:0x4b DW_TAG_compile_unit\n\t.byte\t0                               ; DW_AT_producer\n\t.short\t29                              ; DW_AT_language\n\t.byte\t1                               ; DW_AT_name\n\t.byte\t2                               ; DW_AT_LLVM_sysroot\n\t.byte\t3                               ; DW_AT_APPLE_sdk\n.set Lset2, Lstr_offsets_base0-Lsection_str_off ; DW_AT_str_offsets_base\n\t.long\tLset2\n.set Lset3, Lline_table_start0-Lsection_line ; DW_AT_stmt_list\n\t.long\tLset3\n\t.byte\t4                               ; DW_AT_comp_dir\n\t.byte\t1                               ; DW_AT_low_pc\n.set Lset4, Lfunc_end0-Lfunc_begin0     ; DW_AT_high_pc\n\t.long\tLset4\n.set Lset5, Laddr_table_base0-Lsection_info0 ; DW_AT_addr_base\n\t.long\tLset5\n\t.byte\t2                               ; Abbrev [2] 0x25:0xa DW_TAG_variable\n\t.long\t47                              ; DW_AT_type\n\t.byte\t0                               ; DW_AT_decl_file\n\t.byte\t6                               ; DW_AT_decl_line\n\t.byte\t2                               ; DW_AT_location\n\t.byte\t161\n\t.byte\t0\n\t.byte\t3                               ; Abbrev [3] 0x2f:0xc DW_TAG_array_type\n\t.long\t59                              ; DW_AT_type\n\t.byte\t4                               ; Abbrev [4] 0x34:0x6 DW_TAG_subrange_type\n\t.long\t63                              ; DW_AT_type\n\t.byte\t4                               ; DW_AT_count\n\t.byte\t0                               ; End Of Children Mark\n\t.byte\t5                               ; Abbrev [5] 0x3b:0x4 DW_TAG_base_type\n\t.byte\t5                               ; DW_AT_name\n\t.byte\t6                               ; DW_AT_encoding\n\t.byte\t1                               ; DW_AT_byte_size\n\t.byte\t6                               ; Abbrev [6] 0x3f:0x4 DW_TAG_base_type\n\t.byte\t6                               ; DW_AT_name\n\t.byte\t8                               ; DW_AT_byte_size\n\t.byte\t7                               ; DW_AT_encoding\n\t.byte\t7                               ; Abbrev [7] 0x43:0xf DW_TAG_subprogram\n\t.byte\t1                               ; DW_AT_low_pc\n.set Lset6, Lfunc_end0-Lfunc_begin0     ; DW_AT_high_pc\n\t.long\tLset6\n\t.byte\t1                               ; DW_AT_frame_base\n\t.byte\t109\n\t.byte\t7                               ; DW_AT_name\n\t.byte\t0                               ; DW_AT_decl_file\n\t.byte\t5                               ; DW_AT_decl_line\n                                        ; DW_AT_prototyped\n\t.long\t82                              ; DW_AT_type\n                                        ; DW_AT_external\n\t.byte\t5                               ; Abbrev [5] 0x52:0x4 DW_TAG_base_type\n\t.byte\t8                               ; DW_AT_name\n\t.byte\t5                               ; DW_AT_encoding\n\t.byte\t4                               ; DW_AT_byte_size\n\t.byte\t0                               ; End Of Children Mark\nLdebug_info_end0:\n\t.section\t__DWARF,__debug_str_offs,regular,debug\nLsection_str_off:\n\t.long\t40                              ; Length of String Offsets Set\n\t.short\t5\n\t.short\t0\nLstr_offsets_base0:\n\t.section\t__DWARF,__debug_str,regular,debug\nLinfo_string:\n\t.byte\t0                               ; string offset=0\n\t.asciz\t\"main.c\"                        ; string offset=1\n\t.asciz\t\"/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk\" ; string offset=8\n\t.asciz\t\"MacOSX.sdk\"                    ; string offset=108\n\t.asciz\t\"<dir>\" ; string offset=119\n\t.asciz\t\"char\"                          ; string offset=219\n\t.asciz\t\"__ARRAY_SIZE_TYPE__\"           ; string offset=224\n\t.asciz\t\"main\"                          ; string offset=244\n\t.asciz\t\"int\"                           ; string offset=249\n\t.section\t__DWARF,__debug_str_offs,regular,debug\n\t.long\t0\n\t.long\t1\n\t.long\t8\n\t.long\t108\n\t.long\t119\n\t.long\t219\n\t.long\t224\n\t.long\t244\n\t.long\t249\n\t.section\t__DWARF,__debug_addr,regular,debug\nLsection_info0:\n.set Lset7, Ldebug_addr_end0-Ldebug_addr_start0 ; Length of contribution\n\t.long\tLset7\nLdebug_addr_start0:\n\t.short\t5                               ; DWARF version number\n\t.byte\t8                               ; Address size\n\t.byte\t0                               ; Segment selector size\nLaddr_table_base0:\n\t.quad\tl_.str\n\t.quad\tLfunc_begin0\nLdebug_addr_end0:\n\t.section\t__DWARF,__debug_names,regular,debug\nLdebug_names_begin:\n.set Lset8, Lnames_end0-Lnames_start0   ; Header: unit length\n\t.long\tLset8\nLnames_start0:\n\t.short\t5                               ; Header: version\n\t.short\t0                               ; Header: padding\n\t.long\t1                               ; Header: compilation unit count\n\t.long\t0                               ; Header: local type unit count\n\t.long\t0                               ; Header: foreign type unit count\n\t.long\t4                               ; Header: bucket count\n\t.long\t4                               ; Header: name count\n.set Lset9, Lnames_abbrev_end0-Lnames_abbrev_start0 ; Header: abbreviation table size\n\t.long\tLset9\n\t.long\t8                               ; Header: augmentation string size\n\t.ascii\t\"LLVM0700\"                      ; Header: augmentation string\n.set Lset10, Lcu_begin0-Lsection_info   ; Compilation unit 0\n\t.long\tLset10\n\t.long\t1                               ; Bucket 0\n\t.long\t0                               ; Bucket 1\n\t.long\t2                               ; Bucket 2\n\t.long\t3                               ; Bucket 3\n\t.long\t193495088                       ; Hash in Bucket 0\n\t.long\t2090499946                      ; Hash in Bucket 2\n\t.long\t217009403                       ; Hash in Bucket 3\n\t.long\t2090147939                      ; Hash in Bucket 3\n\t.long\t249                             ; String in Bucket 0: int\n\t.long\t244                             ; String in Bucket 2: main\n\t.long\t224                             ; String in Bucket 3: __ARRAY_SIZE_TYPE__\n\t.long\t219                             ; String in Bucket 3: char\n.set Lset11, Lnames3-Lnames_entries0    ; Offset in Bucket 0\n\t.long\tLset11\n.set Lset12, Lnames2-Lnames_entries0    ; Offset in Bucket 2\n\t.long\tLset12\n.set Lset13, Lnames1-Lnames_entries0    ; Offset in Bucket 3\n\t.long\tLset13\n.set Lset14, Lnames0-Lnames_entries0    ; Offset in Bucket 3\n\t.long\tLset14\nLnames_abbrev_start0:\n\t.byte\t1                               ; Abbrev code\n\t.byte\t36                              ; DW_TAG_base_type\n\t.byte\t3                               ; DW_IDX_die_offset\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t4                               ; DW_IDX_parent\n\t.byte\t25                              ; DW_FORM_flag_present\n\t.byte\t0                               ; End of abbrev\n\t.byte\t0                               ; End of abbrev\n\t.byte\t2                               ; Abbrev code\n\t.byte\t46                              ; DW_TAG_subprogram\n\t.byte\t3                               ; DW_IDX_die_offset\n\t.byte\t19                              ; DW_FORM_ref4\n\t.byte\t4                               ; DW_IDX_parent\n\t.byte\t25                              ; DW_FORM_flag_present\n\t.byte\t0                               ; End of abbrev\n\t.byte\t0                               ; End of abbrev\n\t.byte\t0                               ; End of abbrev list\nLnames_abbrev_end0:\nLnames_entries0:\nLnames3:\nL0:\n\t.byte\t1                               ; Abbreviation code\n\t.long\t82                              ; DW_IDX_die_offset\n\t.byte\t0                               ; DW_IDX_parent\n                                        ; End of list: int\nLnames2:\nL1:\n\t.byte\t2                               ; Abbreviation code\n\t.long\t67                              ; DW_IDX_die_offset\n\t.byte\t0                               ; DW_IDX_parent\n                                        ; End of list: main\nLnames1:\nL2:\n\t.byte\t1                               ; Abbreviation code\n\t.long\t63                              ; DW_IDX_die_offset\n\t.byte\t0                               ; DW_IDX_parent\n                                        ; End of list: __ARRAY_SIZE_TYPE__\nLnames0:\nL3:\n\t.byte\t1                               ; Abbreviation code\n\t.long\t59                              ; DW_IDX_die_offset\n\t.byte\t0                               ; DW_IDX_parent\n                                        ; End of list: char\n\t.p2align\t2, 0x0\nLnames_end0:\n.subsections_via_symbols\n\t.section\t__DWARF,__debug_line,regular,debug\nLsection_line:\nLline_table_start0:\n"
+          },
+          {
+            "as": "nm",
+            "cmd": "nm main.o area.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\n                 U _area\n0000000000000000 T _main\n                 U _printf\n000000000000004c s l_.str\n0000000000000000 t ltmp0\n000000000000004c s ltmp1\n00000000000002f0 s ltmp2\n\narea.o:\n0000000000000000 T _area\n0000000000000000 t ltmp0\n0000000000000258 s ltmp1\n"
+          },
+          {
+            "as": "objdump",
+            "cmd": "objdump -d -l main.o",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "\nmain.o:\tfile format mach-o arm64\n\nDisassembly of section __TEXT,__text:\n\n0000000000000000 <ltmp0>:\n; main():\n; <dir>/main.c:5\n       0: d10083ff     \tsub\tsp, sp, #0x20\n       4: a9017bfd     \tstp\tx29, x30, [sp, #0x10]\n       8: 910043fd     \tadd\tx29, sp, #0x10\n       c: 52800008     \tmov\tw8, #0x0                ; =0\n      10: b9000be8     \tstr\tw8, [sp, #0x8]\n      14: b81fc3bf     \tstur\twzr, [x29, #-0x4]\n; <dir>/main.c:6\n      18: 52800060     \tmov\tw0, #0x3                ; =3\n      1c: 52800081     \tmov\tw1, #0x4                ; =4\n      20: 94000000     \tbl\t0x20 <ltmp0+0x20>\n      24: 910003e9     \tmov\tx9, sp\n      28: aa0003e8     \tmov\tx8, x0\n      2c: f9000128     \tstr\tx8, [x9]\n      30: 90000000     \tadrp\tx0, 0x0 <ltmp0>\n      34: 91000000     \tadd\tx0, x0, #0x0\n      38: 94000000     \tbl\t0x38 <ltmp0+0x38>\n      3c: b9400be0     \tldr\tw0, [sp, #0x8]\n; <dir>/main.c:7\n      40: a9417bfd     \tldp\tx29, x30, [sp, #0x10]\n      44: 910083ff     \tadd\tsp, sp, #0x20\n      48: d65f03c0     \tret\n"
+          },
+          {
+            "cmd": "$CC main.o area.o -o prog && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "12\n"
+          }
         ]
       },
       "sources": {
@@ -2103,6 +2808,27 @@
             "cmd": "$CC $CFLAGS -Wconversion -Wshadow -c main.c",
             "exit": 0,
             "stderr": "main.c: In function 'tenth':\nmain.c:4:18: warning: conversion from 'long long int' to 'int' may change value [-Wconversion]\n    4 |     int result = n / 10;\n      |                  ^\nmain.c: In function 'main':\nmain.c:11:13: warning: declaration of 'total' shadows a previous local [-Wshadow]\n   11 |         int total = tenth(100LL * i);\n      |             ^~~~~\nmain.c:9:9: note: shadowed declaration is here\n    9 |     int total = 0;\n      |         ^~~~~\n",
+            "stdout": ""
+          },
+          {
+            "cmd": "$CC $CFLAGS -o prog main.c && ./prog",
+            "exit": 0,
+            "stderr": "",
+            "stdout": "0\n10\n20\ntotal = 0\n"
+          }
+        ],
+        "macos": [
+          {
+            "cmd": "$CC $CFLAGS -c main.c",
+            "exit": 0,
+            "stderr": "",
+            "stdout": ""
+          },
+          {
+            "as": "compiler",
+            "cmd": "$CC $CFLAGS -Wconversion -Wshadow -c main.c",
+            "exit": 0,
+            "stderr": "main.c:4:20: warning: implicit conversion loses integer precision: 'long long' to 'int' [-Wshorten-64-to-32]\n    4 |     int result = n / 10;\n      |         ~~~~~~   ~~^~~~\nmain.c:11:13: warning: declaration shadows a local variable [-Wshadow]\n   11 |         int total = tenth(100LL * i);\n      |             ^\nmain.c:9:9: note: previous declaration is here\n    9 |     int total = 0;\n      |         ^\n2 warnings generated.\n",
             "stdout": ""
           },
           {

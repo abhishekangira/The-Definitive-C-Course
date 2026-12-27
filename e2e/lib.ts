@@ -388,6 +388,15 @@ export async function completeLocalTask(page: Page, mod: ModuleInfo, box: Locato
   await expect(status).toHaveText(rejected.ok ? '' : rejected.message);
   await expect(box.getByText('Done', { exact: true })).toHaveCount(0);
 
+  // A checkpoint's LT is assessed: no hints and no solution, so the completion token is all there is to paste.
+  if (await box.locator('xpath=ancestor::*[@data-quiz-item]').count()) {
+    await expect(box.getByRole('button', { name: 'Stuck? Show a hint' })).toHaveCount(0);
+    await paste(await encodeCompletionToken({ exercise: id }, seed));
+    await expect(status).toHaveText('Completion token accepted: all checks passed on your machine.');
+    await expect(box.getByRole('button', { name: 'Skip (counts as wrong)' })).toBeDisabled();
+    return;
+  }
+
   // The solution gate also wants all three hints (a variant has two and never a solution).
   // A project shows its three hints too, but no reference solution.
   const variant = id.includes('/variants/');

@@ -76,6 +76,161 @@
         }
       }
     },
+    "m03-cp-sizes": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "12 24\n"
+        },
+        "outcome": "runs",
+        "stdout": "8 12\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"%zu %zu\\n\", sizeof(long) + sizeof(int), sizeof(char *) * 3);\n    return 0;\n}\n",
+      "diffs": [
+        {
+          "diff": "  outcome: runs\n- 8 12\n+ 12 24\n  ",
+          "target": "linux-x86_64-gcc13"
+        }
+      ],
+      "flagged": true,
+      "hash": "44f0962bdbbe2685",
+      "id": "m03-cp-sizes",
+      "lesson": "quiz:checkpoint",
+      "meta": {
+        "id": "m03-cp-sizes",
+        "platform": true,
+        "predict": "output",
+        "predict64": "On a 64-bit Linux or Mac machine, what does the same program print?"
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "12 24\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "12 24\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "8 12\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m03-cp-trace": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "11\n"
+        },
+        "outcome": "runs",
+        "stdout": "11\n"
+      },
+      "code": "#include <stdio.h>\n\nint twice(int n) {\n    int result = n * 2;\n    return result;\n}\n\nint shipping(int items) {\n    int cost = twice(items) + 3;\n    return cost;\n}\n\nint main(void) {\n    int due = shipping(4);\n    printf(\"%d\\n\", due);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "71dbbe9f088b4b8b",
+      "id": "m03-cp-trace",
+      "lesson": "quiz:checkpoint",
+      "meta": {
+        "id": "m03-cp-trace",
+        "predict": "none",
+        "trace": true
+      },
+      "module": "m03",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "11\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "11\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "11\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
     "m03-leak-fixed": {
       "answer": {
         "native": {

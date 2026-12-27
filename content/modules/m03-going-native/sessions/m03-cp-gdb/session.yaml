@@ -1,0 +1,8 @@
+# Checkpoint ordering question: its -ex commands are the items, so none repeats and only one order does the job.
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog price.c
+      only: gcc
+    - run: gdb -q -nx -batch -iex 'set debuginfod enabled off' -ex 'break discount' -ex run -ex bt -ex up -ex 'print total' -ex continue ./prog
+      as: gdb
+      only: gcc

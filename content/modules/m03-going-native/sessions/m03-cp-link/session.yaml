@@ -1,0 +1,7 @@
+# Checkpoint: the definition exists but is static, so the linker cannot see it from main.o.
+steps:
+  all:
+    - run: $CC $CFLAGS -c main.c post.c
+    - run: $CC main.o post.o -o prog
+      as: ld
+      exit: fail

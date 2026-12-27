@@ -1,0 +1,12 @@
+# Checkpoint: a value set only on one path. Valgrind on Linux, the static analyser on macOS (which has no Valgrind).
+steps:
+  linux:
+    - run: $CC $CFLAGS -o prog u.c
+    - run: valgrind --track-origins=yes --error-exitcode=1 ./prog
+      as: valgrind
+      exit: fail
+  macos:
+    - run: $CC $CFLAGS -o prog u.c
+    - run: $CC --analyze u.c
+      as: clang --analyze
+      exit: any

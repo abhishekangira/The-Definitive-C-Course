@@ -94,7 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-15, ubuntu-24.04-arm]
-        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, m03-sanitize, m03-split-credit, toolchain-lab]
+        project: [mario-more, credit, caesar, m03-doctor, m03-stages, m03-gdb-hunt, m03-sanitize, m03-split-credit, toolchain-lab, m03-cp-fix-average, m03-cp-module]
         include:
           - project: mario-more
             path: content/modules/m01-c-in-your-browser/project/mario-more
@@ -122,6 +122,14 @@ jobs:
           - project: m03-split-credit
             path: content/modules/m03-going-native/exercises/m03-split-credit
             exercise: m03-split-credit
+          # The checkpoint's two LT items: fix-a-bug (the seeded overflow fails two output tests and the memory check) and add-a-module
+          # (the learner's Makefile under make 3.81).
+          - project: m03-cp-fix-average
+            path: content/modules/m03-going-native/exercises/m03-cp-fix-average
+            exercise: m03-cp-fix-average
+          - project: m03-cp-module
+            path: content/modules/m03-going-native/exercises/m03-cp-module
+            exercise: m03-cp-module
           # P3 (lesson 3.7 onwards). Its extra step below shows that the analyser sees the seeded bug on Apple clang.
           - project: toolchain-lab
             path: content/modules/m03-going-native/project/toolchain-lab
