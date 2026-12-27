@@ -495,12 +495,15 @@ This container's clang 18 lacks compiler-rt, but gcc's ASan works **[V]**. Proto
   - Work in `~`, not `/mnt/c`.
   - Native Windows compilers aren't supported, but the course flags MSVC's 4-byte `long` with real stored output.
 - **Editor.** VS Code + clangd + CodeLLDB, or any editor and terminal.
-- **`doctor.sh`** prints:
+- **The doctor.** `node check.mjs --doctor` prints:
   - architecture, compiler and Node versions;
+  - debugger and Valgrind or `leaks` availability;
   - the `sizeof` table;
-  - cache-line and page size (Apple Silicon reports 128 B lines and 16 KiB pages).
+  - cache-line and page size (Apple Silicon reports 128 B lines and 16 KiB pages);
+  - which "my machine" setting to choose.
 
-  It also builds hello with the strict flags, runs an ASan smoke test, and prints a token the app accepts.
+  Lesson 3.1's local exercise, `m03-doctor`, builds hello with the strict flags, runs the memory check on it (the ASan smoke test) and prints a token the app accepts. There is no separate `doctor.sh`.
+- **Uninitialised values.** Neither ASan, UBSan nor `leaks` detects them. On a Mac the route is warnings at `-O2`, `clang --analyze`, or Valgrind in the optional Linux route.
 
 ### 4.2 Projects and the `check.mjs` runner
 **Every project** has a downloadable starter zip, including P1 and P2, which are graded in the browser and can be re-run locally after M3. Each zip contains:
@@ -518,6 +521,9 @@ This container's clang 18 lacks compiler-rt, but gcc's ASan works **[V]**. Proto
   - ASan+UBSan, plus LSan on Linux;
   - `leaks --atExit` on macOS;
   - Valgrind on Linux where no sanitizer runtime exists.
+- Two more check kinds, first used in Module 3:
+  - **static analysis** (`"analysis": true`): `gcc -fanalyzer` or `clang --analyze`, plus Valgrind where installed, failing only on uses of uninitialised values;
+  - **file tests**: a regular expression over a file the learner produced or wrote.
 - Explains failures: the first differing character, plain-English signal explanations, progressive hints.
 - Prints the progress code or completion token.
 
@@ -749,33 +755,34 @@ Coverage levels: I = introduced, D = developed, **A** = assessed.
 ### M3. Going Native: Toolchain, Debugger, Sanitizers & Make (10 h, 2 weeks, native + browser)
 **Why now:** learners have just seen that the browser's `long` is 4 bytes. Their own machine says 8. From here on, every project is built, debugged and checked locally, as in the spec.
 
-**Time:** lessons 4.75 h (incl. 1 h install) · project 3 h · variants 0.5 h · quiz + checkpoint 1 h · install buffer 0.75 h.
+**Time:** lessons 5 h (incl. 1 h install) · project 3 h · variants 0.5 h · quiz + checkpoint 1 h · install buffer 0.5 h.
 
 | # | Lesson | Content | Interactions | Visual |
 |---|---|---|---|---|
-| 3.1 | Install and doctor (60m) | macOS CLT, or WSL Ubuntu 24.04 + build-essential + gdb + valgrind + Node; VS Code + clangd; `doctor.sh`; Apple Silicon is arm64 | LT (doctor token) | — |
-| 3.2 | Compiling by hand (45m) | `cc -o -g -O0/-O2 -Werror`; the four stages (`-E`, `-S`, `-c`, link) seen once; `-lm` differences; rerun `sizes.c` and predict 8-byte `long` | PR [both] with the 64-bit step, CE (which stage failed?) | **A2**, V7 |
-| 3.3 | The debugger (60m) | lldb and gdb side by side: break, run, next, step, finish, bt, print, watch; debug Mario and Credit; the call stack you know from DevTools | LT (find the bug with `bt`/`watch`), SP (predict `bt` after `step`), PA (command sequence) | V3 bridge |
-| 3.4 | Sanitizers (45m) | UBSan on M2's signed overflow and shifts; ASan on an out-of-bounds array write (arrays previewed; taught in M4) | CE (real UBSan and ASan reports), LT | — |
-| 3.5 | Valgrind and `leaks` (30m) | Uninitialised values (the M1 lesson made visible); memcheck basics on Linux/WSL; `leaks` on macOS; the optional Linux-container route | CE | — |
-| 3.6 | Two files and a Makefile (45m) | `.h`/`.c`, include guards, `extern`/`static` linkage, declaration vs definition; a Make-3.81-safe Makefile; `undefined reference` and `multiple definition` | PA (Makefile), CE (linker errors), LT (split Credit into files), CT (header + implementation in browser multi-file mode) | V7 |
+| 3.1 | Install and doctor (50m) | macOS CLT, or WSL Ubuntu 24.04 + build-essential + gdb + valgrind + Node; VS Code + clangd; the doctor; Apple Silicon is arm64 | LT (doctor token) | — |
+| 3.2 | Compiling by hand (45m) | terminal basics; `cc -o -g -O0/-O2 -Werror`; the four stages (`-E`, `-S`, `-c`, link) seen once; `nm`; `-lm` differences; predict 8-byte `long` | PR [both] with the 64-bit step, CE (which stage failed?), LT | **A2**, V7 |
+| 3.3 | The debugger (55m) | gdb and lldb side by side: break, run, next, step, finish, bt, print, watch; a crash is a signal; the call stack you know from DevTools | LT (find the bug with `bt`/`watch`), SP (predict `bt` after `step`), PA (command sequence) | V3 bridge |
+| 3.4 | Sanitizers (40m) | UBSan on M2's signed overflow and shifts, and division by zero; ASan on an out-of-bounds array write (arrays previewed; taught in M4) | CE (real UBSan and ASan reports), PR, LT | — |
+| 3.5 | Valgrind, `leaks` and the analyser (35m) | Uninitialised values, which `leaks` does not detect (warnings at `-O2`, `clang --analyze` or Valgrind do); a previewed leak with Valgrind and `leaks`; the optional Linux-container route | CE | — |
+| 3.6 | Which tool, when (25m) | `assert`, `-Wconversion` and `-Wshadow`, choosing the tool, what no tool proves | Choice, CE, PR | — |
+| 3.7 | Two files and a Makefile (50m) | `.h`/`.c`, include guards, `extern`/`static` linkage, declaration vs definition; a Make-3.81-safe Makefile; `undefined reference` and `multiple definition` | PA (make commands), CE (linker errors), LT (split Credit into files), CT (implement a `.c` against a given header) | V7 |
 
 - **Project P3, Toolchain Lab (local, `check.mjs`).** Restructure Credit into `main.c`, `luhn.c`, `luhn.h` and a `Makefile`, then fix 4 seeded bugs that come with **symptom-only reports**:
   - a signed overflow, found with UBSan;
-  - an uninitialised variable, found with Valgrind or warnings;
+  - an uninitialised variable, found with static analysis, warnings or Valgrind;
   - an off-by-one, found with the debugger;
   - a truncating division, found with `watch`.
 
-  Also write `diagnosis.md`. The runner checks:
+  Also write `diagnosis.md`, one section per report. The runner checks:
   - the build via `make`, and that touching `luhn.h` rebuilds both objects;
   - all tests pass;
-  - UBSan clean, and Valgrind or `leaks` clean;
-  - `diagnosis.md` names the right lines;
+  - the memory check (ASan+UBSan, plus `leaks` on macOS) and the static analysis check are clean;
+  - each `diagnosis.md` section names the right file and function and a tool from the list (not line numbers, which move as the learner edits);
   - then it prints the token.
-- **Checkpoint:** 1 PR (64-bit sizeof), 1 SP (debugger state), 2 PA (debugger commands, Makefile), 3 CE (UBSan report, Valgrind/`leaks` report, linker error), 1 LT fix-bug, 1 LT write-code (add a module + header + Make rule). The transfer item is a CE: diagnose an unseen two-library link-order failure.
+- **Checkpoint:** 1 PR (64-bit sizeof), 1 SP (debugger state), 2 PA (debugger commands, Makefile), 3 CE (UBSan report, Valgrind/analyser report, linker error), 1 LT fix-bug, 1 LT write-code (add a module + header + Make rule). The transfer item is a CE: diagnose an unseen two-library link-order failure. A fixed list: the item pools of §2.5 are not built, so a retake gets the same items.
 - **Retrieval:** M2, M1.
 - **Resources:** Effective C 2e ch. 11 "Debugging, Testing, and Analysis"; GNU Make manual ch. 2 "An Introduction to Makefiles".
-- **Success criteria:** SC4 (I→D), SC1 (D), SC11 (I).
+- **Success criteria:** SC1 (D), SC4 (D), SC9 (I), SC11 (I).
 - **Analogies:**
 
 | Web dev | C | Where it breaks down |

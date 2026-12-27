@@ -11,6 +11,7 @@ import { parse as parseYaml } from 'yaml';
 import type { CourseManifest, VideoEntry } from '../../src/content-model/types';
 import { moduleIdOf, type ExerciseInfo, type ModuleCtx, type SiteCtx } from './context';
 import { checkLesson, checkModuleVideos, loadLesson, type LessonStats, type LoadedLesson } from './lesson';
+import { checkMacosData } from './macos';
 import { checkMakefiles } from './makefile';
 import { Collector, sortMessages, type LintMessage } from './messages';
 import { checkCourse, checkModule, loadModuleYaml } from './module';
@@ -23,6 +24,7 @@ export interface LintOptions {
   publicRoot?: string;
   animationsRoot?: string;
   sessionsRoot?: string;
+  samplesRoot?: string;
   tracesRoot?: string;
   /** Only report this module (id "m01" or directory name). Cross-module checks still look at everything. */
   module?: string;
@@ -106,6 +108,7 @@ export function lintContent(o: LintOptions): LintResult {
     animationsRoot: path.resolve(o.animationsRoot ?? path.join(siteRoot, 'animations')),
     videosFile: path.resolve(o.videosFile ?? path.join(siteRoot, 'videos.json')),
     sessionsRoot: path.resolve(o.sessionsRoot ?? path.join(siteRoot, 'src', 'generated', 'sessions')),
+    samplesRoot: path.resolve(o.samplesRoot ?? path.join(siteRoot, 'src', 'generated', 'samples')),
     tracesRoot: path.resolve(o.tracesRoot ?? path.join(siteRoot, 'src', 'generated', 'traces')),
     videos: null,
     course: null,
@@ -203,6 +206,7 @@ export function lintContent(o: LintOptions): LintResult {
     checkModule(mod, moduleYaml, site, lessons, quizzes.find(q => q.kind === 'retrieval'), rep);
   }
   checkCourse(site, rep);
+  checkMacosData(site, rep);
 
   const selected = o.module ? site.modules.find(m => m.id === o.module || m.name === o.module) : undefined;
   if (o.module && !selected) rep.at(modulesDir).error(0, 'content-root', `no module "${o.module}" under ${modulesDir}`);

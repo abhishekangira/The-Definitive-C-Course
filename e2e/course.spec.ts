@@ -142,8 +142,12 @@ for (const mod of modules) {
   });
 }
 
+// The two tests below check the app, not one module, and need a problem set with variants and a prediction early in the
+// first lesson. A module without a problem set (Module 3) has neither, so then they run on the first released module.
+const appTestModule = (): Mod => (modules[0].meta.problemSet.length ? modules[0] : availableModules()[0]);
+
 test('hint tiers, solution gate and variants', async ({ page }) => {
-  const mod = modules[0];
+  const mod = appTestModule();
   test.skip(mod.preview, 'a draft opens through the preview; this checks the app, not the module, and runs on the released ones');
   await seedPriorModules(page.context(), mod);
   page.on('dialog', d => void d.accept());
@@ -192,7 +196,7 @@ test('hint tiers, solution gate and variants', async ({ page }) => {
 });
 
 test('low-memory mode shows stored output without downloading the compiler', async ({ page }) => {
-  const mod = modules[0];
+  const mod = appTestModule();
   test.skip(mod.preview, 'a draft opens through the preview; this checks the app, not the module, and runs on the released ones');
   const toolchainRequests: string[] = [];
   await seedPriorModules(page.context(), mod);

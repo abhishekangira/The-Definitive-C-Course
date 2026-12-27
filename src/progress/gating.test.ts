@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress, type ExerciseProgress, type ProgressV1 } from './store';
 
 // Fixture course so the rules are tested at their boundaries independent of the real content. The modules go through the
-// app's own registry (release.ts), so the release guard is part of what these tests run: m01, m02 and m04 are released;
-// m03 sits between them with a folder on disk (a draft being built) but is not released.
+// app's own registry (release.ts), so the release guard is part of what these tests run: the fixture's m01, m02 and m04
+// are released; its m03 sits between them with a folder on disk (a draft being built) but is not released. The last block
+// drops the fixture and reads the real content/course.yaml, so it fails if a released module is switched off again.
 vi.mock('../content-runtime/course', async () => {
   const { buildRegistry } = await import('../content-runtime/release');
   const mod = (id: string, lessons: string[], core: string[], project: string) => ({ id, project, coreExercises: core, lessons });
@@ -272,5 +273,25 @@ describe('isModuleUnlocked', () => {
   });
   it('an unknown module is locked', () => {
     expect(isModuleUnlocked(completeM02(), 'zzz')).toBe(false);
+  });
+});
+
+describe('the released course (content/course.yaml, not the fixture)', () => {
+  it('unlocks m03 once m01 and m02 are complete, and keeps m04 locked', async () => {
+    vi.resetModules();
+    vi.doUnmock('../content-runtime/course');
+    const { modules } = await import('../content-runtime/course');
+    const { isModuleUnlocked: unlocked } = await import('./gating');
+
+    const complete = (...ids: string[]) => doc({
+      lessons: Object.fromEntries(ids.flatMap(id => modules[id].lessons.map(l => [l.frontmatter.id, { completedAt: at }]))),
+      quizzes: Object.fromEntries(ids.map(id => [quizKey(id, 'checkpoint'), checkpoint(8, true)])),
+      projects: Object.fromEntries(ids.map(id => [modules[id].meta.project, { passed: true, at }])),
+    });
+
+    expect(unlocked(complete('m01'), 'm03')).toBe(false);
+    expect(unlocked(complete('m01', 'm02'), 'm03')).toBe(true);
+    expect(unlocked(complete('m01', 'm02'), 'm04')).toBe(false);
+    expect(unlocked(complete('m01', 'm02', 'm03'), 'm04')).toBe(false);
   });
 });

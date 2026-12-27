@@ -1,7 +1,7 @@
-// Lesson 3.1 (Module 3, a draft opened through ?preview=m03): the LT card's download is the zip the learner runs `make test` in
+// Lesson 3.1 (Module 3): the LT card's download is the zip the learner runs `make test` in
 // (compile_flags.txt and the learner seed included), the LT accepts only codes made with that seed, "my machine" is set from the
 // lesson, and the module page has no problem set. axe runs in the light and the dark colour scheme. course.spec.ts completes
-// the whole lesson with E2E_MODULE=m03; this spec runs in every e2e run, so LocalTask is covered before M3 is released.
+// the whole lesson with the rest of the module; this spec is the focused LocalTask check.
 import { readFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
@@ -23,7 +23,8 @@ async function axeBothSchemes(page: Page, what: string): Promise<void> {
 test.describe.serial('m03 lesson 3.1: the doctor LT and "my machine"', () => {
   let page: Page;
   test.beforeAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext({ baseURL: mod.preview ? previewBase(testInfo.project.use.baseURL, mod) : undefined, acceptDownloads: true });
+    const draft = mod.preview ? { baseURL: previewBase(testInfo.project.use.baseURL, mod) } : {};
+    const context = await browser.newContext({ ...draft, acceptDownloads: true });
     await seedPriorModules(context, mod); // Module 3 opens once Modules 1 and 2 are complete
     page = await context.newPage();
     page.on('pageerror', e => { throw e; });

@@ -64,6 +64,8 @@ const hits = (r: LintResult, rule: string, file?: string) =>
 const errorsOf = (r: LintResult, rule: string, file?: string) => hits(r, rule, file).filter(m => m.severity === 'error');
 const warningsOf = (r: LintResult, rule: string, file?: string) => hits(r, rule, file).filter(m => m.severity === 'warning');
 const infosOf = (r: LintResult, rule: string, file?: string) => hits(r, rule, file).filter(m => m.severity === 'info');
+/** Every message but `macos-data`: the m97 stored output some cases borrow has Linux runs only. */
+const butMacos = (r: LintResult) => r.messages.filter(m => m.rule !== 'macos-data');
 const rules = (r: LintResult) => [...new Set(r.messages.map(m => `${m.severity}:${m.rule}`))].sort();
 
 /** 1-based line of the first line containing `marker`. */
@@ -556,8 +558,8 @@ describe('component props', () => {
     // tools/verify's real output for the m97 fixture sessions, stored as this fixture module's sessions file.
     const stored = { 'src/generated/sessions/m01.json': readFileSync(path.join(process.cwd(), 'tools/verify/fixtures/generated/sessions/m97.json'), 'utf8') };
     const ce = (props: string) => ({ ...stored, [lesson]: sub(/<Choice\n {2}question="What does `return 0;`[\s\S]*?\/>/, `<CompilerError ${props} question="Q" options={["a", "b"]} answer={0} explain="x" fix={false} />`) });
-    expect(lintGoodWith(ce('session="link-undefined" step={2} stage="link"')).result.messages).toEqual([]);
-    expect(lintGoodWith(ce('session="link-multiple" stage="link"')).result.messages).toEqual([]);
+    expect(butMacos(lintGoodWith(ce('session="link-undefined" step={2} stage="link"')).result)).toEqual([]);
+    expect(butMacos(lintGoodWith(ce('session="link-multiple" stage="link"')).result)).toEqual([]);
     // An ASan report, and link-undefined's first step (the compile, which succeeds), are not a linker's.
     expect(errorsOf(lintGoodWith(ce('session="asan" stage="link"')).result, 'interaction-props')[0].message).toContain('the stored linux-gcc and linux-clang report is not a linker\'s');
     expect(errorsOf(lintGoodWith(ce('session="link-undefined" step={1} stage="link"')).result, 'interaction-props')[0].message).toContain('at step 1 is not a linker\'s');
@@ -1047,8 +1049,8 @@ describe('quiz item schema', () => {
     const ce = (extra: string) => `  type: ce\n  prompt: "Q"\n  session: asan\n  choices: ["a", "b"]\n  answer: 0\n${extra}`;
 
     it('order: the session runs exactly the items, in order, on every platform', () => {
-      expect(item(`  type: order\n  prompt: "Order"\n  session: link-undefined\n  items: ["$CC $CFLAGS -c main.c", "$CC main.o -o prog", "nm main.o"]\n`).messages).toEqual([]);
-      expect(item(`  type: order\n  prompt: "Order"\n  session: make\n  items: ${MAKE}\n`).messages).toEqual([]);
+      expect(butMacos(item(`  type: order\n  prompt: "Order"\n  session: link-undefined\n  items: ["$CC $CFLAGS -c main.c", "$CC main.o -o prog", "nm main.o"]\n`))).toEqual([]);
+      expect(butMacos(item(`  type: order\n  prompt: "Order"\n  session: make\n  items: ${MAKE}\n`))).toEqual([]);
       // Two steps swapped: a wrong answer key.
       expect(both(item('  type: order\n  prompt: "Order"\n  session: make\n  items: ["make", "make && ./credit", "sleep 1 && touch luhn.h && make", "make -f spaces.mk"]\n'))).toEqual([expect.stringContaining('does not run `items` in this order on linux-gcc and linux-clang and macos')]);
       // link-order runs other link commands on macOS (its own group): there is no one order.
@@ -1061,7 +1063,7 @@ describe('quiz item schema', () => {
 
     it('order with step: the items are that debugger step\'s commands', () => {
       const order = (step: number, items: string) => item(`  type: order\n  prompt: "Order"\n  session: gdb\n  step: ${step}\n  items: ${items}\n`, ['gdb']);
-      expect(order(2, M97_GDB).messages).toEqual([]);
+      expect(butMacos(order(2, M97_GDB))).toEqual([]);
       expect(both(order(2, M97_GDB.replace('"next", "print total"', '"print total", "next"')))).toEqual([expect.stringContaining('does not run `items` in this order on linux-gcc')]);
       expect(both(order(1, M97_GDB))).toEqual([expect.stringContaining('step 1 is not a debugger step')]);
     });
@@ -1082,8 +1084,8 @@ describe('quiz item schema', () => {
     });
 
     it('ce: the stored report replaces code; step and stage are checked, stage "link" against the stored report', () => {
-      expect(item(ce('  stage: run\n')).messages).toEqual([]);
-      expect(item(ce('  step: 2\n  stage: link\n').replace('session: asan', 'session: link-undefined')).messages).toEqual([]);
+      expect(butMacos(item(ce('  stage: run\n')))).toEqual([]);
+      expect(butMacos(item(ce('  step: 2\n  stage: link\n').replace('session: asan', 'session: link-undefined')))).toEqual([]);
       expect(both(item(ce('  stage: link\n')))).toEqual([expect.stringContaining('stage is "link", but the stored linux-gcc and linux-clang report is not a linker\'s')]);
       expect(both(item(ce('  step: 1\n  stage: link\n').replace('session: asan', 'session: link-undefined')))).toEqual([expect.stringContaining('at step 1 is not a linker\'s')]);
       expect(both(item(ce('  stage: linking\n')))).toEqual([expect.stringContaining('`stage` must be one of')]);
@@ -1475,5 +1477,33 @@ describe('make-3.81', () => {
   it('leaves 3.81 syntax, comments and shell recipes alone', () => {
     const { result } = lintGoodWith({ [`${M1}/Makefile`]: fixture('good.mk') });
     expect(hits(result, 'make-3.81')).toEqual([]);
+  });
+});
+
+describe('macos-data', () => {
+  const session = (runs: object) => JSON.stringify({ sessions: { s1: { id: 's1', platforms: ['linux', 'macos'], runs } } });
+  const sample = (results: object) => JSON.stringify({ samples: { p1: { id: 'p1', flagged: true, results } } });
+  const SESSIONS = 'src/generated/sessions/m01.json';
+  const SAMPLES = 'src/generated/samples/m01.json';
+
+  it('passes when every macOS run and result is stored', () => {
+    const { result } = lintGoodWith({ [SESSIONS]: session({ macos: {} }), [SAMPLES]: sample({ 'macos-arm64-appleclang': {} }) });
+    expect(hits(result, 'macos-data')).toEqual([]);
+  });
+
+  it('rejects a released module with a missing macOS session run or flagged sample result', () => {
+    const { result } = lintGoodWith({ [SESSIONS]: session({ linux: {} }), [SAMPLES]: sample({ 'wasm32-clang22': {} }) });
+    expect(errorsOf(result, 'macos-data').map(m => m.message)).toEqual([
+      expect.stringContaining('sample "p1"'),
+      expect.stringMatching(/session "s1".*run the Targets workflow on the PR branch and commit its macOS artifact/),
+    ]);
+  });
+
+  it('leaves a draft module alone', () => {
+    const { result } = lintGoodWith({
+      [SESSIONS]: session({ linux: {} }),
+      'content/course.yaml': sub(/(id: m01\b[^\n]*)available: true/, '$1available: false'),
+    });
+    expect(hits(result, 'macos-data')).toEqual([]);
   });
 });
