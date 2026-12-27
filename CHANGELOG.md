@@ -5,7 +5,7 @@ Changes to the course that learners notice, newest first. The live site deploys 
 ## Unreleased
 
 ### Added
-- **Module 3, "Going Native: Toolchain, Debugger, Sanitizers & Make", is open.** It unlocks once you finish Module 2. Its seven lessons take you from installing a compiler on your own machine (macOS, Linux, or Windows with WSL) to compiling by hand, the debugger, sanitizers, Valgrind and `leaks`, and Makefiles. Like Modules 1 and 2 it has a warm-up quiz and a checkpoint, and its Toolchain Lab project is built and tested on your machine.
+- **Module 3, "Going Native: Toolchain, Debugger, Sanitizers & Make", is open.** It unlocks once you finish Module 2. Its seven lessons take you from installing a compiler on your own machine (macOS, Linux, or Windows with WSL) to compiling by hand, the debugger, sanitizers, Valgrind and `leaks`, and Makefiles. Like Modules 1 and 2 it has a warm-up quiz and a checkpoint, and its Toolchain Lab project is built and tested on your machine ([#172](https://github.com/abhishekangira/The-Definitive-C-Course/pull/172)).
 
 ## 2026-10-24
 
