@@ -14,7 +14,7 @@
 
 An interactive course for **front-end engineers** who know JavaScript and want to understand what is underneath it: memory, pointers, the CPU, linking, the OS. There is no backend and nothing to install to begin. Open the site in a Chromium-based browser (Chrome, Edge, Brave and similar; Chrome 137 or newer), and you are compiling and running C within seconds. Firefox and Safari, including iOS, are not supported.
 
-The course has 13 modules and a capstone (about 200 hours, or 40 weeks at 5 hours a week). Modules 1 and 2 are live; the rest are planned in [`PLAN.md`](PLAN.md).
+The course has 13 modules and a capstone (about 200 hours, or 40 weeks at 5 hours a week). Modules 1, 2 and 3 are live; the rest are planned in [`PLAN.md`](PLAN.md).
 
 | | Module | Hours |
 |---|---|---|

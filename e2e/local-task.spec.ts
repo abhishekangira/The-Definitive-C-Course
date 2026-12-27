@@ -1,7 +1,7 @@
-// Lesson 3.1 (Module 3, a draft opened through ?preview=m03): the LT card's download is the zip the learner runs `make test` in
+// Lesson 3.1 (Module 3): the LT card's download is the zip the learner runs `make test` in
 // (compile_flags.txt and the learner seed included), the LT accepts only codes made with that seed, "my machine" is set from the
 // lesson, and the module page has no problem set. axe runs in the light and the dark colour scheme. course.spec.ts completes
-// the whole lesson with E2E_MODULE=m03; this spec runs in every e2e run, so LocalTask is covered before M3 is released.
+// the whole lesson with the rest of the module; this spec is the focused LocalTask check.
 import { readFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
