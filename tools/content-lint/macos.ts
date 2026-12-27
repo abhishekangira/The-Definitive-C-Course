@@ -8,7 +8,7 @@ import type { SiteCtx } from './context';
 import type { Collector } from './messages';
 
 const MACOS = 'macos-arm64-appleclang';
-const RERUN = 'run the Targets workflow on main, or read its warning for it';
+const RERUN = 'on a pull request, run the Targets workflow on the PR branch and commit its macOS artifact (tools/content-lint/README.md)';
 
 function readGenerated<T>(file: string, id: string, rep: Collector): T | undefined {
   if (!existsSync(file)) return undefined;

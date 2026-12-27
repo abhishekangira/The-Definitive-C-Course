@@ -1495,7 +1495,7 @@ describe('macos-data', () => {
     const { result } = lintGoodWith({ [SESSIONS]: session({ linux: {} }), [SAMPLES]: sample({ 'wasm32-clang22': {} }) });
     expect(errorsOf(result, 'macos-data').map(m => m.message)).toEqual([
       expect.stringContaining('sample "p1"'),
-      expect.stringContaining('session "s1"'),
+      expect.stringMatching(/session "s1".*run the Targets workflow on the PR branch and commit its macOS artifact/),
     ]);
   });
 

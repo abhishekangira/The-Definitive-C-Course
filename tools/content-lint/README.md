@@ -116,8 +116,14 @@ is measured on the cards learners see: a fence that has an `id` ends a card, a `
 | `quiz-missing` | error | `quizzes/checkpoint.yaml` and `quizzes/retrieval.yaml` exist (a note in a draft). |
 | `quiz-file` | warning | Another file in `quizzes/` (the app reads only those two). |
 | `course-yaml` | error / warning / note | `course.yaml` lists every module directory with matching `dir`, `number`, `hours`; `available: true` modules exist; a folder whose entry says `available: false` is a draft (note). |
-| `macos-data` | error | For every `available: true` module: each stored session whose `platforms` lists `macos` has `runs.macos` (the check behind `dod`'s `macos-sessions` row), and each flagged sample has its `macos-arm64-appleclang` result. Both come from the Targets workflow on `main`, read from `src/generated/`. A draft is not checked. |
+| `macos-data` | error | For every `available: true` module: each stored session whose `platforms` lists `macos` has `runs.macos` (the check behind `dod`'s `macos-sessions` row), and each flagged sample has its `macos-arm64-appleclang` result. Both come from the Targets workflow, read from `src/generated/`. A draft is not checked. On a PR that changes a flagged sample or a session with macOS steps, see **macOS results on a PR** below. |
 | `yaml-syntax` | error | Any YAML file parses. |
+
+**macOS results on a PR.** Changing a flagged sample or a macOS session in a released module drops its stored macOS result, so `macos-data` fails, and Targets on `main` only runs after the merge. Get the result from the PR branch:
+
+1. Run the workflow on the branch: `gh workflow run targets.yml --ref <branch>` (or Actions → Targets → Run workflow). A manual run uploads artifacts and commits nothing.
+2. When the macOS job has finished, from the repo root: `rm src/generated/targets/macos-arm64-appleclang/*.json && gh run download <run-id> -n target-macos-arm64-appleclang -D src/generated/targets/macos-arm64-appleclang` (`gh` does not overwrite files).
+3. Commit the changed files and push. CI's `verify` merges each result whose hash matches the source.
 
 ### Quizzes (`quizzes/checkpoint.yaml`, `quizzes/retrieval.yaml`)
 
