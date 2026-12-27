@@ -23,7 +23,8 @@ async function axeBothSchemes(page: Page, what: string): Promise<void> {
 test.describe.serial('m03 lesson 3.1: the doctor LT and "my machine"', () => {
   let page: Page;
   test.beforeAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext({ baseURL: mod.preview ? previewBase(testInfo.project.use.baseURL, mod) : undefined, acceptDownloads: true });
+    const draft = mod.preview ? { baseURL: previewBase(testInfo.project.use.baseURL, mod) } : {};
+    const context = await browser.newContext({ ...draft, acceptDownloads: true });
     await seedPriorModules(context, mod); // Module 3 opens once Modules 1 and 2 are complete
     page = await context.newPage();
     page.on('pageerror', e => { throw e; });
