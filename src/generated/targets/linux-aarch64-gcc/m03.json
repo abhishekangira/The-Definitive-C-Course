@@ -20,6 +20,42 @@
         "target": "linux-aarch64-gcc"
       }
     },
+    "m03-cp-sizes": {
+      "hash": "44f0962bdbbe2685",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "12 24\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m03-cp-trace": {
+      "hash": "71dbbe9f088b4b8b",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "11\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
     "m03-leak-fixed": {
       "hash": "5d536b6b0bf09c4b",
       "result": {

@@ -63,6 +63,125 @@
         }
       ]
     },
+    "m03-cp-link": {
+      "hash": "d8aaa01f2b55051e",
+      "steps": [
+        {
+          "cmd": "$CC $CFLAGS -c main.c post.c",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "as": "ld",
+          "cmd": "$CC main.o post.o -o prog",
+          "exit": 1,
+          "stderr": "Undefined symbols for architecture arm64:\n  \"_shipping\", referenced from:\n      _main in main.o\nld: symbol(s) not found for architecture arm64\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n",
+          "stdout": ""
+        }
+      ]
+    },
+    "m03-cp-make": {
+      "hash": "a0dcbf7a7d662438",
+      "steps": [
+        {
+          "cmd": "make stock.o",
+          "exit": 0,
+          "stderr": "",
+          "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c stock.c\n"
+        },
+        {
+          "cmd": "make -n",
+          "exit": 0,
+          "stderr": "",
+          "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+        },
+        {
+          "cmd": "make",
+          "exit": 0,
+          "stderr": "",
+          "stdout": "cc -std=c17 -Wall -Wextra -pedantic -g -O0 -c main.c\ncc -std=c17 -Wall -Wextra -pedantic -g -O0 -o stock main.o stock.o\n"
+        },
+        {
+          "cmd": "./stock",
+          "exit": 0,
+          "stderr": "",
+          "stdout": "boxes: 3\n"
+        },
+        {
+          "cmd": "make clean",
+          "exit": 0,
+          "stderr": "",
+          "stdout": "rm -f stock *.o\n"
+        }
+      ]
+    },
+    "m03-cp-order": {
+      "hash": "c9374c70d888a31d",
+      "steps": [
+        {
+          "cmd": "$CC $CFLAGS -c main.c report.c money.c",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "cmd": "ar rcs libreport.a report.o",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "cmd": "ar rcs libmoney.a money.o",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "as": "ld",
+          "cmd": "$CC main.o -L. -lmoney -lreport -o prog",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      ]
+    },
+    "m03-cp-ubsan": {
+      "hash": "c72e2b16f46b7846",
+      "steps": [
+        {
+          "cmd": "$CC $CFLAGS -fsanitize=undefined -fno-omit-frame-pointer -o prog main.c",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "as": "ubsan",
+          "cmd": "./prog",
+          "exit": 0,
+          "stderr": "main.c:8:29: runtime error: negation of -2147483648 cannot be represented in type 'int'; cast to an unsigned type to negate this value to itself\nSUMMARY: UndefinedBehaviorSanitizer: undefined-behavior main.c:8:29 \n",
+          "stdout": "size of change: -2147483648\n"
+        }
+      ]
+    },
+    "m03-cp-uninit": {
+      "hash": "b611100be0cf874d",
+      "steps": [
+        {
+          "cmd": "$CC $CFLAGS -o prog u.c",
+          "exit": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "as": "clang --analyze",
+          "cmd": "$CC --analyze u.c",
+          "exit": 0,
+          "stderr": "u.c:12:15: warning: The left operand of '>' is a garbage value [core.UndefinedBinaryOperatorResult]\n   12 |     if (limit > 100) {\n      |         ~~~~~ ^\n1 warning generated.\n",
+          "stdout": ""
+        }
+      ]
+    },
     "m03-crash": {
       "hash": "0b4ba7f32fc32291",
       "steps": [
@@ -165,7 +284,7 @@
           "cmd": "leaks --atExit -- ./prog",
           "exit": 1,
           "stderr": "",
-          "stdout": "first = 90\nProcess:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 187 nodes malloced for 107 KB\nProcess <pid>: 1 leak for 48 total leaked bytes.\n\nSTACK OF 1 INSTANCE OF 'ROOT LEAK: <malloc in main>':\n2   dyld                                  <addr2> start + 6076\n1   prog                                  <addr3> main + 24  main.c:5\n0   libsystem_malloc.dylib                <addr4> _malloc_zone_malloc_instrumented_or_legacy + 152 \n====\n    1 (48 bytes) ROOT LEAK: <malloc in main <addr5>> [48]\n\n\n\n"
+          "stdout": "first = 90\nProcess:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 186 nodes malloced for 107 KB\nProcess <pid>: 1 leak for 48 total leaked bytes.\n\nSTACK OF 1 INSTANCE OF 'ROOT LEAK: <malloc in main>':\n2   dyld                                  <addr2> start + 6076\n1   prog                                  <addr3> main + 24  main.c:5\n0   libsystem_malloc.dylib                <addr4> _malloc_zone_malloc_instrumented_or_legacy + 152 \n====\n    1 (48 bytes) ROOT LEAK: <malloc in main <addr5>> [48]\n\n\n\n"
         }
       ]
     },
@@ -183,7 +302,7 @@
           "cmd": "leaks --atExit -- ./prog",
           "exit": 0,
           "stderr": "",
-          "stdout": "Process:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 185 nodes malloced for 11 KB\nProcess <pid>: 0 leaks for 0 total leaked bytes.\n\n"
+          "stdout": "Process:         prog [<pid>]\nPath:            /private/var/folders/*/prog\nLoad Address:    <addr1>\nIdentifier:      prog\nVersion:         0\nCode Type:       ARM64\nPlatform:        macOS\nTarget Type:     live task\n\nReport Version:  7\nAnalysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/leaks\n\nIdle exit:                  untracked\n----\n\nleaks Report Version: 4.0, multi-line stacks\nProcess <pid>: 184 nodes malloced for 11 KB\nProcess <pid>: 0 leaks for 0 total leaked bytes.\n\n"
         }
       ]
     },
