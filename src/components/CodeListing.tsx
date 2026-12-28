@@ -15,7 +15,10 @@ export function CodeListing({ code, current, onPick, picked, pickCorrect, label 
   // The number column fits the longest number (PipelineExplorer shows up to 1500 lines), so every line's code starts at one x.
   const digits = Math.max(3, String(lines.length).length);
   return (
-    <ol className={styles.listing} aria-label={label} style={{ '--digits': digits } as CSSProperties} data-digits={digits}>
+    // A long line scrolls sideways. With no line buttons the list itself is the tab stop; while it scrolls, it keeps the
+    // left and right arrows from a parent that uses them (the Stepper steps with them).
+    <ol className={styles.listing} aria-label={label} style={{ '--digits': digits } as CSSProperties} data-digits={digits} tabIndex={onPick ? undefined : 0}
+      onKeyDown={e => { if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.currentTarget.scrollWidth > e.currentTarget.clientWidth) e.stopPropagation(); }}>
       {lines.map((text, i) => {
         const n = i + 1;
         const cls = [

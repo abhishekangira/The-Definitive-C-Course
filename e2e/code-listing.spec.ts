@@ -26,4 +26,16 @@ test('the Module 1 Stepper lines up the code of lines 9 and 10 (and every other 
   console.log(`code x: line 9 = ${xs[8]}, line 10 = ${xs[9]}; all lines: ${xs.join(', ')}`);
   expect(xs[9], 'line 10 code starts where line 9 code starts').toBe(xs[8]);
   expect(new Set(xs).size, 'every line starts at one x').toBe(1);
+
+  // Narrow enough that the listing scrolls sideways: the arrows then scroll it instead of stepping the Stepper.
+  await page.setViewportSize({ width: 260, height: 800 });
+  expect(await listing.evaluate(e => e.scrollWidth > e.clientWidth), 'the listing overflows').toBe(true);
+  const stepper = card.locator('[data-interaction="stepper"]');
+  const counter = stepper.getByText(/^Step \d+ of \d+/);
+  const before = await counter.textContent();
+  await listing.focus();
+  await expect(listing).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => listing.evaluate(e => e.scrollLeft), { message: 'ArrowRight scrolls the listing' }).toBeGreaterThan(0);
+  await expect(counter).toHaveText(before!);
 });

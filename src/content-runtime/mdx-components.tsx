@@ -37,8 +37,14 @@ const PipelineExplorer = lazyInteraction(async () => (await import('../visualize
 const StepPredict = lazyInteraction(async () => (await import('../interactions/StepPredict')).StepPredict, 'step prediction');
 const Order = lazyInteraction(async () => (await import('../interactions/Order')).Order, 'ordering question');
 
+// Both scroll sideways on a narrow screen, so both are tab stops (axe's scrollable-region-focusable).
 function Table(props: ComponentProps<'table'>) {
-  return <div style={{ overflowX: 'auto' }}><table {...props} /></div>;
+  return <div role="group" tabIndex={0} aria-label="Table" style={{ overflowX: 'auto' }}><table {...props} /></div>;
+}
+
+/** A plain fence (sh, make, output); C fences become CodeSample or CodeBlock before this. */
+function Pre(props: ComponentProps<'pre'>) {
+  return <pre role="group" tabIndex={0} aria-label="Code" {...props} />;
 }
 
 export const mdxComponents = {
@@ -63,6 +69,7 @@ export const mdxComponents = {
   TestExample,
   Transcript,
   PlatformPicker,
+  pre: Pre,
   table: Table,
   Kbd: ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>,
 };
