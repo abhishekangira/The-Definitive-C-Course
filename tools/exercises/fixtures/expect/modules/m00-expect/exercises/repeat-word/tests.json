@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "sources": [
+    "repeat.c"
+  ],
+  "warnings": "error",
+  "guardrail": true,
+  "tests": [
+    {
+      "name": "prints the word three times",
+      "run": {
+        "stdin": "",
+        "args": [
+          "3",
+          "hi"
+        ]
+      },
+      "expect": {
+        "stdout": "hi\nhi\nhi\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "no arguments: usage on stderr, exit 2",
+      "run": {
+        "stdin": ""
+      },
+      "expect": {
+        "stdout": "",
+        "stderr": {
+          "contains": [
+            "Usage"
+          ]
+        },
+        "exit": 2
+      },
+      "hints": [
+        "Look at argc first.",
+        "Which number is it without arguments?",
+        "if (argc != 3) { ... return 2; }"
+      ]
+    },
+    {
+      "name": "clamp_times() stays between 0 and 5",
+      "unit": {
+        "harness": "tests/test_clamp.c"
+      },
+      "hint": "What should a negative count do?"
+    }
+  ]
+}

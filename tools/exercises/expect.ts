@@ -10,17 +10,25 @@
 //     sources: [cash.c]        # optional, default: `file` of exercise.yaml
 //     warnings: error          # optional, default: error
 //     memory: true             # optional: tests.json gets the memory check (check.mjs: ASan+UBSan+LSan, or Valgrind)
+//     guardrail: true          # optional: copied to tests.json (the browser runner's UBSan guardrail)
 //     cases:
 //       - name: 41 cents
 //         stdin: "41\n"        # optional
 //         args: [--flag]       # optional
-//         hint: ...            # optional
+//         hint: ...            # optional; or `hints: [nudge, concept, partial]`, not both
+//         stderr: { contains: [Usage] }  # optional: both reference builds must print each string on stderr
 //         timeoutMs: 2000      # optional, passed through to tests.json
+//     tests:                   # optional: hand-written unit/make/scan/file tests, appended unchanged after the cases
+//       - name: rotate is right
+//         unit: { harness: tests/test_rotate.c }
+//
+// The combined file must pass validateTestsSpec (src/testing/spec.ts) before it is written.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { validateTestsSpec } from '../../src/testing/spec';
 import { ROOT } from '../shared/wasm-node';
 import { discover, variantDirs } from './discover';
 
@@ -31,8 +39,8 @@ const SAN_REPORT = /AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|ru
 const MAX_OUTPUT = 1 << 20;
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-export interface Case { name: string; stdin?: string; args?: string[]; hint?: string; timeoutMs?: number }
-export interface CasesFile { sources?: string[]; warnings?: 'error' | 'allow'; memory?: true; cases: Case[] }
+export interface Case { name: string; stdin?: string; args?: string[]; stderr?: { contains: string[] }; hint?: string; hints?: string[]; timeoutMs?: number }
+export interface CasesFile { sources?: string[]; warnings?: 'error' | 'allow'; memory?: true; guardrail?: true; cases: Case[]; tests?: Array<Record<string, unknown>> }
 
 export interface ExpectItem {
   /** "cash", "cash/variants/1", "project/mario-more" */
@@ -60,32 +68,49 @@ export interface ExpectOptions {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+const isTextList = (v: unknown): boolean => Array.isArray(v) && v.length > 0 && v.every(s => typeof s === 'string' && s.trim() !== '');
+
 /** Validates a parsed cases.yaml. */
 export function validateCases(raw: unknown): { errors: string[]; cases?: CasesFile } {
   const errors: string[] = [];
   if (!isObj(raw)) return { errors: ['cases.yaml must be a mapping with a "cases" list'] };
-  for (const k of Object.keys(raw)) if (!['sources', 'warnings', 'memory', 'cases'].includes(k)) errors.push(`unknown key "${k}"`);
+  for (const k of Object.keys(raw)) if (!['sources', 'warnings', 'memory', 'guardrail', 'cases', 'tests'].includes(k)) errors.push(`unknown key "${k}"`);
   if (raw.sources !== undefined && !(Array.isArray(raw.sources) && raw.sources.length > 0 && raw.sources.every(s => typeof s === 'string' && /\.c$/.test(s)))) {
     errors.push('"sources" must be a non-empty list of .c file names');
   }
   if (raw.warnings !== undefined && raw.warnings !== 'error' && raw.warnings !== 'allow') errors.push('"warnings" must be "error" or "allow"');
   if (raw.memory !== undefined && raw.memory !== true) errors.push('"memory" must be true (or left out)');
+  if (raw.guardrail !== undefined && raw.guardrail !== true) errors.push('"guardrail" must be true (or left out)');
+  const seen = new Set<string>();
   if (!Array.isArray(raw.cases) || raw.cases.length === 0) errors.push('"cases" must be a non-empty list');
   else {
-    const seen = new Set<string>();
     raw.cases.forEach((c, i) => {
       const where = `cases[${i}]`;
       if (!isObj(c)) { errors.push(`${where} must be a mapping`); return; }
-      for (const k of Object.keys(c)) if (!['name', 'stdin', 'args', 'hint', 'timeoutMs'].includes(k)) errors.push(`${where}: unknown key "${k}"`);
+      for (const k of Object.keys(c)) if (!['name', 'stdin', 'args', 'stderr', 'hint', 'hints', 'timeoutMs'].includes(k)) errors.push(`${where}: unknown key "${k}"`);
       if (typeof c.name !== 'string' || c.name.trim() === '') errors.push(`${where}: "name" is required`);
       else if (seen.has(c.name)) errors.push(`${where}: duplicate name "${c.name}"`);
       else seen.add(c.name);
       if (c.stdin !== undefined && typeof c.stdin !== 'string') errors.push(`${where}: "stdin" must be a string`);
       if (c.args !== undefined && !(Array.isArray(c.args) && c.args.every(a => typeof a === 'string'))) errors.push(`${where}: "args" must be a list of strings`);
+      if (c.stderr !== undefined && !(isObj(c.stderr) && Object.keys(c.stderr).join() === 'contains' && isTextList(c.stderr.contains))) {
+        errors.push(`${where}: "stderr" must be { contains: [...] } with a non-empty list of strings (nothing else: the full stderr is never expected)`);
+      }
       if (c.hint !== undefined && typeof c.hint !== 'string') errors.push(`${where}: "hint" must be a string`);
+      if (c.hints !== undefined && !isTextList(c.hints)) errors.push(`${where}: "hints" must be a non-empty list of strings`);
+      if (c.hint !== undefined && c.hints !== undefined) errors.push(`${where}: use "hint" or "hints", not both`);
       if (c.timeoutMs !== undefined && !(typeof c.timeoutMs === 'number' && c.timeoutMs > 0)) errors.push(`${where}: "timeoutMs" must be a positive number`);
     });
   }
+  if (raw.tests !== undefined && !Array.isArray(raw.tests)) errors.push('"tests" must be a list');
+  else (raw.tests as unknown[] | undefined)?.forEach((t, i) => {
+    const where = `tests[${i}]`;
+    if (!isObj(t)) { errors.push(`${where} must be a mapping`); return; }
+    if (t.run !== undefined) errors.push(`${where}: a "run" test is generated: write it as a case under "cases"`);
+    if (typeof t.name !== 'string') return; // validateTestsSpec reports the missing name
+    if (seen.has(t.name)) errors.push(`${where}: duplicate name "${t.name}"`);
+    else seen.add(t.name);
+  });
   return errors.length ? { errors } : { errors, cases: raw as unknown as CasesFile };
 }
 
@@ -93,6 +118,8 @@ const sh = (cmd: string, args: string[], opts: { input?: string; cwd?: string; t
   spawnSync(cmd, args, { input: opts.input ?? '', cwd: opts.cwd, timeout: opts.timeout ?? 60_000, maxBuffer: MAX_OUTPUT, env: opts.env ?? process.env, encoding: 'utf8' });
 
 interface Ran { stdout: string; stderr: string; exit: number }
+/** The two keys of exercise.yaml that matter here; verify:exercises checks the rest. */
+type ExerciseYaml = { file?: string; runsIn?: 'browser' | 'native' } | null;
 
 /** Builds and runs one solution; returns tests.json content or the problems. */
 function expectOne(cc: string, work: string, sourceDir: string, sources: string[], cases: Case[], allowWarnings: boolean): { tests?: Array<Record<string, unknown>>; problems: string[] } {
@@ -119,12 +146,16 @@ function expectOne(cc: string, work: string, sourceDir: string, sources: string[
     if (typeof s === 'string') { problems.push(`case "${c.name}" under ASan+UBSan: ${s}`); continue; }
     if (SAN_REPORT.test(s.stderr) || s.exit === 86) { problems.push(`case "${c.name}" fails under ASan+UBSan:\n${s.stderr.trim().split('\n').slice(0, 6).join('\n')}`); continue; }
     if (s.stdout !== a.stdout || s.exit !== a.exit) { problems.push(`case "${c.name}": the sanitizer build behaves differently from the plain build`); continue; }
+    const missing = (c.stderr?.contains ?? []).filter(text => !a.stderr.includes(text) || !s.stderr.includes(text));
+    if (missing.length) { problems.push(`case "${c.name}": the solution never prints ${missing.map(m => JSON.stringify(m)).join(', ')} on stderr (both the plain and the sanitizer build must)`); continue; }
     const run_: Record<string, unknown> = {};
     run_.stdin = c.stdin ?? '';
     if (c.args && c.args.length) run_.args = c.args;
     if (c.timeoutMs !== undefined) run_.timeoutMs = c.timeoutMs;
-    const t: Record<string, unknown> = { name: c.name, run: run_, expect: { stdout: a.stdout, exit: a.exit } };
+    const expected = { stdout: a.stdout, ...(c.stderr ? { stderr: { contains: c.stderr.contains } } : {}), exit: a.exit };
+    const t: Record<string, unknown> = { name: c.name, run: run_, expect: expected };
     if (c.hint !== undefined) t.hint = c.hint;
+    if (c.hints !== undefined) t.hints = c.hints;
     tests.push(t);
   }
   return { tests, problems };
@@ -155,8 +186,9 @@ export function expectAll(o: ExpectOptions): ExpectItem[] {
       try { raw = parseYaml(readFileSync(casesPath, 'utf8')); } catch (e) { item.problems.push(`cases.yaml is not valid YAML: ${(e as Error).message}`); finish(); continue; }
       const v = validateCases(raw);
       if (!v.cases) { item.problems.push(...v.errors.map(e => `cases.yaml: ${e}`)); finish(); continue; }
-      let file: string | undefined;
-      try { file = (parseYaml(readFileSync(path.join(f.dir, 'exercise.yaml'), 'utf8')) as { file?: string } | null)?.file; } catch { /* reported below */ }
+      let meta: ExerciseYaml = null;
+      try { meta = parseYaml(readFileSync(path.join(f.dir, 'exercise.yaml'), 'utf8')) as ExerciseYaml; } catch { /* reported below */ }
+      const file = meta?.file;
       const sources = v.cases.sources ?? (file ? [file] : []);
       if (sources.length === 0) { item.problems.push('no sources: set "sources" in cases.yaml or "file" in exercise.yaml'); finish(); continue; }
       if (sources.length > 1) { item.problems.push('more than one source file is not supported yet'); finish(); continue; }
@@ -172,11 +204,20 @@ export function expectAll(o: ExpectOptions): ExpectItem[] {
       item.problems.push(...r.problems);
       item.cases = v.cases.cases.length;
       if (r.tests && r.problems.length === 0) {
-        const spec = { version: 1, sources, warnings: v.cases.warnings ?? 'error', ...(v.cases.memory ? { memory: true } : {}), tests: r.tests };
-        const next = `${JSON.stringify(spec, null, 2)}\n`;
-        const prev = existsSync(target) ? readFileSync(target, 'utf8') : undefined;
-        item.changed = prev !== next;
-        if (item.changed && !o.check) writeFileSync(target, next);
+        const spec = {
+          version: 1, sources, warnings: v.cases.warnings ?? 'error',
+          ...(v.cases.guardrail ? { guardrail: true } : {}),
+          ...(v.cases.memory ? { memory: true } : {}),
+          tests: [...r.tests, ...(v.cases.tests ?? [])],
+        };
+        const { errors } = validateTestsSpec(spec, { runsIn: meta?.runsIn, exists: rel => existsSync(path.join(f.dir, rel)) });
+        item.problems.push(...errors.map(e => `${path.basename(target)} would be invalid: ${e}`));
+        if (errors.length === 0) {
+          const next = `${JSON.stringify(spec, null, 2)}\n`;
+          const prev = existsSync(target) ? readFileSync(target, 'utf8') : undefined;
+          item.changed = prev !== next;
+          if (item.changed && !o.check) writeFileSync(target, next);
+        }
       }
       finish();
     }

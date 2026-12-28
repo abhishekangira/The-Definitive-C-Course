@@ -84,25 +84,62 @@ Next to each `tests.json` (and each variant's, and each project's `check.json`) 
 sources: [cash.c]          # optional; default: `file` in exercise.yaml
 warnings: error            # optional; default: error
 memory: true               # optional: tests.json gets the memory check (check.mjs runs ASan+UBSan+LSan, or Valgrind)
+guardrail: true            # optional, copied to tests.json: the browser runner also builds with its UBSan guardrail
 cases:
   - name: "41 cents"
     stdin: "41\n"          # optional, default ""; use double quotes for escapes
     args: ["--flag"]       # optional
-    hint: "Keep asking while the amount is not greater than 0."   # optional
+    hint: "Keep asking while the amount is not greater than 0."   # optional; or `hints` (below), not both
     timeoutMs: 2000        # optional, copied to tests.json
+tests:                     # optional: hand-written tests, see below
+  - name: "rotate() is right for every letter"
+    unit: { harness: tests/test_rotate.c }
+```
+
+A case can check error messages. Both reference builds (plain and sanitizer) must print every string on stderr,
+and only the strings are written to `expect.stderr.contains`, never the full stderr. Only `contains` is accepted.
+
+```yaml
+  - name: "no arguments: usage on stderr, exit 2"
+    stderr: { contains: ["Usage"] }
+```
+
+A case can give progressive hints in place of one `hint`:
+
+```yaml
+    hints: ["Look at `argc` first.", "Which number is it without arguments?", "`if (argc != 3) { … return 2; }`"]
+```
+
+`guardrail: true` (top level) is for browser exercises whose tests should fail on undefined behaviour:
+
+```yaml
+guardrail: true
+```
+
+`tests:` (top level) holds hand-written `unit`, `make`, `scan` and `file` tests. They are appended after the
+generated ones, unchanged and in order. A `run` test is refused there: write it as a case. Names are unique across
+both lists. At least one case is still required.
+
+```yaml
+tests:
+  - name: "rotate() is right for every letter and k from -60 to 60"
+    unit: { harness: tests/test_rotate.c }
+    hint: "What does `%` give for a negative number?"
 ```
 
 For every folder the tool builds the reference (`solution.c`; projects: `solution/<source>`) with
 `gcc -std=c17 -Wall -Wextra -pedantic -Werror -I src/runtime/c` and again with `-fsanitize=address,undefined`
-(LeakSanitizer on), runs every case on both builds and writes `{version: 1, sources, warnings, tests[{name, run, expect: {stdout, exit}, hint?}]}`
-with the real stdout and exit code. It **rejects** a solution that does not build warning-free, reports an ASan, UBSan or leak error,
-behaves differently under the sanitizers, or times out; nothing is written for a rejected folder.
+(LeakSanitizer on), runs every case on both builds and writes
+`{version: 1, sources, warnings, guardrail?, memory?, tests[{name, run, expect: {stdout, stderr?, exit}, hint? | hints?}]}`
+with the real stdout and exit code, then the hand-written `tests`. The combined file must pass `validateTestsSpec`
+(harness files exist, `make` and `file` tests only in native exercises). It **rejects** a solution that does not build warning-free, reports an ASan, UBSan or leak error,
+behaves differently under the sanitizers, never prints an expected stderr string, or times out; nothing is written for a rejected folder.
 `--check` writes nothing and exits 1 when a file would change (use it to prove the committed files are current).
 Output is deterministic: run it twice and `git status` stays clean.
 
 **Operator-restricted exercises (`scan` tests).** A hand-written `tests.json` may hold `{ "name": "...", "scan": { "function": "bit_and", "allow": ["~", "|"], "maxOps": 4 } }`
 next to `unit` tests (`src/testing/scan.ts`; rules in `tools/check/README.md`). The verifier needs nothing extra: the reference solution must pass the scan, and the
-starter must fail some check. Such a folder has no `cases.yaml`, so `exercises:expect` skips it.
+starter must fail some check. A folder with no `cases.yaml` is skipped by `exercises:expect`.
 The scan rejects the ways to hide code from it: digraphs and trigraphs (`%:` is a `#`), a backslash-newline, a second definition of the scanned
 function, and casts in the body (`(void)x;` is allowed: it narrows nothing). Report forging: a `unit` test reports through plain `@@PASS`
 lines on stdout (`src/testing/harness.ts`) and the learner's file is compiled with it, so a file that may define anything at file scope can
@@ -114,9 +151,10 @@ it is the only exercise with `unit` tests); the harness itself still trusts stdo
 forgeable, and a per-run token in the report lines (a change to `harness.ts` and `check.h`) is the real fix.
 The implicit conversion to the return type (`uint8_t`) truncates like a mask and the scan cannot see it; bitlab-lite's puzzle text says so.
 
-Scope: single-file, stdin/args/stdout/exit cases (what Module 1 uses). Unit-harness and `make` tests, stderr expectations and
-multi-file sources are still written by hand; `exercises:expect` skips a folder without `cases.yaml` (reports it as skipped, exit 0)
-so those hand-written folders do not break `--check` in CI. A mistyped `--only` or `--module` that matches nothing exits 1.
+Scope: single-file sources. Cases cover stdin, args, stdout, stderr strings and the exit code; other test kinds are
+written by hand under `tests:`. A folder with more than one source, or with hand-written tests only, has a
+hand-written `tests.json`/`check.json` and no `cases.yaml`: `exercises:expect` skips it (reports it as skipped, exit 0)
+so it does not break `--check` in CI. A mistyped `--only` or `--module` that matches nothing exits 1.
 Tests: `expect.test.ts`, fixtures in `fixtures/expect/`.
 
 ## Files

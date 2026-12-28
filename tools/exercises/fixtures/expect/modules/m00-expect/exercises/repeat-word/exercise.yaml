@@ -1,0 +1,8 @@
+id: repeat-word
+kind: ct
+title: Repeat a word
+prompt: Print the second argument as many times as the first says (at most 5). With any other number of arguments, print Usage on stderr and exit 2.
+runsIn: browser
+hints: [one, two, three]
+file: repeat.c
+variants: []
