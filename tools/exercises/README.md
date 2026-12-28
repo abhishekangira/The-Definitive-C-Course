@@ -84,7 +84,7 @@ Next to each `tests.json` (and each variant's, and each project's `check.json`) 
 sources: [cash.c]          # optional; default: `file` in exercise.yaml
 warnings: error            # optional; default: error
 memory: true               # optional: tests.json gets the memory check (check.mjs runs ASan+UBSan+LSan, or Valgrind)
-guardrail: true            # optional, copied to tests.json: the browser runner also builds with its UBSan guardrail
+guardrail: true            # optional, copied to tests.json: the tests also run with UBSan checks (browser and check.mjs)
 cases:
   - name: "41 cents"
     stdin: "41\n"          # optional, default ""; use double quotes for escapes
@@ -110,7 +110,9 @@ A case can give progressive hints in place of one `hint`:
     hints: ["Look at `argc` first.", "Which number is it without arguments?", "`if (argc != 3) { … return 2; }`"]
 ```
 
-`guardrail: true` (top level) is for browser exercises whose tests should fail on undefined behaviour:
+`guardrail: true` (top level) makes the tests fail on undefined behaviour that UBSan catches. It applies to browser
+and native exercises and projects: the browser runner uses its guardrail runtime, and `check.mjs` adds the UBSan flags
+when the compiler has them.
 
 ```yaml
 guardrail: true
@@ -118,7 +120,7 @@ guardrail: true
 
 `tests:` (top level) holds hand-written `unit`, `make`, `scan` and `file` tests. They are appended after the
 generated ones, unchanged and in order. A `run` test is refused there: write it as a case. Names are unique across
-both lists. At least one case is still required.
+both lists, and an unknown key (a typo such as `hnit`) is refused. At least one case is still required.
 
 ```yaml
 tests:
@@ -132,7 +134,7 @@ For every folder the tool builds the reference (`solution.c`; projects: `solutio
 (LeakSanitizer on), runs every case on both builds and writes
 `{version: 1, sources, warnings, guardrail?, memory?, tests[{name, run, expect: {stdout, stderr?, exit}, hint? | hints?}]}`
 with the real stdout and exit code, then the hand-written `tests`. The combined file must pass `validateTestsSpec`
-(harness files exist, `make` and `file` tests only in native exercises). It **rejects** a solution that does not build warning-free, reports an ASan, UBSan or leak error,
+(no unknown keys, harness files exist, `make` and `file` tests only in native exercises). It **rejects** a solution that does not build warning-free, reports an ASan, UBSan or leak error,
 behaves differently under the sanitizers, never prints an expected stderr string, or times out; nothing is written for a rejected folder.
 `--check` writes nothing and exits 1 when a file would change (use it to prove the committed files are current).
 Output is deterministic: run it twice and `git status` stays clean.
@@ -146,8 +148,7 @@ lines on stdout (`src/testing/harness.ts`) and the learner's file is compiled wi
 redefine `printf` (or `putchar`, `fflush`, ...) or run a constructor and forge the report, with escapes such as `\x40` hiding the `@`. For that reason
 a scan exercise sets `"exclusive": [<puzzle functions>]`: the file may then hold only `#include <stdint.h>`, definitions of those functions
 and `main` (with plain integer types), and no string or character literal anywhere, so there is nothing at file scope to redefine. Every
-puzzle body is still scanned by its own test. What remains: this protects only exercises that set `exclusive` (today only bitlab-lite;
-it is the only exercise with `unit` tests); the harness itself still trusts stdout, so any future `unit` exercise without `exclusive` is
+puzzle body is still scanned by its own test. What remains: this protects only exercises that set `exclusive` (today only bitlab-lite); the harness itself still trusts stdout, so any future `unit` exercise without `exclusive` is
 forgeable, and a per-run token in the report lines (a change to `harness.ts` and `check.h`) is the real fix.
 The implicit conversion to the return type (`uint8_t`) truncates like a mask and the scan cannot see it; bitlab-lite's puzzle text says so.
 

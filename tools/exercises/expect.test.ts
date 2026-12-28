@@ -168,6 +168,22 @@ describe('exercises:expect: guardrail, stderr, hints and hand-written tests', ()
     expect(broken(cases().replace('["Usage"]', '["Usage", "no such text"]'))).toContain('never prints "no such text" on stderr');
   });
 
+  it('rejects a stderr string that only the sanitizer build prints', () => {
+    const root = copy(r => write(r, `${REPEAT}/solution.c`, read(r, `${REPEAT}/solution.c`).replace(
+      'fprintf(stderr, "Usage: repeat N WORD\\n");',
+      '\n#ifdef __SANITIZE_ADDRESS__\n        fprintf(stderr, "Usage: repeat N WORD\\n");\n#endif\n',
+    )));
+    expect(read(root, `${REPEAT}/solution.c`)).toContain('__SANITIZE_ADDRESS__');
+    const [item] = byId(root, 'repeat-word');
+    expect(item.ok).toBe(false);
+    expect(item.problems.join('\n')).toContain('never prints "Usage" on stderr');
+    expect(read(root, `${REPEAT}/tests.json`)).toBe(committed());
+  });
+
+  it('rejects a mistyped key in a hand-written test', () => {
+    expect(broken(cases().replace('    hint: "What should', '    hnit: "What should'))).toContain('unknown key "hnit"');
+  });
+
   it('rejects a `run` entry under tests', () => {
     expect(broken(`${cases()}  - name: typed by hand\n    run: { stdin: "" }\n`)).toContain('write it as a case');
   });

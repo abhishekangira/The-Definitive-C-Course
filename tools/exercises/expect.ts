@@ -10,7 +10,7 @@
 //     sources: [cash.c]        # optional, default: `file` of exercise.yaml
 //     warnings: error          # optional, default: error
 //     memory: true             # optional: tests.json gets the memory check (check.mjs: ASan+UBSan+LSan, or Valgrind)
-//     guardrail: true          # optional: copied to tests.json (the browser runner's UBSan guardrail)
+//     guardrail: true          # optional: copied to tests.json (UBSan checks, in the browser and in check.mjs)
 //     cases:
 //       - name: 41 cents
 //         stdin: "41\n"        # optional
@@ -22,7 +22,7 @@
 //       - name: rotate is right
 //         unit: { harness: tests/test_rotate.c }
 //
-// The combined file must pass validateTestsSpec (src/testing/spec.ts) before it is written.
+// The combined file must pass validateTestsSpec (src/testing/spec.ts), warnings included, before it is written.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -210,7 +210,9 @@ export function expectAll(o: ExpectOptions): ExpectItem[] {
           ...(v.cases.memory ? { memory: true } : {}),
           tests: [...r.tests, ...(v.cases.tests ?? [])],
         };
-        const { errors } = validateTestsSpec(spec, { runsIn: meta?.runsIn, exists: rel => existsSync(path.join(f.dir, rel)) });
+        const checked = validateTestsSpec(spec, { runsIn: meta?.runsIn, exists: rel => existsSync(path.join(f.dir, rel)) });
+        // Its warnings are unknown keys: in a hand-written test that is a typo, so refuse it like one in a case.
+        const errors = [...checked.errors, ...checked.warnings];
         item.problems.push(...errors.map(e => `${path.basename(target)} would be invalid: ${e}`));
         if (errors.length === 0) {
           const next = `${JSON.stringify(spec, null, 2)}\n`;
