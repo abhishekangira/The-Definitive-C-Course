@@ -1,6 +1,6 @@
 // A module that is on disk but not released (course.yaml `available: false`) stays closed to learners and opens only through
 // `?preview=<id>`, behind a banner, with its progress kept out of the real progress document (issue 73, PR 1).
-// No shipped module is a draft yet, so this runs the real app (router, layout, gating, progress store) over the two-module
+// No shipped module is a draft yet, so this runs the real app (router, layout, gating, progress store) over the three-module
 // course in e2e/fixtures/unreleased, through a throwaway Vite server rooted there.
 import { mkdtempSync, rmSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -104,6 +104,21 @@ test.describe('an unreleased module that is on disk', () => {
     await expect(page.getByText('1/1', { exact: true })).toBeVisible();
     await expect(banner(page)).toBeVisible();
     expect(new URL(page.url()).searchParams.get('preview')).toBe('m02');
+  });
+
+  test('a draft that comes after another draft opens with its own ?preview=<id>, and only with it', async ({ page }) => {
+    const laterRow = page.getByRole('listitem').filter({ hasText: 'Later module' });
+    await page.goto(`${url}?preview=m03`);
+    await expect(page.getByText('Later lesson')).toBeVisible(); // "up next" offers it, past the closed draft
+    await page.goto(`${url}?preview=m03#/m/m03`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Later module' })).toBeVisible();
+    await page.getByRole('link', { name: /Later lesson/ }).click();
+    await expect(page.getByText('Lesson complete.')).toBeVisible();
+    await page.goto(`${url}?preview=m03`);
+    await expect(draftRow(page).getByText('Coming soon')).toBeVisible(); // the draft in between stays closed
+    await page.goto(url);
+    await expect(laterRow.getByText('Coming soon')).toBeVisible();
+    await expect(laterRow.getByRole('link')).toHaveCount(0);
   });
 
   test('keeps everything done in the preview out of the real progress document', async ({ page }) => {
