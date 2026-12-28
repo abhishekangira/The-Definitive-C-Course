@@ -114,7 +114,7 @@ export function PipelineExplorer({ children, code: codeProp, stages, session }: 
         {current && !current.ok && <DiagnosticsList diagnostics={current.diagnostics} raw={current.raw} title={tab === 'link' ? 'Linker messages' : undefined} />}
         {!busy && text && !duplicate && (
           <div className={styles.scroll} role="region" aria-label={`${label} output`} tabIndex={0}>
-            <CodeListing code={lineCount > 1500 ? text.split('\n').slice(-1500).join('\n') : text} label={label} />
+            <CodeListing code={lineCount > 1500 ? text.split('\n').slice(-1500).join('\n') : text} label={label} parentScrolls />
           </div>
         )}
       </div>

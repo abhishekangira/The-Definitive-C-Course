@@ -96,6 +96,8 @@ describe('<PipelineExplorer> tabs', () => {
     const box = host.querySelector('[role="region"]')!;
     expect(box.getAttribute('aria-label')).toBe('2. After the preprocessor output');
     expect(box.textContent).toContain('expanded by the preprocessor');
+    // The region is the one tab stop: the listing inside it does not scroll, so it must not take focus.
+    expect(host.querySelectorAll('[role="tabpanel"] [tabindex="0"]')).toHaveLength(1);
   });
 });
 
