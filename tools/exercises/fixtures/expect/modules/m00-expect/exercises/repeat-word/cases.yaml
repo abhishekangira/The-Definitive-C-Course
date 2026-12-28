@@ -1,0 +1,11 @@
+guardrail: true
+cases:
+  - name: "prints the word three times"
+    args: ["3", "hi"]
+  - name: "no arguments: usage on stderr, exit 2"
+    stderr: { contains: ["Usage"] }
+    hints: ["Look at argc first.", "Which number is it without arguments?", "if (argc != 3) { ... return 2; }"]
+tests:
+  - name: "clamp_times() stays between 0 and 5"
+    unit: { harness: tests/test_clamp.c }
+    hint: "What should a negative count do?"
