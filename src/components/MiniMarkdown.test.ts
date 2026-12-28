@@ -58,7 +58,7 @@ describe('MiniMarkdown tables', () => {
   it('leaves text that is not a table alone', () => {
     expect(html('a | b\nnot a delimiter')).toBe('<div><p>a | b not a delimiter</p></div>');
     expect(html('| a | b |\n|---|\n| 1 | 2 |')).not.toContain('<table>');
-    expect(html('```\n| a |\n|---|\n```')).toBe('<div><pre><code>| a |\n|---|</code></pre></div>');
+    expect(html('```\n| a |\n|---|\n```')).toBe('<div><pre role="group" tabindex="0" aria-label="Code"><code>| a |\n|---|</code></pre></div>');
     expect(html('`x | y` in prose')).toBe('<div><p><code>x | y</code> in prose</p></div>');
     expect(html('| a |\n|-x-|')).not.toContain('<table>');
   });

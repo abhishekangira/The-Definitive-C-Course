@@ -87,7 +87,8 @@ export function MiniMarkdown({ text, className }: { text: string; className?: st
       i++;
       while (i < lines.length && !lines[i].startsWith('```')) body.push(lines[i++]);
       i++;
-      blocks.push(<pre key={k++}><code>{body.join('\n')}</code></pre>);
+      // A long line scrolls sideways, so the box is a tab stop (axe's scrollable-region-focusable).
+      blocks.push(<pre key={k++} role="group" tabIndex={0} aria-label="Code"><code>{body.join('\n')}</code></pre>);
     } else if (/^\s*[-*] /.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\s*[-*] /.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*] /, ''));

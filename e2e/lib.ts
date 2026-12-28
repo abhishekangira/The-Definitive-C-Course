@@ -599,6 +599,14 @@ export async function expectAccessible(page: Page, what: string): Promise<void> 
   expect(serious.map(v => `${v.id}: ${v.help} (${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(', ')})`), `axe on ${what}`).toEqual([]);
 }
 
+/** The same check at phone width, where code boxes and tables overflow and must be reachable by keyboard. */
+export async function expectAccessibleOnPhone(page: Page, what: string): Promise<void> {
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectAccessible(page, `${what} at 390px`);
+  await page.setViewportSize(desktop);
+}
+
 /** The progress document in localStorage. While a draft is previewed the app writes its own document, so ask for that one. */
 export async function progressJson(page: Page, preview = false): Promise<Record<string, any>> {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), preview ? 'tdcc:v1:progress-preview' : 'tdcc:v1:progress');

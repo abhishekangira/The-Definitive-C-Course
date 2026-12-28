@@ -276,7 +276,8 @@ describe('MiniMarkdown (prompts, hints, explanations)', () => {
     const out = html([payload, '', `- ${payload}`, `1. ${payload}`, `**${payload}**`, `[${payload}](https://x.example)`, '`' + payload + '`', '```', payload, '```', '[x](https://a.example"onmouseover="alert(1))', '', table].join('\n'));
     expect(out).toContain('<table>');
     // After removing the tags MiniMarkdown itself makes, no "<" is left: everything else was escaped to text.
-    const bare = out.replace(/<\/?(div|p|ul|ol|li|strong|em|code|pre|table|thead|tbody|tr|th|td)>/g, '').replace(/<a href="[^"<>]*"( target="_blank")? rel="noreferrer">|<\/a>/g, '')
+    const bare = out.replace(/<pre role="group" tabindex="0" aria-label="Code">/g, '')
+      .replace(/<\/?(div|p|ul|ol|li|strong|em|code|pre|table|thead|tbody|tr|th|td)>/g, '').replace(/<a href="[^"<>]*"( target="_blank")? rel="noreferrer">|<\/a>/g, '')
       .replace(/<div class="md-table" role="region" tabindex="0" aria-label="[^"<>]*">/g, '');
     expect(bare).not.toContain('<');
     expect(out).not.toMatch(/ onmouseover=| onfocus=/);

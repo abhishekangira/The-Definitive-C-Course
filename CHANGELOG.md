@@ -4,6 +4,9 @@ Changes to the course that learners notice, newest first. The live site deploys 
 
 ## Unreleased
 
+### Fixed
+- **Code boxes and tables that scroll sideways on a narrow screen can now be reached with the keyboard:** Tab to one, then use the arrow keys. In a memory stepper, the left and right arrows scroll the program while it is wider than its box, instead of stepping. Long lines in "put the lines in order" exercises now wrap.
+
 ## 2026-12-27
 
 ### Added

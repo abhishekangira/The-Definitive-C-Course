@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import {
-  answerQuiz, availableModules, clickThroughModules, completeExercise, completeLesson, completeProgress, courseTitle, exerciseWithVariants, expectAccessible, previewBase, progressJson,
+  answerQuiz, availableModules, clickThroughModules, completeExercise, completeLesson, completeProgress, courseTitle, exerciseWithVariants, expectAccessible, expectAccessibleOnPhone, previewBase, progressJson,
   reachCard, seedPriorModules, setEditor, solutionOf, starterOf, unreleasedModuleIds,
 } from './lib';
 
@@ -77,6 +77,8 @@ for (const mod of modules) {
       await answerQuiz(page, mod, 'retrieval');
       await page.getByRole('button', { name: 'Finish warm-up' }).click();
       await expect(page.getByText('Warm-up done: the lessons are open.')).toBeVisible();
+      await expectAccessible(page, 'warm-up page');
+      await expectAccessibleOnPhone(page, 'warm-up page');
     });
 
     for (const lesson of mod.lessons) {
@@ -91,6 +93,7 @@ for (const mod of modules) {
             await page.emulateMedia({ colorScheme: null });
           }
         }
+        await expectAccessibleOnPhone(page, `lesson ${lesson.stem}`);
       });
     }
 
@@ -101,6 +104,7 @@ for (const mod of modules) {
         await details.locator(':scope > summary').click();
         await completeExercise(page, mod, details.locator(`[data-exercise="${id}"]`), { viewHint: i === 0 });
       }
+      await expectAccessibleOnPhone(page, 'problem set');
     });
 
     test('project', async () => {
@@ -111,6 +115,7 @@ for (const mod of modules) {
       await completeExercise(page, mod, box);
       await expect(page.getByText('Project passed.')).toBeVisible();
       await expectAccessible(page, 'project page');
+      await expectAccessibleOnPhone(page, 'project page');
     });
 
     test('checkpoint unlocks, passes, and completes the module', async () => {
@@ -119,6 +124,12 @@ for (const mod of modules) {
       await page.goto(`#/m/${mod.id}`);
       await page.getByRole('link', { name: 'Take the checkpoint' }).click();
       await answerQuiz(page, mod, 'checkpoint');
+      // Every question is answered, so the prompts and the explanations are all on the page.
+      await expectAccessibleOnPhone(page, 'checkpoint page');
+      await expectAccessible(page, 'checkpoint page (light)');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expectAccessible(page, 'checkpoint page (dark)');
+      await page.emulateMedia({ colorScheme: null });
       await page.getByRole('button', { name: 'Submit checkpoint' }).click();
       await expect(page.getByText(/Checkpoint passed/)).toBeVisible();
       await page.goto(`#/m/${mod.id}`);

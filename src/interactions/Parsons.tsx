@@ -19,6 +19,12 @@ import ps from './Parsons.module.css';
 
 interface Block { key: string; text: string; indent: number }
 
+/** A line's leading spaces become padding, so a line that wraps stays indented and never leaves a blank first row. */
+function Line({ block }: { block: Block }) {
+  const text = block.text.trimStart();
+  return <code className={ps.code} style={{ paddingLeft: `${block.indent * 2 + block.text.length - text.length}ch` }}>{text}</code>;
+}
+
 export function Parsons({ entry, files, spec, fileName, isVariant, parentId, onPassed, assessment, onGiveUp, allowTutor = true }: {
   entry: ExerciseEntry; files: Record<string, string>; spec: TestsSpec; fileName: string; isVariant: boolean; parentId?: string; onPassed: () => void; allowTutor?: boolean;
 } & AssessmentProps) {
@@ -67,7 +73,7 @@ export function Parsons({ entry, files, spec, fileName, isVariant, parentId, onP
           <ul className={ps.list}>
             {bank.map(b => (
               <li key={b.key} className={ps.block}>
-                <code className={ps.code}>{b.text}</code>
+                <Line block={b} />
                 <button type="button" className="btn btn-sm" onClick={() => setPlaced(p => [...p, b])} aria-label={`Add line: ${b.text.trim()}`}>Add <Icon name="arrow-right" /></button>
               </li>
             ))}
@@ -78,7 +84,7 @@ export function Parsons({ entry, files, spec, fileName, isVariant, parentId, onP
           <ol className={ps.list}>
             {placed.map((b, i) => (
               <li key={b.key} className={ps.block}>
-                <code className={ps.code} style={{ paddingLeft: `${b.indent * 2}ch` }}>{b.text}</code>
+                <Line block={b} />
                 <span className={ps.tools}>
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move up: ${b.text.trim()}`}><Icon name="arrow-up" /></button>
                   <button type="button" className="btn btn-sm btn-ghost" onClick={() => move(i, 1)} disabled={i === placed.length - 1} aria-label={`Move down: ${b.text.trim()}`}><Icon name="arrow-down" /></button>
