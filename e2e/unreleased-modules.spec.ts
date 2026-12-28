@@ -108,6 +108,8 @@ test.describe('an unreleased module that is on disk', () => {
 
   test('a draft that comes after another draft opens with its own ?preview=<id>, and only with it', async ({ page }) => {
     const laterRow = page.getByRole('listitem').filter({ hasText: 'Later module' });
+    await page.goto(`${url}?preview=m03`);
+    await expect(page.getByText('Later lesson')).toBeVisible(); // "up next" offers it, past the closed draft
     await page.goto(`${url}?preview=m03#/m/m03`);
     await expect(page.getByRole('heading', { level: 1, name: 'Later module' })).toBeVisible();
     await page.getByRole('link', { name: /Later lesson/ }).click();
