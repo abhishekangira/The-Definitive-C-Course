@@ -16,7 +16,10 @@ const modules = clickThroughModules();
 // A draft is built PR by PR, so its project and checkpoint may not be on disk yet. Only then, and only for a draft, are their
 // tests skipped, naming the missing path and the PR that adds it; a released module always runs them (the test below checks
 // that with a fake `exists`). The skip is decided from the files, so it stops applying by itself once they land.
-const LANDS_IN: Record<string, { project: string; checkpoint: string }> = { m03: { project: 'PR 10 of #73', checkpoint: 'PR 11 of #73' } };
+const LANDS_IN: Record<string, { project: string; checkpoint: string }> = { m03: { project: 'PR 10 of #73', checkpoint: 'PR 11 of #73' }, m04: { project: '#158', checkpoint: '#159' } };
+// Modules whose every lesson gets axe in light and dark (others: the first lesson, light). Listed by id, not by
+// `mod.preview`, so the checks don't stop the day a module is released.
+const AXE_EVERY_LESSON = new Set(['m03', 'm04']);
 type Mod = (typeof modules)[number];
 const onDisk = (mod: Mod) => (p: string) => existsSync(join(mod.base, p));
 function draftSkipReason(mod: Mod, part: 'project' | 'checkpoint', exists: (path: string) => boolean = onDisk(mod)): string | undefined {
@@ -80,9 +83,9 @@ for (const mod of modules) {
       test(`lesson: ${lesson.title}`, async () => {
         await completeLesson(page, mod, lesson.stem);
         expect((await progress()).lessons?.[lesson.id], 'lesson marked complete').toBeTruthy();
-        if (lesson === mod.lessons[0] || mod.id === 'm03') {
+        if (lesson === mod.lessons[0] || AXE_EVERY_LESSON.has(mod.id)) {
           await expectAccessible(page, `lesson ${lesson.stem} (light)`);
-          if (mod.id === 'm03') {
+          if (AXE_EVERY_LESSON.has(mod.id)) {
             await page.emulateMedia({ colorScheme: 'dark' });
             await expectAccessible(page, `lesson ${lesson.stem} (dark)`);
             await page.emulateMedia({ colorScheme: null });
