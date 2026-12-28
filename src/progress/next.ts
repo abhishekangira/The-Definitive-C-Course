@@ -2,7 +2,7 @@
 // complete, and the first step of it that is not done). The order is the module page's: warm-up, lessons, project, checkpoint.
 import { course, modules, type ModuleEntry } from '../content-runtime/course';
 import type { CourseModuleEntry } from '../content-model/types';
-import { isLessonComplete, moduleStatus } from './gating';
+import { isLessonComplete, isModuleUnlocked, moduleStatus } from './gating';
 import type { ProgressV1 } from './store';
 
 export type NextKind = 'warmup' | 'lesson' | 'project' | 'checkpoint' | 'variants' | 'done';
@@ -25,7 +25,7 @@ export const moduleLabel = (entry: CourseModuleEntry): string => (entry.number =
 export function nextStep(p: ProgressV1): NextStep {
   for (const entry of course.modules) {
     const m: ModuleEntry | undefined = modules[entry.id];
-    if (!m) break; // this module is not open (unbuilt, or not released), and so is none after it
+    if (!m || !isModuleUnlocked(p, entry.id)) continue; // closed; a previewed draft further on can still be open
     const st = moduleStatus(p, entry.id);
     if (st.complete) continue;
     const label = moduleLabel(entry);

@@ -1,5 +1,6 @@
 // Gating rules (PLAN.md §2.5), as pure functions of progress + content.
 import { course, modules, quizFor } from '../content-runtime/course';
+import { previewed } from '../content-runtime/preview';
 import type { ProgressV1, ExerciseProgress } from './store';
 
 export const CHECKPOINT_PASS = 0.8;
@@ -53,12 +54,16 @@ export function moduleStatus(p: ProgressV1, moduleId: string): ModuleStatus {
 
 /**
  * A module is unlocked when every earlier module is complete. A module the app does not open (unbuilt, or on disk but not
- * released: content-runtime/release.ts) is not in `modules`, so it is never unlocked and keeps every later module locked.
+ * released: content-runtime/release.ts) is not in `modules`, so it is never unlocked and keeps every later module locked,
+ * except one named in `?preview=`: that one skips earlier drafts, but still needs every released module before it.
  */
 export function isModuleUnlocked(p: ProgressV1, moduleId: string): boolean {
   for (const entry of course.modules) {
     if (entry.id === moduleId) return Boolean(modules[moduleId]);
-    if (!modules[entry.id]) return false; // an earlier module is not open (unbuilt, or not released)
+    if (!modules[entry.id]) { // an earlier module is not open (unbuilt, or not released)
+      if (previewed.includes(moduleId)) continue; // a previewed draft may come after another draft
+      return false;
+    }
     if (!moduleStatus(p, entry.id).complete) return false;
   }
   return false;
