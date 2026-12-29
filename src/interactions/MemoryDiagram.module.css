@@ -6,5 +6,10 @@
 .cell:last-child { border-bottom: 0; }
 .name, .value { background: none !important; border: 0 !important; padding: 0 !important; }
 .input input, .input select { font-family: var(--font-mono); min-height: 30px; padding: 0 6px; }
+.array { display: flex; flex-direction: column; gap: var(--space-2); flex-basis: 100%; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 4px; }
+.element { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 2.75rem; padding: 2px 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.index { background: none !important; border: 0 !important; padding: 0 !important; font-size: 0.75rem; color: var(--text-muted); }
+.element .input { display: flex; flex-direction: column; align-items: center; }
 .reveal { color: var(--text-muted); font-size: 0.85rem; }
 @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }

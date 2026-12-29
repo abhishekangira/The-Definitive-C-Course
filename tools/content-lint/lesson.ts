@@ -14,7 +14,7 @@ import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Code, Root, RootContent } from 'mdast';
 import { countWords, groupCards, INTERACTIONS, MEDIA, NEUTRAL } from '../../src/content-model/cards';
-import type { SampleMeta, SessionResult, SessionsFile, TraceFile } from '../../src/content-model/types';
+import type { SampleMeta, SessionResult, SessionsFile, TraceFile, TraceValue } from '../../src/content-model/types';
 import { transcriptTabs } from '../../src/components/transcript-tabs';
 import { orderCommands, sessionOrder, spStackOptions, spSteps } from '../../src/interactions/quiz-answers';
 import { isLinkerReport } from '../../src/interactions/report-questions';
@@ -24,6 +24,8 @@ import { parseFenceMeta } from '../verify/meta';
 import { discoverSessions, SESSION_CFLAGS, stepsFor, type SessionSpec } from '../verify/session';
 import { TRACE_CFLAGS } from '../trace/trace';
 import type { ModuleCtx, SiteCtx } from './context';
+import { pickStep } from '../../src/interactions/memory-answers';
+import { findVar, splitCell } from '../../src/visualizers/trace-format';
 import { attr, hasSpread, isJsx, jsxElements, line, nestedLowered, UNKNOWN, type JsxNode, type Literal } from './jsx';
 import type { Collector, FileReporter } from './messages';
 import { checkSampleMeta, type SampleInfo } from './samples';
@@ -395,6 +397,34 @@ export function spLineProblem(site: SiteCtx, sample: string, at: number): string
   return undefined;
 }
 
+/** At most this many elements in an array a memory diagram asks about: more don't fit as cells. */
+const MAX_DIAGRAM_ELEMS = 32;
+const elemCount = (v: TraceValue): number => (v.t === 'array' ? (v.len ?? v.elems.length) * (v.elems[0] ? elemCount(v.elems[0]) : 0) : 1);
+
+/**
+ * What is wrong with the `ask` of a memory diagram (<MemoryDiagram> and the quiz `md` item), judged against the stored
+ * trace step it shows. Like `spLineProblem`, silent when the trace is missing or is of other code (CI writes it later).
+ */
+export function memoryAskProblems(site: SiteCtx, sample: SampleInfo, ask: readonly string[], at: { line?: number; occurrence?: number; step?: number }): string[] {
+  const file = path.join(site.tracesRoot, `${sample.id}.json`);
+  if (!existsSync(file)) return [];
+  const trace = JSON.parse(readFileSync(file, 'utf8')) as TraceFile;
+  const trim = (code: string) => code.replace(/\n+$/, '');
+  if (trim(trace.source) !== trim(sample.code)) return [];
+  const step = pickStep(trace, at.line, at.occurrence, at.step);
+  if (!step) return [`the trace of "${sample.id}" has no such step (check \`line\`, \`occurrence\` and \`step\`)`];
+  return ask.flatMap(cell => {
+    const dot = cell.indexOf('.');
+    const parts = splitCell(cell.slice(dot + 1));
+    if (parts?.index.length) {
+      const array = findVar(step, cell.slice(0, dot + 1) + parts.name);
+      const n = array ? elemCount(array.v.value) : 0;
+      if (n > MAX_DIAGRAM_ELEMS) return [`\`${cell}\` is in an array of ${n} elements: a diagram draws at most ${MAX_DIAGRAM_ELEMS}, so trace a shorter one`];
+    }
+    return findVar(step, cell) ? [] : [`\`${cell}\` is not in the trace of "${sample.id}" where the diagram pauses (line ${step.line}): check the function, the name and the index, and that the declaration has run`];
+  });
+}
+
 const ORDER_PLATFORMS = ['linux-gcc', 'linux-clang', 'macos'] as const;
 
 /**
@@ -642,6 +672,15 @@ export function checkLesson(lesson: LoadedLesson, mod: ModuleCtx, site: SiteCtx,
         if (!ask.present && !hasSpread(node)) r.error(at, 'interaction-props', '<MemoryDiagram> needs `ask`, the cells to fill in, e.g. ask={["add.a", "main.x"]}');
         else if (ask.present && ask.value !== UNKNOWN && (!Array.isArray(ask.value) || ask.value.length === 0 || !ask.value.every(a => typeof a === 'string' && a.trim()))) {
           r.error(at, 'interaction-props', '<MemoryDiagram> `ask` must be a non-empty array of cell names');
+        } else if (Array.isArray(ask.value)) {
+          // The nested fence wins over `sample`, as in the component.
+          const ref = str(attr(node, 'sample').value);
+          const sample = (nestedLowered(node)[0]?.data?.sample as SampleInfo | undefined) ?? (ref ? mod.samples.get(ref)?.[0] : undefined);
+          const num = (name: string) => { const v = attr(node, name).value; return typeof v === 'number' ? v : undefined; };
+          const unknown = ['line', 'occurrence', 'step'].some(n => attr(node, n).value === UNKNOWN);
+          if (sample && !unknown) {
+            for (const p of memoryAskProblems(site, sample, ask.value as string[], { line: num('line'), occurrence: num('occurrence'), step: num('step') })) r.error(at, 'interaction-props', `<MemoryDiagram>: ${p}`);
+          }
         }
         break;
       }

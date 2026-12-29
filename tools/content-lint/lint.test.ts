@@ -469,6 +469,51 @@ describe('references', () => {
     expect(errorsOf(noTrace, 'sample-trace').length).toBeGreaterThanOrEqual(2); // the Stepper's fence and the MemoryDiagram that uses it
   });
 
+  describe('memory diagram cells against the stored trace', () => {
+    const fixtures = path.join(HERE, '../../src/interactions/fixtures');
+    const code = readFileSync(path.join(fixtures, 'md-arrays.c'), 'utf8');
+    const trace = readFileSync(path.join(fixtures, 'md-arrays.trace.json'), 'utf8');
+    const stored = 'src/generated/traces/md-arrays.json';
+    const quiz = `${M1}/quizzes/checkpoint.yaml`;
+    const diagram = (ask: string[], source = code, line = 5) =>
+      `<MemoryDiagram line={${line}} ask={${JSON.stringify(ask)}}>\n\n\`\`\`c id=md-arrays trace predict=none\n${source}\`\`\`\n\n</MemoryDiagram>`;
+    const lint = (ask: string[], more: Record<string, Edit> = { [stored]: trace }, source?: string, line?: number) =>
+      lintGoodWith({ [frames]: sub(/<MemoryDiagram [^>]*\/>/, diagram(ask, source, line)), ...more });
+    const cellErrors = (r: LintResult) => errorsOf(r, 'interaction-props', '02-frames.mdx');
+
+    it('accepts cells that are in the step', () => {
+      expect(cellErrors(lint(['main.a[2]', 'main.g[1][0]', 'main.word[3]', 'show.a[1]', 'main.n']).result)).toEqual([]);
+    });
+
+    it('names each path that is not in it, with the file and line', () => {
+      const { result, dir } = lint(['main.a[3]', 'main.a[2]', 'main.late[0]', 'main.nothing']);
+      const errors = cellErrors(result);
+      expect(errors.map(e => /`([^`]+)` is not in the trace/.exec(e.message)?.[1])).toEqual(['main.a[3]', 'main.late[0]', 'main.nothing']);
+      expect(errors[0].line).toBe(lineOf(path.join(dir, frames), '<MemoryDiagram'));
+    });
+
+    it('reports an array of more than 32 elements', () => {
+      expect(cellErrors(lint(['main.big[0]']).result)[0].message).toContain('array of 40 elements');
+    });
+
+    it('reports a line the program never pauses on', () => {
+      expect(cellErrors(lint(['main.a[0]'], { [stored]: trace }, code, 2).result)[0].message).toContain('has no such step');
+    });
+
+    it('says nothing without a trace, or when the trace is of other code', () => {
+      expect(cellErrors(lint(['main.a[3]'], {}).result)).toEqual([]);
+      expect(cellErrors(lint(['main.a[3]'], { [stored]: trace }, code.replace('99', '98')).result)).toEqual([]);
+    });
+
+    it('checks the cells of a quiz md item too', () => {
+      const item = sub('  sample: fx-cp-frames\n  line: 5\n  items: ["triple.n", "triple.result"]', '  sample: md-arrays\n  line: 5\n  items: ["main.a[3]"]');
+      const { result, dir } = lint(['main.a[2]'], { [stored]: trace, [quiz]: item });
+      const errors = errorsOf(result, 'quiz-schema', 'checkpoint.yaml');
+      expect(errors.map(e => e.message).join()).toContain('`main.a[3]` is not in the trace');
+      expect(errors[0].line).toBe(lineOf(path.join(dir, quiz), 'items: ["main.a[3]"]'));
+    });
+  });
+
   it('checks <Animation id> against animations/ and public/animations/', () => {
     const lesson = `${M1}/lessons/01-hello.mdx`;
     const ghost = lintGoodWith({ [lesson]: sub('<Animation id="a01-demo" />', '<Animation id="a99-ghost" />') }).result;
