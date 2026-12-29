@@ -2,7 +2,7 @@
 // toolchain in Node) for the bytes of a uint32_t in both orders (the big-endian order is built in C with shifts).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { compileWasm, runWasm } from '../../tools/shared/wasm-node';
-import { asciiColumn, hexByte, parseCodePoint, toBytes, utf8Bytes } from './bytes';
+import { arrayLayout, asciiColumn, hexByte, parseCodePoint, textLayout, toBytes, utf8Bytes } from './bytes';
 
 const C = `#include <stdint.h>
 #include <stdio.h>
@@ -72,5 +72,44 @@ describe('asciiColumn and parseCodePoint', () => {
     expect(parseCodePoint('U+20AC')).toBe(0x20AC);
     expect(parseCodePoint('0x41')).toBe(0x41);
     expect(parseCodePoint('  ')).toBeNull();
+  });
+});
+
+describe('textLayout', () => {
+  const bytes = (text: string, size?: number) => textLayout(text, size).cells.map(c => hexByte(c.byte)).join(' ');
+  it('stores the text and its NUL', () => {
+    expect(bytes('hello')).toBe('68 65 6C 6C 6F 00');
+    expect(textLayout('hello')).toMatchObject({ length: 5, size: 6, needed: 6, fits: true });
+    expect(textLayout('hello').cells.map(c => c.char).join('')).toBe('hello\\0');
+    expect(bytes('')).toBe('00');
+    expect(textLayout('')).toMatchObject({ length: 0, size: 1 });
+  });
+  it('groups the bytes of one character', () => {
+    expect(bytes('é')).toBe('C3 A9 00');
+    const l = textLayout('é');
+    expect(l).toMatchObject({ length: 2, size: 3 });
+    expect(l.cells.map(c => c.group)).toEqual([{ char: 'é', bytes: 2, first: true }, { char: 'é', bytes: 2, first: false }, undefined]);
+  });
+  it('fills the rest of a bigger buffer with unused zeros', () => {
+    expect(bytes('cat', 8)).toBe('63 61 74 00 00 00 00 00');
+    expect(textLayout('cat', 8)).toMatchObject({ length: 3, size: 8 });
+    expect(textLayout('cat', 8).cells.map(c => c.kind)).toEqual(['text', 'text', 'text', 'nul', 'unused', 'unused', 'unused', 'unused']);
+  });
+  it('says when the text does not fit, and stays inside the buffer', () => {
+    const l = textLayout('hello', 5);
+    expect(l).toMatchObject({ size: 5, needed: 6, fits: false });
+    expect(l.cells).toHaveLength(5);
+  });
+});
+
+describe('arrayLayout', () => {
+  it('puts element i at i times the element size', () => {
+    expect(arrayLayout(5, 4).map(c => c.offset)).toEqual([0, 4, 8, 12, 16]);
+    expect(arrayLayout(5, 4)[1]).toEqual({ index: 1, offset: 4 });
+  });
+  it('starts row 1 right after row 0', () => {
+    const cells = arrayLayout(6, 4, 3);
+    expect(cells.map(c => c.offset)).toEqual([0, 4, 8, 12, 16, 20]);
+    expect(cells[3]).toEqual({ index: 3, offset: 12, row: 1, col: 0 });
   });
 });
