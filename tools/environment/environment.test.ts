@@ -27,10 +27,14 @@ printf '#!/bin/sh\\n%s\\n' "$body" > "$out"; chmod +x "$out"`;
 tool(fakes, 'gcc', compiler('${FAKE_GCC_VERSION:-gcc (Ubuntu 13.3.0-6ubuntu2) 13.3.0}'));
 tool(fakes, 'gcc-14', compiler('gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04) 14.2.0'));
 tool(fakes, 'clang-22', compiler('Ubuntu clang version 22.1.8'));
-tool(fakes, 'lldb-22', '[ "$1" = --version ] && { echo "lldb version 22.1.8"; exit 0; }; echo "stop reason = breakpoint 1.1"');
+// FAKE_GDB_ASLR / FAKE_LLDB_ASLR: personality() is blocked, so lldb launches only with disable-aslr turned off.
+tool(fakes, 'lldb-22', `[ "$1" = --version ] && { echo "lldb version 22.1.8"; exit 0; }
+[ -n "$FAKE_LLDB_BROKEN" ] && { echo "error: process launch failed"; exit 1; }
+case "$*" in *"target.disable-aslr false"*) ;; *) [ -n "$FAKE_GDB_ASLR$FAKE_LLDB_ASLR" ] && { echo "error: personality set failed: Operation not permitted"; exit 1; };; esac
+echo "stop reason = breakpoint 1.1"`);
 tool(fakes, 'gdb', `[ "$1" = --version ] && { echo "GNU gdb (Ubuntu 15.0.50.20240403-0ubuntu1) 15.0.50.20240403-git"; exit 0; }
 case "$*" in *python*) [ -n "$FAKE_GDB_NO_PYTHON" ] && { echo "Python scripting is not supported in this copy of GDB."; exit 1; }; echo tdcc-42;;
-*) [ -n "$FAKE_GDB_ASLR" ] && echo "warning: Error disabling address space randomization: Operation not permitted"; echo "Breakpoint 1, main () at ok.c:1";; esac`);
+*) [ -n "$FAKE_GDB_ASLR" ] && echo "warning: Error disabling address space randomization: Operation not permitted"; [ -n "$FAKE_GDB_NO_STOP" ] || echo "Breakpoint 1, main () at ok.c:1";; esac`);
 tool(fakes, 'valgrind', `[ "$1" = --version ] && { echo valgrind-3.22.0; exit 0; }
 for last; do :; done
 case "$last" in */leak) [ -n "$FAKE_VALGRIND_MISS" ] && exit 0; echo "definitely lost: 64 bytes in 1 blocks"; exit 99;; esac
@@ -199,7 +203,9 @@ describe('portable environment setup', () => {
   it.each([
     ['a sanitizer that misses a heap overflow', { FAKE_ASAN_MISS: '1' }, /AddressSanitizer \(gcc\) catching a heap overflow failed/],
     ['valgrind that misses a leak', { FAKE_VALGRIND_MISS: '1' }, /valgrind finding a leak failed/],
-    ['gdb that cannot disable address randomisation', { FAKE_GDB_ASLR: '1' }, /GDB cannot disable address space randomization/],
+    ['gdb that cannot reach a breakpoint where randomisation is blocked', { FAKE_GDB_ASLR: '1', FAKE_GDB_NO_STOP: '1' }, /GDB reaching a breakpoint failed/],
+    ['lldb that cannot launch even with randomisation left on', { FAKE_GDB_ASLR: '1', FAKE_LLDB_BROKEN: '1' }, /LLDB reaching a breakpoint failed/],
+    ['lldb blocked from turning randomisation off while gdb is not', { FAKE_LLDB_ASLR: '1' }, /LLDB reaching a breakpoint failed/],
     ['gdb without Python', { FAKE_GDB_NO_PYTHON: '1' }, /GDB Python failed/],
     ['a plain gcc that is not gcc 13 (the verifier and tools/trace call gcc)', { FAKE_GCC_VERSION: 'gcc (Debian 14.2.0-19) 14.2.0' }, /Missing or incompatible gcc \(/],
     ['a GCC override that is not gcc 13', { GCC: 'gcc-14' }, /Missing or incompatible gcc-14/],
@@ -209,6 +215,28 @@ describe('portable environment setup', () => {
     expect(r.stderr).toMatch(message);
     expect(r.stdout).not.toContain('Ready');
     expect(r.status).toBe(1);
+  });
+  it('doctor warns, records it and stays Ready when only turning off address randomisation is blocked', () => {
+    const r = doctor({ FAKE_GDB_ASLR: '1' });
+    expect(r.stderr).toContain('CI is the authority');
+    expect(r.stdout).toMatch(/^aslr: blocked /m);
+    expect(r.stdout).toMatch(/^Ready: /m);
+    expect(r.status).toBe(0);
+    expect(doctor().stdout).not.toContain('aslr:');
+  });
+  it('setup ends in state: ready and keeps the limit in the status file when randomisation is blocked', () => {
+    const bin = mkdtempSync(path.join(scratch, 'aslr-'));
+    tool(bin, 'npm', 'exit 0');
+    const cache = path.join(bin, 'environment');
+    const r = spawnSync(process.execPath, [path.join(here, 'cli.mjs'), 'setup', '--host'], {
+      encoding: 'utf8', env: { ...process.env, GCC: '', CLANG22: '', LLDB22: '', FAKE_GDB_ASLR: '1',
+        PATH: `${bin}:${fakes}:${process.env.PATH}`, TDCC_ENVIRONMENT_CACHE: cache },
+    });
+    expect(r.status).toBe(0);
+    const status = readFileSync(path.join(cache, 'status.txt'), 'utf8');
+    expect(status).toMatch(/^aslr: blocked /m);
+    expect(status).toMatch(/^native: ready$/m);
+    expect(status).toMatch(/^state: ready$/m);
   });
   it('doctor accepts any Node 22, even below package.json engines, without a warning', () => {
     const r = doctor({ FAKE_NODE: 'v22.22.0' });
