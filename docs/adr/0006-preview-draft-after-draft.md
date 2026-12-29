@@ -1,6 +1,6 @@
 # 0006: A previewed draft skips earlier drafts, not earlier released modules
 
-Status: Accepted (2026-12-29, PR #PRNUM)
+Status: Accepted (2026-12-29, PR #179)
 
 Replaces one rule of [0004](0004-unreleased-modules.md), the last sentence of its point 2: "the earlier modules must be complete". The rest of 0004 still stands.
 
