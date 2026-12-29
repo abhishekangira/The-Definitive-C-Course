@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { TraceFile } from '../src/content-model/types';
-import { availableModules, codeStartXs, reachCard, ROOT } from './lib';
+import { availableModules, codeStartXs, completeProgress, reachCard, ROOT } from './lib';
 
 const mod = availableModules().find(m => m.id === 'm01')!;
 const lesson = mod.lessons.find(l => l.stem === '04-functions-and-scope')!;
@@ -38,4 +38,19 @@ test('the Module 1 Stepper lines up the code of lines 9 and 10 (and every other 
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => listing.evaluate(e => e.scrollLeft), { message: 'ArrowRight scrolls the listing' }).toBeGreaterThan(0);
   await expect(counter).toHaveText(before!);
+});
+
+test('a current line longer than its box does not widen the page on a phone', async ({ page }) => {
+  // The Module 2 checkpoint's memory diagram pauses on a long printf line.
+  const upTo = availableModules().filter(m => m.id === 'm01' || m.id === 'm02');
+  const lessons = Object.fromEntries(upTo.flatMap(m => m.lessons.map(l => [l.id, { completedAt: new Date().toISOString() }])));
+  const done = { ...completeProgress(upTo), lessons };
+  await page.context().addInitScript(j => { try { if (!localStorage.getItem('tdcc:v1:progress')) localStorage.setItem('tdcc:v1:progress', j); } catch { /* no storage */ } }, JSON.stringify(done));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('#/m/m02/checkpoint');
+  const listing = page.locator('[data-quiz-item="cp-bytes"] ol[aria-label="Program"]');
+  await expect(listing.locator('li[aria-current="step"]')).toBeVisible();
+  expect(await listing.evaluate(e => e.scrollWidth > e.clientWidth), 'the listing overflows').toBe(true);
+  const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(scroll, 'the page does not scroll sideways').toBeLessThanOrEqual(client);
 });

@@ -13,6 +13,7 @@ import remarkMdx from 'remark-mdx';
 import remarkFrontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import type { Root } from 'mdast';
+import type { TraceFile } from '../../src/content-model/types';
 import { afterAll, describe, expect, it } from 'vitest';
 import remarkCourse from '../mdx/remark-course';
 import { countWords } from '../../src/content-model/cards';
@@ -490,6 +491,21 @@ describe('references', () => {
       const errors = cellErrors(result);
       expect(errors.map(e => /`([^`]+)` is not in the trace/.exec(e.message)?.[1])).toEqual(['main.a[3]', 'main.late[0]', 'main.nothing']);
       expect(errors[0].line).toBe(lineOf(path.join(dir, frames), '<MemoryDiagram'));
+    });
+
+    it('reports a row of a two-dimensional array, which gets no input', () => {
+      expect(cellErrors(lint(['main.g[1]']).result).map(e => e.message)).toEqual([expect.stringContaining('`main.g[1]` is a whole row')]);
+      expect(cellErrors(lint(['main.a']).result)).toEqual([]);
+    });
+
+    it('reports a global variable, which the diagram does not draw', () => {
+      // The same trace with main's `n` moved to the globals.
+      const t = JSON.parse(trace) as TraceFile;
+      for (const s of t.steps) for (const f of s.stack) {
+        s.globals.push(...f.vars.filter(v => v.name === 'n'));
+        f.vars = f.vars.filter(v => v.name !== 'n');
+      }
+      expect(cellErrors(lint(['n'], { [stored]: JSON.stringify(t) }).result)[0].message).toContain('`n` is a global variable');
     });
 
     it('reports an array of more than 32 elements', () => {

@@ -421,7 +421,11 @@ export function memoryAskProblems(site: SiteCtx, sample: SampleInfo, ask: readon
       const n = array ? elemCount(array.v.value) : 0;
       if (n > MAX_DIAGRAM_ELEMS) return [`\`${cell}\` is in an array of ${n} elements: a diagram draws at most ${MAX_DIAGRAM_ELEMS}, so trace a shorter one`];
     }
-    return findVar(step, cell) ? [] : [`\`${cell}\` is not in the trace of "${sample.id}" where the diagram pauses (line ${step.line}): check the function, the name and the index, and that the declaration has run`];
+    const hit = findVar(step, cell);
+    if (!hit) return [`\`${cell}\` is not in the trace of "${sample.id}" where the diagram pauses (line ${step.line}): check the function, the name and the index, and that the declaration has run`];
+    if (hit.frameIndex < 0) return [`\`${cell}\` is a global variable: a diagram draws only the stack frames, so it has no input to fill`];
+    if (parts?.index.length && hit.v.value.t === 'array') return [`\`${cell}\` is a whole row, which has no input of its own: index down to one element`];
+    return [];
   });
 }
 

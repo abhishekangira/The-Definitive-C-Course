@@ -1,5 +1,7 @@
-.listing { list-style: none; margin: 0; padding: var(--space-2) 0; background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-family: var(--font-mono); font-size: 14px; line-height: 1.55; }
-.line { display: block; white-space: nowrap; border-left: 3px solid transparent; }
+/* position: relative keeps the hidden "(current line)" text (absolutely positioned) inside the scroll box; without it, a
+   long current line widens the whole page. */
+.listing { position: relative; list-style: none; margin: 0; padding: var(--space-2) 0; background: var(--bg-code); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-family: var(--font-mono); font-size: 14px; line-height: 1.55; }
+.line { display: block; min-width: max-content; white-space: nowrap; border-left: 3px solid transparent; }
 /* One width for every number: --digits (set by CodeListing, at least 3) digits plus both paddings. Under the global
    box-sizing: border-box (styles/base.css) a min-width of just 3ch had the padding taken out of it, so line 10 came out
    wider than line 9 and pushed its code one character right. */
