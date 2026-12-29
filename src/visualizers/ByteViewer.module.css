@@ -21,7 +21,17 @@
 .scroll { position: relative; overflow-x: auto; max-width: 100%; padding: 4px; }
 .line { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-end; gap: var(--space-2); width: max-content; }
 .line li { margin: 0; }
+.scroll::-webkit-scrollbar { height: 12px; }
+.scroll::-webkit-scrollbar-track { background: var(--bg-sunken); border-radius: 6px; }
+.scroll::-webkit-scrollbar-thumb { background: var(--control); border: 3px solid var(--bg-sunken); border-radius: 6px; }
 .textCell { min-width: 56px; }
+.offset { white-space: nowrap; }
+/* Narrow cells on a phone, so "hello" and its NUL fit without scrolling. */
+@media (max-width: 480px) {
+  .textCell { min-width: 40px; padding-inline: var(--space-1, 4px); }
+  .textCell .addr { font-size: 0.7rem; }
+  .scroll .line { gap: 4px; }
+}
 .char { font-family: var(--font-mono); font-size: 0.85rem; white-space: pre; }
 .nul { border: 2px dashed var(--data); background: var(--data-soft); }
 .unused { border-style: dotted; background: var(--bg-elev); color: var(--text-muted); }

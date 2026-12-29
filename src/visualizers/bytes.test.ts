@@ -2,7 +2,7 @@
 // toolchain in Node) for the bytes of a uint32_t in both orders (the big-endian order is built in C with shifts).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { compileWasm, runWasm } from '../../tools/shared/wasm-node';
-import { arrayLayout, asciiColumn, hexByte, parseCodePoint, textLayout, toBytes, utf8Bytes } from './bytes';
+import { arrayLayout, asciiColumn, cLiteral, hexByte, parseCodePoint, textLayout, toBytes, utf8Bytes } from './bytes';
 
 const C = `#include <stdint.h>
 #include <stdio.h>
@@ -94,6 +94,17 @@ describe('textLayout', () => {
     expect(bytes('cat', 8)).toBe('63 61 74 00 00 00 00 00');
     expect(textLayout('cat', 8)).toMatchObject({ length: 3, size: 8 });
     expect(textLayout('cat', 8).cells.map(c => c.kind)).toEqual(['text', 'text', 'text', 'nul', 'unused', 'unused', 'unused', 'unused']);
+  });
+  it('keeps the characters after a NUL inside the text, and only pads after the closing one', () => {
+    const l = textLayout('ab\0cd', 9);
+    expect(l.cells.map(c => c.kind)).toEqual(['text', 'text', 'nul', 'text', 'text', 'nul', 'unused', 'unused', 'unused']);
+    expect(l.cells.map(c => c.char)).toEqual(['a', 'b', '\\0', 'c', 'd', '\\0', '', '', '']);
+    expect(l.length).toBe(2);
+  });
+  it('writes a C literal', () => {
+    expect(cLiteral('ab\0' + '12')).toBe('"ab\\00012"');
+    expect(cLiteral('a"b\\c\n\x01')).toBe('"a\\"b\\\\c\\n\\001"');
+    expect(cLiteral('??=é')).toBe('"?\\?=é"');
   });
   it('says when the text does not fit, and stays inside the buffer', () => {
     const l = textLayout('hello', 5);

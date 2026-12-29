@@ -39,6 +39,13 @@ describe('ByteViewer mode="text"', () => {
     expect([read('length'), read('size')]).toEqual(['5', '5']);
     expect(all('[data-cell]')).toHaveLength(0);
   });
+  it('shows the characters after a NUL inside the text, with a valid C literal', () => {
+    render(createElement(ByteViewer, { mode: 'text', text: 'ab\0cd', size: 9 }));
+    expect(all('[data-kind="text"]').map(c => c.getAttribute('data-cell'))).toEqual(['0', '1', '3', '4']);
+    expect(all('[data-kind="unused"]')).toHaveLength(3);
+    expect(host.textContent).toContain('char s[9] = "ab\\000cd";');
+    expect(host.textContent).toContain('after the closing \\0');
+  });
   it('has no input when fixed', () => {
     render(createElement(ByteViewer, { mode: 'text', text: 'cat', fixed: true }));
     expect(all('input')).toHaveLength(0);
@@ -57,6 +64,11 @@ describe('ByteViewer mode="array"', () => {
     expect(read('offset')).toBe('12');
     expect(all('[data-byte]').map(c => c.getAttribute('data-byte'))).toEqual(['02', '01', '00', '00']);
     expect(host.textContent).not.toContain('address');
+  });
+  it('keeps every digit of a long long written as a string', () => {
+    render(createElement(ByteViewer, { mode: 'array', type: 'long long', values: ['9223372036854775807'] }));
+    expect(host.querySelector('[data-cell="0"]')!.textContent).toContain('9223372036854775807');
+    expect(all('[data-byte]').map(c => c.getAttribute('data-byte'))).toEqual(['FF', 'FF', 'FF', 'FF', 'FF', 'FF', 'FF', '7F']);
   });
   it('draws a one-dimensional array once, with offsets in steps of the element size', () => {
     render(createElement(ByteViewer, { mode: 'array', values: [10, -1], type: 'short' }));

@@ -56,10 +56,19 @@ export function textLayout(text: string, size?: number): TextLayout {
   const length = firstNul === -1 ? stored.length : firstNul;
   const cells = Array.from({ length: capacity }, (_, index): TextCell => {
     const c = stored[index] ?? { byte: 0, char: '' };
-    const kind = index > length ? 'unused' : c.byte === 0 ? 'nul' : 'text';
+    // `stored.length` is the NUL the initializer adds. A NUL typed inside the text does not end what gets stored.
+    const kind = index > stored.length ? 'unused' : c.byte === 0 ? 'nul' : 'text';
     return { ...c, index, kind, char: c.byte === 0 ? (kind === 'nul' ? '\\0' : '') : c.char };
   });
   return { cells, length, size: capacity, needed, fits: needed <= capacity };
+}
+
+const C_ESCAPES: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\t': '\\t', '\n': '\\n', '\r': '\\r' };
+
+/** The text as a C string literal. Other control characters are three octal digits, so a digit after one stays a digit. */
+export function cLiteral(text: string): string {
+  const body = [...text].map(ch => C_ESCAPES[ch] ?? (ch < ' ' || ch === '\x7F' ? `\\${ch.charCodeAt(0).toString(8).padStart(3, '0')}` : ch)).join('');
+  return `"${body.replace(/\?(?=\?)/g, '?\\')}"`; // no trigraphs
 }
 
 export interface ArrayCell { index: number; offset: number; row?: number; col?: number }

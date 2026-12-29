@@ -2,7 +2,7 @@
 // with a little/big-endian switch; in UTF-8 mode, the bytes of one code point; in text mode, a string in its buffer;
 // in array mode, the elements of a 1D or 2D array and their offsets. Neutral: a card never ends with it.
 import { useId, useState } from 'react';
-import { arrayLayout, asciiColumn, binByte, hexByte, parseCodePoint, textLayout, toBytes, utf8Bytes, type ArrayCell, type Endian, type TextCell } from './bytes';
+import { arrayLayout, asciiColumn, binByte, cLiteral, hexByte, parseCodePoint, textLayout, toBytes, utf8Bytes, type ArrayCell, type Endian, type TextCell } from './bytes';
 import { hex, limits, parseNumber, toBits, type Width } from './numbers';
 import styles from './ByteViewer.module.css';
 
@@ -15,8 +15,8 @@ export interface ByteViewerProps {
   text?: string;
   /** Text mode: the buffer's capacity in bytes. Without it the buffer is just big enough for the text and its NUL. */
   size?: number;
-  /** Array mode: the elements, in memory order. */
-  values?: number[];
+  /** Array mode: the elements, in memory order. Write a `long long` beyond 2^53 as a string, or it is rounded. */
+  values?: (number | string)[];
   /** Array mode: the element type. These have the same size in the browser and on every 64-bit target. */
   type?: ElementType;
   /** Array mode: draw a two-dimensional array with this many columns. */
@@ -200,7 +200,7 @@ function TextBytes({ text: initial, size, fixed }: { text: string; size?: number
               })}
             </ol>
           </div>
-          {layout.size > layout.needed && <p className={styles.caption}>The bytes after <code>\0</code> are unused and hold <code>00</code>: <code>char s[{layout.size}] = {JSON.stringify(text)};</code> fills every byte the text does not need with zero.</p>}
+          {layout.size > layout.needed && <p className={styles.caption}>The bytes after the closing <code>\0</code> are unused and hold <code>00</code>: <code>char s[{layout.size}] = {cLiteral(text)};</code> fills every byte the text does not need with zero.</p>}
         </>
       )}
     </div>
@@ -209,20 +209,38 @@ function TextBytes({ text: initial, size, fixed }: { text: string; size?: number
 
 const place = (c: ArrayCell) => (c.row === undefined ? `[${c.index}]` : `[${c.row}][${c.col}]`);
 
-function ArrayBytes({ values, type, cols }: { values: number[]; type: ElementType; cols?: number }) {
+function wholeNumber(v: number | string): bigint {
+  const n = typeof v === 'string' ? parseNumber(v) : BigInt(v);
+  if (n === null) throw new Error(`ByteViewer: "${v}" is not a whole number`);
+  return n;
+}
+
+/** Scrolls element `index` into sight inside each of its own boxes (both views), without moving the page. */
+function reveal(root: Element, index: number) {
+  for (const el of root.querySelectorAll(`[data-cell="${index}"]`)) {
+    const box = el.closest('[role="region"]')!;
+    const outer = box.getBoundingClientRect();
+    const inner = el.getBoundingClientRect();
+    if (inner.left < outer.left) box.scrollLeft -= outer.left - inner.left + 4;
+    else if (inner.right > outer.right) box.scrollLeft += inner.right - outer.right + 4;
+  }
+}
+
+function ArrayBytes({ values, type, cols }: { values: (number | string)[]; type: ElementType; cols?: number }) {
   const width = ELEMENT_WIDTH[type];
   const elementSize = width / 8;
   const cells = arrayLayout(values.length, elementSize, cols);
   const [selected, setSelected] = useState(0);
   const cell: ArrayCell | undefined = cells[selected];
-  const bits = values.map(v => toBits(BigInt(v), width));
+  const bits = values.map(v => toBits(wholeNumber(v), width));
   const shown = bits.map(b => String(BigInt.asIntN(width, b)));
   const element = (c: ArrayCell, name: string) => (
     <button type="button" className={`${styles.cell} ${styles.element}`} data-cell={c.index} aria-pressed={c.index === selected}
-      aria-label={`Element ${name}, offset ${c.offset}, value ${shown[c.index]}`} onClick={() => setSelected(c.index)}>
+      aria-label={`Element ${name}, offset ${c.offset}, value ${shown[c.index]}`}
+      onClick={e => { setSelected(c.index); reveal(e.currentTarget.closest('[data-view="array"]')!, c.index); }}>
       <span className={styles.addr}>{name}</span>
       <span className={styles.hexv}>{shown[c.index]}</span>
-      <span className={styles.addr}>offset {c.offset}</span>
+      <span className={`${styles.addr} ${styles.offset}`}>offset {c.offset}</span>
     </button>
   );
   const rows = cols ? Array.from({ length: Math.ceil(cells.length / cols) }, (_, r) => cells.slice(r * cols, (r + 1) * cols)) : [];
