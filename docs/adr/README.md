@@ -14,6 +14,7 @@ One file per decision that the code alone does not explain: what was decided, th
 | [0003](0003-google-drive-sync.md) | Optional progress sync to the learner's Google Drive app-data folder, with no backend |
 | [0004](0004-unreleased-modules.md) | A module `course.yaml` does not release stays out of the app; `?preview=` opens it, with progress kept apart |
 | [0005](0005-native-sessions.md) | Native sessions (`modules/<mNN>/sessions/<id>/`): real linker, sanitizer, Valgrind, `make`, gdb and lldb output, run twice on Linux gcc and clang, with macOS from Targets |
+| [0006](0006-preview-draft-after-draft.md) | A draft opened with `?preview=` skips earlier drafts, but not earlier released modules (replaces one rule of 0004) |
 
 Template:
 
