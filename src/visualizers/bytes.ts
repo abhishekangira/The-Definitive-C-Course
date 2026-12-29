@@ -37,3 +37,46 @@ export function parseCodePoint(text: string): number | null {
   const first = t.codePointAt(0);
   return first === undefined ? null : first;
 }
+
+export interface TextCell { index: number; byte: number; kind: 'text' | 'nul' | 'unused'; char: string; group?: { char: string; bytes: number; first: boolean } }
+export interface TextLayout { cells: TextCell[]; length: number; size: number; needed: number; fits: boolean }
+
+const ESCAPES: Record<number, string> = { 9: '\\t', 10: '\\n', 13: '\\r' };
+
+/** The bytes of `char s[size] = "text";`: the UTF-8 bytes, the NUL, then zeros. Never more than `size` cells. */
+export function textLayout(text: string, size?: number): TextLayout {
+  const encoder = new TextEncoder();
+  const chars = [...text].map(char => ({ char, bytes: [...encoder.encode(char)] }));
+  const stored: Omit<TextCell, 'index' | 'kind'>[] = chars.flatMap(({ char, bytes }) => bytes.map((byte, i) => bytes.length === 1
+    ? { byte, char: byte >= 0x20 && byte <= 0x7E ? char : ESCAPES[byte] ?? '' }
+    : { byte, char: '', group: { char, bytes: bytes.length, first: i === 0 } }));
+  const needed = stored.length + 1;
+  const capacity = size ?? needed;
+  const firstNul = stored.findIndex(c => c.byte === 0);
+  const length = firstNul === -1 ? stored.length : firstNul;
+  const cells = Array.from({ length: capacity }, (_, index): TextCell => {
+    const c = stored[index] ?? { byte: 0, char: '' };
+    // `stored.length` is the NUL the initializer adds. A NUL typed inside the text does not end what gets stored.
+    const kind = index > stored.length ? 'unused' : c.byte === 0 ? 'nul' : 'text';
+    return { ...c, index, kind, char: c.byte === 0 ? (kind === 'nul' ? '\\0' : '') : c.char };
+  });
+  return { cells, length, size: capacity, needed, fits: needed <= capacity };
+}
+
+const C_ESCAPES: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\t': '\\t', '\n': '\\n', '\r': '\\r' };
+
+/** The text as a C string literal. Other control characters are three octal digits, so a digit after one stays a digit. */
+export function cLiteral(text: string): string {
+  const body = [...text].map(ch => C_ESCAPES[ch] ?? (ch < ' ' || ch === '\x7F' ? `\\${ch.charCodeAt(0).toString(8).padStart(3, '0')}` : ch)).join('');
+  return `"${body.replace(/\?(?=\?)/g, '?\\')}"`; // no trigraphs
+}
+
+export interface ArrayCell { index: number; offset: number; row?: number; col?: number }
+
+/** Where each element of an array starts, in bytes from the array's start; with `cols`, its row and column too. */
+export function arrayLayout(count: number, elementSize: number, cols?: number): ArrayCell[] {
+  return Array.from({ length: count }, (_, index) => ({
+    index, offset: index * elementSize,
+    ...(cols ? { row: Math.floor(index / cols), col: index % cols } : {}),
+  }));
+}
