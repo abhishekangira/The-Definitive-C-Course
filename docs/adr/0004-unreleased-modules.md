@@ -1,6 +1,6 @@
 # 0004: Unreleased modules stay out of the app; `?preview=` opens them
 
-Status: Accepted (2026-10-20, issue #73, PR 1 of the Module 3 stack)
+Status: Superseded by 0006 (only the last sentence of point 2; the rest stands). Accepted 2026-10-20, issue #73, PR 1 of the Module 3 stack
 
 ## Context
 `available` in `content/course.yaml` was read only by `lint:content` and by the e2e helper. The app registered every `content/modules/*/module.yaml` on disk, so the day a half-built Module 3 was merged, every learner who had finished Module 2 could open it. Module 3 is delivered as a stack of pull requests that are merged one at a time, so a draft will sit on `main` for weeks. The same registry keyed exercises by folder name across modules, so a draft's `exercises/cash/` would also have replaced Module 1's.
