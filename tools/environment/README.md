@@ -72,9 +72,11 @@ then checked with `settings set target.disable-aslr false`, without which it can
 anything there. `doctor` warns and prints `aslr: blocked`, which setup copies into
 `status.txt` next to `state: ready`. Addresses then vary between runs, so CI is the authority
 for recorded GDB and LLDB output. Reproduced with a seccomp filter on `personality()`:
-`trace --check`, `verify:exercises` and the rest of `npm test` passed, while the lldb
-sessions and `m03-report-crash` in `verify --check` and the native-session test in
-`npm test` failed. Never commit session output recorded there.
+`trace --check`, `verify:exercises` and the rest of `npm test` passed, while the lldb sessions
+and the stack-overflow ones (`m03-crash`, `m03-report-crash`, gdb included) in `verify --check`
+and the native-session test in `npm test` failed. Never commit session output recorded there.
+After a run with randomisation blocked, delete `.cache/verify` and `.cache/verify-test` before
+trusting a run where it isn't: cached gdb sessions keep the warning.
 
 `env` runs a command with `LC_ALL=C` and `umask 022`; in the container as your uid/gid,
 with only the checkout (and a worktree's main `.git`) mounted at its real path, `HOME=/tmp`,
