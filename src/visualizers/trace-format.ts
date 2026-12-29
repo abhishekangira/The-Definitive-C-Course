@@ -29,17 +29,33 @@ function printable(c: number): string {
   return '?';
 }
 
-/** Finds a variable by "frame.name" (frame = function name, innermost match first) or "name" (innermost). */
+/** `a[2]` or `g[1][0]`: the variable's name and its indexes (none for a plain name). */
+export function splitCell(text: string): { name: string; index: number[] } | null {
+  const m = /^([A-Za-z_]\w*)((?:\[\d+\])*)$/.exec(text);
+  return m && { name: m[1], index: [...m[2].matchAll(/\d+/g)].map(d => Number(d[0])) };
+}
+
+/**
+ * Finds a variable by "frame.name" (frame = function name, innermost match first) or "name" (innermost).
+ * The name may pick one element of an array (`main.a[2]`): it comes back as a variable of its own, named `a[2]`.
+ */
 export function findVar(step: TraceStep, path: string): { frameIndex: number; v: TraceVar } | null {
-  const [fn, name] = path.includes('.') ? path.split('.', 2) : [null, path];
+  const [fn, rest] = path.includes('.') ? path.split('.', 2) : [null, path];
+  const cell = splitCell(rest);
+  if (!cell) return null;
+  const found = (frameIndex: number, v: TraceVar) => {
+    let value: TraceValue | undefined = v.value;
+    for (const i of cell.index) value = value?.t === 'array' ? value.elems[i] : undefined;
+    return value ? { frameIndex, v: cell.index.length ? { ...v, name: rest, value } : v } : null;
+  };
   for (let i = step.stack.length - 1; i >= 0; i--) {
     const f = step.stack[i];
     if (fn && f.func !== fn) continue;
-    const v = f.vars.find(x => x.name === name);
-    if (v) return { frameIndex: i, v };
+    const v = f.vars.find(x => x.name === cell.name);
+    if (v) return found(i, v);
   }
-  const g = step.globals.find(x => x.name === name);
-  return g ? { frameIndex: -1, v: g } : null;
+  const g = step.globals.find(x => x.name === cell.name);
+  return g ? found(-1, g) : null;
 }
 
 /** Steps that are worth predicting: the next line is not simply the following line (calls, returns, loops). */

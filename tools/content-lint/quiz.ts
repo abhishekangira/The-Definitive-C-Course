@@ -26,7 +26,7 @@ import { parseFenceMeta } from '../verify/meta';
 import type { ModuleCtx, SiteCtx } from './context';
 import { moduleNumber } from './context';
 import { discoverSessions, stepsFor } from '../verify/session';
-import { checkExerciseRef, checkSampleRef, notLinkerReports, orderProblems, spLineProblem, STAGES, storedSessions } from './lesson';
+import { checkExerciseRef, checkSampleRef, memoryAskProblems, notLinkerReports, orderProblems, spLineProblem, STAGES, storedSessions } from './lesson';
 import type { Collector, FileReporter } from './messages';
 import { checkSampleMeta, type SampleInfo } from './samples';
 import { YamlFile } from './yaml-file';
@@ -240,6 +240,10 @@ function checkItem(c: ItemCtx): { exerciseKind?: string } {
       if (type === 'md') {
         const cells = item.items;
         if (!Array.isArray(cells) || cells.length === 0 || !cells.every(text)) err('items', 'quiz-schema', 'md items need `items`: the cells to fill in, e.g. ["add.a", "main.x"]');
+        else {
+          const traced = text(sample) ? mod.samples.get(sample)?.[0] : undefined;
+          if (traced && Number.isInteger(item.line)) for (const p of memoryAskProblems(site, traced, cells as string[], { line: item.line as number })) err('items', 'quiz-schema', p);
+        }
       }
       forbid('choices', 'the answers come from the gdb trace');
       forbid('answer', 'the answers come from the gdb trace');
