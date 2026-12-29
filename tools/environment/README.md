@@ -62,8 +62,19 @@ no rebuild, socket permission change or daemon restart is needed.
 `doctor` checks the commands the tools call (`GCC`, default `gcc`, and plain `gcc` too;
 `CLANG22`; `LLDB22`) and Node (major 22; older fails, newer warns), then with a timeout on each probe compiles
 with gcc and clang under ASan+UBSan, needs ASan to catch a heap overflow and valgrind to
-find a leak, stops GDB (failing on `Error disabling address space randomization`) and LLDB
-at a breakpoint, and runs GDB's Python. It prints `Ready` only when all of that passed.
+find a leak, stops GDB and LLDB at a breakpoint, and runs GDB's Python. It prints `Ready` only when
+all of that passed.
+
+One limit is a warning instead of a failure: a sandbox that blocks `personality()`, so GDB
+reports `Error disabling address space randomization` (Codex, even with
+`seccomp=unconfined` on the container). GDB must still reach the breakpoint, and LLDB is
+then checked with `settings set target.disable-aslr false`, without which it cannot launch
+anything there. `doctor` warns and prints `aslr: blocked`, which setup copies into
+`status.txt` next to `state: ready`. Addresses then vary between runs, so CI is the authority
+for recorded GDB and LLDB output. Reproduced with a seccomp filter on `personality()`:
+`trace --check`, `verify:exercises` and the rest of `npm test` passed, while the lldb
+sessions and `m03-report-crash` in `verify --check` and the native-session test in
+`npm test` failed. Never commit session output recorded there.
 
 `env` runs a command with `LC_ALL=C` and `umask 022`; in the container as your uid/gid,
 with only the checkout (and a worktree's main `.git`) mounted at its real path, `HOME=/tmp`,

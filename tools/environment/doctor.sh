@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Proves the CI toolchain works here: versions first (`--versions` stops there), then real compiles, sanitizers that
 # catch a bug, valgrind that finds a leak, and both debuggers. Checks the commands the tools actually call: GCC
-# (default gcc), CLANG22 (clang-22), LLDB22 (lldb-22). Installs nothing. Prints Ready only when every check passed.
+# (default gcc), CLANG22 (clang-22), LLDB22 (lldb-22). Installs nothing. Prints Ready only when every check passed; a
+# sandbox that only blocks turning off address randomisation passes with a warning and an `aslr: blocked` line.
 set -euo pipefail
 umask 022
 export LC_ALL=C
@@ -68,11 +69,21 @@ probe 'valgrind finding a leak' fail 'definitely lost: 64 bytes' valgrind --leak
 probe 'valgrind on a clean program' 0 'ERROR SUMMARY: 0 errors' valgrind --leak-check=full --error-exitcode=99 "$scratch/plain"
 probe "$clang debug build" 0 '' "$clang" -g "$scratch/ok.c" -o "$scratch/debug"
 probe 'GDB reaching a breakpoint' 0 'Breakpoint 1, main' gdb -q -nx -batch -ex 'break main' -ex run "$scratch/debug"
-# gdb still stops at the breakpoint when the sandbox blocks personality(); it only warns, and addresses then vary.
+# A sandbox may block personality(), which the debuggers use to turn off address randomisation (Codex does, whatever
+# Docker's seccomp option says). gdb then only warns and still stops at the breakpoint; lldb refuses to launch unless
+# told to leave randomisation on. That alone is a warning: everything else works, and CI records the debugger output.
+aslr_off=()
 if grep -q 'Error disabling address space randomization' "$scratch/out.log"; then
-  cat "$scratch/out.log" >&2
-  fail 'GDB cannot disable address space randomization here (seccomp or ptrace limits); its sessions would differ from CI.'
+  aslr_off=(-o 'settings set target.disable-aslr false')
 fi
 probe 'GDB Python' 0 '^tdcc-42$' gdb -q -nx -batch -ex 'python print("tdcc-" + str(6 * 7))'
-probe 'LLDB reaching a breakpoint' 0 'stop reason = breakpoint' "$lldb" -b -x -o 'breakpoint set --name main' -o run -o 'process kill' "$scratch/debug"
+probe 'LLDB reaching a breakpoint' 0 'stop reason = breakpoint' "$lldb" -b -x "${aslr_off[@]}" -o 'breakpoint set --name main' -o run -o 'process kill' "$scratch/debug"
+if (( ${#aslr_off[@]} )); then
+  echo 'aslr: blocked (debugger addresses vary between runs; CI is the authority for recorded output)'
+  cat >&2 <<'W'
+warning: this sandbox does not let GDB or LLDB turn off address space randomization. Recorded GDB and LLDB output may
+differ here, and CI is the authority for it. LLDB launches a program only after `settings set target.disable-aslr false`,
+so `verify --check` (lldb sessions, stack-overflow output) and the native-session test in `npm test` fail here.
+W
+fi
 echo 'Ready: GCC and Clang with sanitizers, valgrind, GDB (with Python) and LLDB passed functional checks.'
