@@ -92,6 +92,8 @@ export interface ExerciseMeta {
   parsons?: { distractors: string[]; indent: boolean; accepted?: string[] };
   /** Stdin shown pre-filled in the run panel. */
   sampleStdin?: string;
+  /** Shows the browser exercise's arguments field, pre-filled with these words. */
+  sampleArgs?: string[];
 }
 
 // ---------- tests (tests.json / check.json; shared with tools/check/check.mjs) ----------

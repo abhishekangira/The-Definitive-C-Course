@@ -12,7 +12,7 @@ export interface MetaProblems {
 export type VerifiedMeta = ExerciseMeta & { parsons?: { distractors: string[]; indent: boolean; accepted?: string[] } };
 
 const KINDS: ExerciseKind[] = ['ct', 'fb', 'pa', 'lt'];
-const KNOWN = ['id', 'kind', 'title', 'prompt', 'runsIn', 'hints', 'file', 'variants', 'parsons', 'sampleStdin'];
+const KNOWN = ['id', 'kind', 'title', 'prompt', 'runsIn', 'hints', 'file', 'variants', 'parsons', 'sampleStdin', 'sampleArgs'];
 const SUGGEST: Record<string, string> = { 'runs-in': 'runsIn', runs_in: 'runsIn', hint: 'hints', variant: 'variants', 'sample-stdin': 'sampleStdin' };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -53,6 +53,14 @@ export function validateExerciseMeta(raw: unknown, expectedId: string, opts: Met
   else if (opts.variant && raw.variants.length) p.errors.push('a variant cannot have variants of its own ("variants" must be [])');
   if (raw.file !== undefined && !(nonEmpty(raw.file) && /\.c$/.test(raw.file))) p.errors.push('"file" must be a .c file name');
   if (raw.sampleStdin !== undefined && typeof raw.sampleStdin !== 'string') p.errors.push('"sampleStdin" must be a string');
+  if (raw.sampleArgs !== undefined) {
+    if (raw.runsIn !== 'browser' || (raw.kind !== 'ct' && raw.kind !== 'fb')) {
+      p.errors.push('"sampleArgs" is only supported on browser CT and FB exercises');
+    }
+    if (!Array.isArray(raw.sampleArgs) || !raw.sampleArgs.every(arg => nonEmpty(arg) && !/\s/.test(arg))) {
+      p.errors.push('"sampleArgs" must be a list of non-empty strings without whitespace');
+    }
+  }
 
   if (raw.kind === 'pa') {
     const pa = raw.parsons;

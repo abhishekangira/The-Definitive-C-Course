@@ -45,6 +45,18 @@ needs a harness keeps its own `tests/`. Its learner file is its own `tests.json`
   check and print a progress code that verifies. Projects whose `exercise.yaml` says `runsIn: browser` (M1, M2) are
   additionally run in the browser toolchain, with only the first source from `starter/` and `solution/`.
 
+## Arguments for Run
+
+For a browser CT or FB exercise that uses command-line arguments, add `sampleArgs: ["3", "hi"]` to
+`exercise.yaml`. Quote numbers so YAML reads them as strings. The field splits on whitespace, so each
+sample argument must be a non-empty string without whitespace. Use `sampleArgs: []` to show an
+empty field. Each variant sets its own sample arguments.
+
+The field feeds **Run**. Test cases still get their own `run.args`. Use sample arguments (and
+`sampleStdin`, when needed) that make the reference solution exit with status 0. The lesson
+click-through checks that exit status. The browser sets `argv[0]` to `main`, and Run uses the same
+`guardrail` setting as the tests.
+
 ## Parsons exercises
 
 `solution.c` is the canonical program: **one block per non-blank line**, in order. `exercise.yaml` adds:

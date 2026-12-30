@@ -16,6 +16,7 @@
 .field { display: flex; flex-direction: column; gap: var(--space-1); font-weight: 500; font-size: 0.9375rem; }
 .field textarea, .field input[type="text"], .field input[type="number"] { font-weight: 400; resize: vertical; }
 .mono { font-family: var(--font-mono); font-size: 14px; }
+.command { overflow-wrap: anywhere; }
 .choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .choices legend { font-weight: 500; margin-bottom: var(--space-2); padding: 0; }
 .choice {
