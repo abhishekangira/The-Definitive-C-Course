@@ -1,0 +1,140 @@
+---
+id: m04-l1
+title: Arrays
+minutes: 40
+summary: Declare and walk a fixed-length array, pass it to a function with its length, and diagnose an out-of-range index.
+---
+
+## One block of elements
+
+An array holds elements of a single type in one contiguous block of memory. The declaration `int a[5] = {1, 2};` makes room for five integers, gives the first two values, and sets the remaining three to zero. The first element is `a[0]` and the last is `a[4]`. The length stays fixed throughout the array's lifetime.
+
+<Analogy
+  js="Array"
+  c="int a[5]"
+  breaksDown="A C array has a fixed length and a single element type. You keep track of the length yourself. C forbids assigning or returning a whole array."
+/>
+
+Select an element to see its bytes and offset from the start of the block. Then predict what the program prints after it fills the remaining slots.
+
+<ByteViewer mode="array" type="int" values={[1, 2, 0, 0, 0]} />
+
+```c id=m04-array-fill
+#include <stdio.h>
+
+int main(void) {
+    int a[5] = {1, 2};
+    for (int i = 2; i < 5; i++) {
+        a[i] = 2 * a[i - 1];
+    }
+    for (int i = 0; i < 5; i++) {
+        printf("%d\n", a[i]);
+    }
+    return 0;
+}
+```
+
+## Count elements with sizeof
+
+Recall from [Widths and sizeof](#/m/m02/02-widths-and-sizeof) that type sizes can vary by platform and that `%zu` prints the `size_t` result of `sizeof`.
+
+Where the array itself is in scope, `sizeof a` measures the whole block and `sizeof a[0]` measures one element. Dividing the first by the second gives the element count. Predict all three numbers and see which ones change on 64-bit Linux or Mac.
+
+```c id=m04-long-count platform predict64="On a 64-bit Linux or Mac machine, what does the same program print?"
+#include <stdio.h>
+
+int main(void) {
+    long a[5] = {0};
+    printf("%zu %zu %zu\n", sizeof a, sizeof a[0], sizeof a / sizeof a[0]);
+    return 0;
+}
+```
+
+## Pass the length too
+
+When you pass an array to a function with a parameter like `int a[]`, the function gets where the array starts. The function needs the length as a separate parameter, as in `void clear_first(int a[], int n)`. The caller can work out `n` where it has the whole array.
+
+Here `count` tries to measure the array from inside the function. Use the warning to explain the result.
+
+<CompilerError
+  question="Why does this calculation fail to count the elements?"
+  options={[
+    "`sizeof` can only measure a single element",
+    "The parameter holds the array's starting location, so `sizeof a` measures that location value",
+    "The array's elements are still waiting to be initialised",
+    "`size_t` is too small to hold the number of elements",
+  ]}
+  answer={1}
+  fix={false}
+  explain="Inside count, sizeof a measures the parameter that holds the array's starting location. Pass the element count to the function separately."
+>
+
+```c id=m04-param-size predict=none expect=warning warn=-Wsizeof-array-argument platform predict64=none reason="the size of the start of an array is 4 bytes in the browser and 8 on 64-bit, and card 2 already asked about sizes"
+#include <stdio.h>
+
+size_t count(int a[]) {
+    return sizeof a / sizeof a[0];
+}
+
+int main(void) {
+    int days[7] = {0};
+    printf("%zu\n", count(days));
+    return 0;
+}
+```
+
+</CompilerError>
+
+## Follow a write back to the caller
+
+Recall from [Functions and scope](#/m/m01/04-functions-and-scope) that an `int` parameter receives a copy of the caller's value. Here the copy tells `clear_first` where `scores` starts. Each write through `a[i]` changes an element of `scores`, so the caller sees the changes.
+
+The diagram and compiler show the parameter type as `int *`, a spelling you'll learn about in Module 6. The diagram pauses just before the third write. Fill in the three elements, the loop counter, and the parameter.
+
+<MemoryDiagram ask={['main.scores[0]', 'main.scores[1]', 'main.scores[2]', 'clear_first.i', 'clear_first.a']} line={5} occurrence={3}>
+
+```c id=m04-clear trace predict=none
+#include <stdio.h>
+
+void clear_first(int a[], int n) {
+    for (int i = 0; i < n; i++) {
+        a[i] = 0;
+    }
+}
+
+int main(void) {
+    int scores[4] = {7, 8, 9, 10};
+    clear_first(scores, 3);
+    printf("%d %d\n", scores[0], scores[3]);
+    return 0;
+}
+```
+
+</MemoryDiagram>
+
+## Find the first invalid index
+
+With five elements, index 5 lands one element past the end. C adds no bounds check to reject that index. Reading there is [undefined behaviour](#/m/m01/01-hello-compiled-world), so you might get a meaningless value, a crash, or a run that appears normal.
+
+As in [Sanitizers](#/m/m03/04-sanitizers), look for the first line in your own code in the AddressSanitizer report. Use the stored run to diagnose where the check failed.
+
+<CompilerError
+  session="m04-asan-total"
+  stage="run"
+  fix={false}
+  question="What went wrong on that line?"
+  options={[
+    "The sum grew too large for an integer",
+    "The loop read one element past the end of the caller's array",
+    "The caller left the array uninitialised",
+    "The function returned before the loop could finish",
+  ]}
+  answer={1}
+  explain="The test i <= n lets the loop run with i equal to n. For n elements, the final valid index is n - 1."
+/>
+
+## Fix a loop's stopping point
+
+A readings program reports one measurement too many. Run it with the supplied input and fix the loop so that it reports and adds each reading once.
+
+<Exercise id="m04-fix-last-reading" />

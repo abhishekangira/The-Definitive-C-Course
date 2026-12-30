@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "sources": [
+    "step-changes.c"
+  ],
+  "warnings": "error",
+  "guardrail": true,
+  "tests": [
+    {
+      "name": "five days",
+      "run": {
+        "stdin": "4000\n7500\n6200\n8100\n5400\n"
+      },
+      "expect": {
+        "stdout": "Steps: Steps: Steps: Steps: Steps: day 1 to 2: 3500\nday 2 to 3: -1300\nday 3 to 4: 1900\nday 4 to 5: -2700\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "every day the same",
+      "run": {
+        "stdin": "10\n10\n10\n10\n10\n"
+      },
+      "expect": {
+        "stdout": "Steps: Steps: Steps: Steps: Steps: day 1 to 2: 0\nday 2 to 3: 0\nday 3 to 4: 0\nday 4 to 5: 0\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "always one more",
+      "run": {
+        "stdin": "1\n2\n3\n4\n5\n"
+      },
+      "expect": {
+        "stdout": "Steps: Steps: Steps: Steps: Steps: day 1 to 2: 1\nday 2 to 3: 1\nday 3 to 4: 1\nday 4 to 5: 1\n",
+        "exit": 0
+      }
+    }
+  ]
+}

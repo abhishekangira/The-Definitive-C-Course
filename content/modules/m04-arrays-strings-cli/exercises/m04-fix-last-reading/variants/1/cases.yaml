@@ -1,0 +1,8 @@
+guardrail: true
+cases:
+  - name: "five days"
+    stdin: "4000\n7500\n6200\n8100\n5400\n"
+  - name: "every day the same"
+    stdin: "10\n10\n10\n10\n10\n"
+  - name: "always one more"
+    stdin: "1\n2\n3\n4\n5\n"

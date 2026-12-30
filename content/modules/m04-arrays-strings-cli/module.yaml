@@ -1,0 +1,28 @@
+id: m04
+number: 4
+title: "Arrays, Strings & the Command Line"
+why: >-
+  In C you keep track of how many elements an array holds and where a string ends.
+  You'll use those skills to build a command-line tool and use AddressSanitizer to catch memory mistakes.
+hours: 10
+weeks: 2
+time: { lessons: 3.9, problemSet: 2.25, project: 2.25, variants: 0.6, quizCheckpoint: 1 }
+lessonsRunIn: browser
+projectRunsIn: native
+successCriteria:
+  - { sc: SC3, level: D }
+  - { sc: SC7, level: D }
+  - { sc: SC4, level: D }
+resources:
+  - title: "Beej's Guide to C Programming (v0.11)"
+    detail: 'Chapter 6 "Arrays", chapter 7 "Strings", and chapter 18 "The Outside Environment"'
+    url: https://beej.us/guide/bgc/html/split/
+  - title: "Effective C (2nd ed.), Robert C. Seacord"
+    detail: 'Chapter 7 "Characters and Strings"'
+lessons:
+  - 01-arrays
+problemSet: []
+project: cipher
+coreExercises: [m04-fix-last-reading]
+retrieval:
+  sources: [m01, m02, m03]

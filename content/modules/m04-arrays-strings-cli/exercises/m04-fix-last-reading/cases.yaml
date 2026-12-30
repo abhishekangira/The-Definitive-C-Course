@@ -1,0 +1,8 @@
+guardrail: true
+cases:
+  - name: "six readings"
+    stdin: "12\n15\n11\n14\n13\n16\n"
+  - name: "all readings are zero"
+    stdin: "0\n0\n0\n0\n0\n0\n"
+  - name: "readings below zero"
+    stdin: "-4\n2\n-7\n0\n3\n-1\n"
