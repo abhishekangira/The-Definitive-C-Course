@@ -93,7 +93,7 @@ off address randomisation, as on the CI runner, which has no seccomp filter. No
 into `.cache/environment/ubuntu-<hash>` and installs what the Dockerfile installs, as a normal
 user inside bubblewrap; change both together. It takes about a minute and 2.7 GB. `env` runs a
 command there like the Docker one: only the checkout (and a worktree's main `.git`) at its real
-path, your uid, a fresh `/tmp`, a read-only root and only the variables listed below. It uses the
+path, your uid, a fresh `/tmp`, a read-only root and only the variables listed above and the proxy ones. It uses the
 host's network.
 
 It exists because Codex's Docker uses the `vfs` driver, which keeps a full copy of the image per
@@ -128,7 +128,8 @@ CI; CI stays the authority for generated output. macOS (Apple clang, `leaks`) ru
 ## Network, proxies and certificates
 
 A fresh build needs the base registry, the Ubuntu mirrors, apt.llvm.org, nodejs.org,
-registry.npmjs.org and Playwright's CDN; a reused image needs only npm. Docker itself gives
+registry.npmjs.org and Playwright's CDN; the folder needs cdimage.ubuntu.com instead of a
+base registry. A reused image or folder needs only npm. Docker itself gives
 containers and builds the proxies in `~/.docker/config.json` (`proxies`); setup forwards
 `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` (either case) only when that config doesn't, and
 never changes the container network. Setup reports which hop failed: the daemon's pull of

@@ -190,6 +190,15 @@ describe('portable environment setup', () => {
     expect(m.stderr).toContain('rerun this check with them');
     expect(existsSync(path.join(dir, 'docker.log'))).toBe(false);
   });
+  it('a failed folder build gives the real error as the reason, not the warnings apt prints on every build', () => {
+    const dir = mkdtempSync(path.join(scratch, 'build-'));
+    tool(dir, 'bwrap', 'exit 0');
+    tool(dir, 'curl', 'echo "W: chown to root:adm of file /var/log/apt/term.log failed - OpenLog (22: Invalid argument)"; echo "curl: (23) No space left on device" >&2; exit 23');
+    expect(cli(dir, `${dir}:${process.env.PATH}`, 'setup', '--folder').status).toBe(1);
+    const status = readFileSync(path.join(dir, 'status.txt'), 'utf8');
+    expect(status).toContain('reason: Building the toolchain folder failed: curl: (23) No space left on device (log:');
+    expect(existsSync(path.join(dir, `${folder}.partial`))).toBe(false);
+  });
   it('doctor and env never build a missing or outdated folder', () => {
     const missing = prepared(`backend: folder\nfolder: ${folder}\nnative: ready\nstate: ready\n`);
     tool(missing, 'bwrap', 'exit 0');

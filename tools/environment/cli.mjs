@@ -177,7 +177,8 @@ function buildFolder(target) {
     '/bin/bash', path.join(here, 'install-folder.sh'), partial, playwright, ...(ca ? [ca] : [])]);
   if (result.status !== 0) {
     removeFolder(partial);
-    const error = readFileSync(log, 'utf8').split('\n').filter(l => /curl: \(|^E: |error:|FAILED/i.test(l)).slice(-3).join(' / ');
+    // apt's `W: chown … failed` is on every build here, so warnings are never the reason.
+    const error = readFileSync(log, 'utf8').split('\n').filter(l => !/^W: /.test(l) && /curl: \(|^E: |error:|FAILED|denied|No space left/i.test(l)).slice(-3).join(' / ');
     throw new Error(`Building the toolchain folder failed: ${error || 'see the output above'} (log: ${path.relative(root, log)}).`);
   }
   renameSync(partial, target);
