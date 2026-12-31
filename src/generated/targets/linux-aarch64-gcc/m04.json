@@ -20,6 +20,24 @@
         "target": "linux-aarch64-gcc"
       }
     },
+    "m04-cat": {
+      "hash": "e4279387b0f66aee",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "ba\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
     "m04-clear": {
       "hash": "576b49bd44e8ea6b",
       "result": {
@@ -34,6 +52,69 @@
           "signal": null,
           "stderr": "",
           "stdout": "0 10\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-eq-literal": {
+      "hash": "f82c97266b1c466b",
+      "result": {
+        "compile": {
+          "diagnostics": [
+            {
+              "col": 16,
+              "file": "main.c",
+              "flag": "-Waddress",
+              "line": 5,
+              "message": "comparison with string literal results in unspecified behavior",
+              "severity": "warning"
+            }
+          ],
+          "ok": true,
+          "raw": "main.c: In function ‘main’:\nmain.c:5:16: warning: comparison with string literal results in unspecified behavior [-Waddress]\n    5 |     if (answer == \"yes\") {\n      |                ^~\n"
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "different\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-eq-literal-fixed": {
+      "hash": "ad57113f8835bcd7",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "equal\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-hello-size": {
+      "hash": "dc79d19024700635",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "6 5\n"
         },
         "target": "linux-aarch64-gcc"
       }
@@ -86,6 +167,78 @@
           "signal": null,
           "stderr": "",
           "stdout": "2\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-same": {
+      "hash": "6dd11a78dc2a290d",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "0 1\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-snprintf-cut": {
+      "hash": "70580842eb78208a",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "Montgom 10\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-strlen-wrap": {
+      "hash": "18275437483e0970",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "1\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-utf8-length": {
+      "hash": "7ad58db29103cdf3",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "1 2\n"
         },
         "target": "linux-aarch64-gcc"
       }
