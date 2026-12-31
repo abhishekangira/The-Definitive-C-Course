@@ -293,5 +293,5 @@ describe('the released course (content/course.yaml, not the fixture)', () => {
     expect(unlocked(complete('m01', 'm02'), 'm03')).toBe(true);
     expect(unlocked(complete('m01', 'm02'), 'm04')).toBe(false);
     expect(unlocked(complete('m01', 'm02', 'm03'), 'm04')).toBe(false);
-  });
+  }, 30_000); // it loads every lesson: about 1 s alone, but over 5 s beside the compiler tests on a busy runner
 });
