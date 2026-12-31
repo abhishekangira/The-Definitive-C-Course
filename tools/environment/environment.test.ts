@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { dockerConfigProxies, image, lockHash, proxyArgs, selectBackend } from './cli.mjs';
+import { bwrapArgs, dockerConfigProxies, folder, image, lockHash, proxyArgs, selectBackend } from './cli.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const absent = { hostReady: false, dockerReady: false, canInstall: false, forceContainer: false, forceHost: false };
@@ -76,6 +76,24 @@ describe('portable environment setup', () => {
   it('honours an explicit host/container choice', () => {
     expect(selectBackend({ ...absent, hostReady: true, dockerReady: true, forceContainer: true })).toBe('container');
     expect(selectBackend({ ...absent, dockerReady: true, forceHost: true })).toBe('host');
+  });
+  it('prefers the toolchain folder to Docker, but not to a ready host or an explicit choice', () => {
+    expect(selectBackend({ ...absent, folderReady: true, dockerReady: true })).toBe('folder');
+    expect(selectBackend({ ...absent, folderReady: true, hostReady: true })).toBe('host');
+    expect(selectBackend({ ...absent, folderReady: true, dockerReady: true, forceContainer: true })).toBe('container');
+    expect(selectBackend({ ...absent, folderReady: true, hostReady: true, forceFolder: true })).toBe('folder');
+    expect(() => selectBackend({ ...absent, dockerReady: true, forceFolder: true, folderError: 'no bwrap' })).toThrow(/user namespaces: no bwrap/);
+  });
+  it('runs in the folder with a read-only root, a clean environment and the checkout at its real path', () => {
+    const args = bwrapArgs('/r', '/s', { gitDir: '/main/.git', exists: () => false, environment: { CI: '1', GH_TOKEN: 'secret' } });
+    const text = args.join(' ');
+    expect(text).toContain('--clearenv');
+    expect(text).toContain('--setenv CI 1');
+    expect(text).not.toContain('secret');
+    expect(text).toContain('--bind /s /tmp');
+    // bwrap creates the mount points in the root, so it can turn read-only only after the last bind.
+    expect(args.indexOf('--remount-ro')).toBeGreaterThan(args.lastIndexOf('--bind'));
+    expect(text).toContain('--bind /main/.git /main/.git');
   });
   it('forwards only the proxy variables the Docker config does not already give, and never switches networks', () => {
     expect(proxyArgs({}, '-e')).toEqual([]);
@@ -155,6 +173,38 @@ describe('portable environment setup', () => {
     const m = cli(missing, missing, 'run', 'true');
     expect(m.stderr).toContain(`The prepared image ${image} is missing. Run npm run setup`);
     expect(readFileSync(path.join(missing, 'docker.log'), 'utf8')).toBe(`image inspect ${image}\n`);
+  });
+  it('a prepared folder that a command sandbox blocks asks for expanded permissions, not a rebuild', () => {
+    const dir = prepared(`backend: folder\nfolder: ${folder}\nnative: ready\nnpm: ready ${lockHash}\nstate: ready\n`);
+    mkdirSync(path.join(dir, folder));
+    tool(dir, 'bwrap', 'echo "bwrap: setting up uid map: Read-only file system" >&2; exit 1'); // seen in Codex, 2026-12-31
+    const r = cli(dir, dir, 'run', 'true');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('setting up uid map: Read-only file system');
+    expect(r.stderr).toContain("don't rebuild it");
+    expect(r.stderr).toContain('expanded permissions');
+    const m = spawnSync('/bin/bash', [path.join(here, 'cloud-maintain.sh')], {
+      encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, TDCC_ENVIRONMENT_CACHE: dir },
+    });
+    expect(m.status).toBe(1);
+    expect(m.stderr).toContain('rerun this check with them');
+    expect(existsSync(path.join(dir, 'docker.log'))).toBe(false);
+  });
+  it('a failed folder build gives the real error as the reason, not the warnings apt prints on every build', () => {
+    const dir = mkdtempSync(path.join(scratch, 'build-'));
+    tool(dir, 'bwrap', 'exit 0');
+    tool(dir, 'curl', 'echo "W: chown to root:adm of file /var/log/apt/term.log failed - OpenLog (22: Invalid argument)"; echo "curl: (23) No space left on device" >&2; exit 23');
+    expect(cli(dir, `${dir}:${process.env.PATH}`, 'setup', '--folder').status).toBe(1);
+    const status = readFileSync(path.join(dir, 'status.txt'), 'utf8');
+    expect(status).toContain('reason: Building the toolchain folder failed: curl: (23) No space left on device (log:');
+    expect(existsSync(path.join(dir, `${folder}.partial`))).toBe(false);
+  });
+  it('doctor and env never build a missing or outdated folder', () => {
+    const missing = prepared(`backend: folder\nfolder: ${folder}\nnative: ready\nstate: ready\n`);
+    tool(missing, 'bwrap', 'exit 0');
+    expect(cli(missing, missing, 'doctor').stderr).toMatch(/prepared toolchain folder \S+ is missing\. Run npm run setup/);
+    const old = prepared('backend: folder\nfolder: ubuntu-0000000000000000\nnative: ready\nstate: ready\n');
+    expect(cli(old, old, 'doctor').stderr).toContain(`setup prepared ubuntu-0000000000000000, but tools/environment or the Playwright version now give ${folder}`);
   });
   it('cloud-maintain.sh only checks: a missing image fails it and nothing is built', () => {
     const dir = prepared(`backend: container\nimage: ${image}\nnative: ready\nnpm: ready ${lockHash}\nstate: ready\n`);

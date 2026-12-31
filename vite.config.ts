@@ -78,7 +78,8 @@ export default defineConfig({
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 },
   // Never pre-bundle the compiler: it locates its .wasm files relative to its own URL.
   optimizeDeps: { exclude: ['@yowasp/clang'] },
-  server: { fs: { allow: ['.'] } },
+  // .cache can hold a whole Ubuntu (tools/environment, the folder backend): watching it can exhaust the inotify limit.
+  server: { fs: { allow: ['.'] }, watch: { ignored: ['**/.cache/**'] } },
   test: {
     include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
     environment: 'node',

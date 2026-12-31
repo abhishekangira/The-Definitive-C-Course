@@ -18,6 +18,10 @@ fail() {
 [[ -f $status ]] || fail "No $status: this environment was never set up."
 field() { sed -n "s/^$1: //p" "$status" | head -1; }
 backend=$(field backend) image=$(field image) npm=$(field npm)
+retry=
+if [[ $backend == folder ]]; then
+  retry="If the error above asks for expanded permissions, rerun this check with them; otherwise rerun the environment's setup script (cloud-setup.sh)."
+fi
 image_status=0
 if [[ $backend == container ]]; then
   node tools/environment/docker-image.mjs "$image" || image_status=$?
@@ -33,8 +37,8 @@ lock=$(sha256sum package-lock.json | cut -c1-16)
 if [[ $npm != "ready $lock" ]]; then
   echo "package-lock.json changed since setup (${npm:-none} -> $lock): npm ci"
   if [[ $backend == none ]]; then npm ci && npm run toolchain:prepare || fail 'npm ci failed.'
-  else npm run env -- npm ci && npm run env -- npm run toolchain:prepare || fail 'npm ci failed.'; fi
+  else npm run env -- npm ci && npm run env -- npm run toolchain:prepare || fail 'npm ci failed.' "$retry"; fi
   sed -i "s/^npm: .*/npm: ready $lock/" "$status"
 fi
-if [[ $backend != none ]]; then npm run doctor || fail 'The doctor failed.'; fi
+if [[ $backend != none ]]; then npm run doctor || fail 'The doctor failed.' "$retry"; fi
 cat "$status"

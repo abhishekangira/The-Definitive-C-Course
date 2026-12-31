@@ -163,6 +163,14 @@
         {
           "diff": "  outcome: runs\n- 20 4 5\n+ 40 8 5\n  ",
           "target": "linux-x86_64-gcc13"
+        },
+        {
+          "diff": "  outcome: runs\n- 20 4 5\n+ 40 8 5\n  ",
+          "target": "macos-arm64-appleclang"
+        },
+        {
+          "diff": "  outcome: runs\n- 20 4 5\n+ 40 8 5\n  ",
+          "target": "linux-aarch64-gcc"
         }
       ],
       "flagged": true,
@@ -177,6 +185,21 @@
       },
       "module": "m04",
       "results": {
+        "linux-aarch64-gcc": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "40 8 5\n"
+          },
+          "target": "linux-aarch64-gcc"
+        },
         "linux-x86_64-clang22": {
           "compile": {
             "diagnostics": [],
@@ -213,6 +236,21 @@
           },
           "target": "linux-x86_64-gcc13"
         },
+        "macos-arm64-appleclang": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "40 8 5\n"
+          },
+          "target": "macos-arm64-appleclang"
+        },
         "wasm32-clang22": {
           "compile": {
             "diagnostics": [],
@@ -227,6 +265,21 @@
             "stdout": "20 4 5\n"
           },
           "target": "wasm32-clang22"
+        },
+        "windows-x64-msvc": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "20 4 5\n"
+          },
+          "target": "windows-x64-msvc"
         }
       }
     },
@@ -244,6 +297,18 @@
         {
           "diff": "  outcome: runs\n- 1\n+ 2\n  ",
           "target": "linux-x86_64-gcc13"
+        },
+        {
+          "diff": "  outcome: runs\n- 1\n+ 2\n  ",
+          "target": "macos-arm64-appleclang"
+        },
+        {
+          "diff": "  outcome: runs\n- 1\n+ 2\n  ",
+          "target": "linux-aarch64-gcc"
+        },
+        {
+          "diff": "  outcome: runs\n- 1\n+ 2\n  ",
+          "target": "windows-x64-msvc"
         }
       ],
       "flagged": true,
@@ -260,6 +325,37 @@
       },
       "module": "m04",
       "results": {
+        "linux-aarch64-gcc": {
+          "compile": {
+            "diagnostics": [
+              {
+                "col": 19,
+                "file": "main.c",
+                "flag": "-Wsizeof-array-argument",
+                "line": 4,
+                "message": "‘sizeof’ on array function parameter ‘a’ will return size of ‘int *’",
+                "severity": "warning"
+              },
+              {
+                "col": 18,
+                "file": "main.c",
+                "line": 3,
+                "message": "declared here",
+                "severity": "note"
+              }
+            ],
+            "ok": true,
+            "raw": "main.c: In function ‘count’:\nmain.c:4:19: warning: ‘sizeof’ on array function parameter ‘a’ will return size of ‘int *’ [-Wsizeof-array-argument]\n    4 |     return sizeof a / sizeof a[0];\n      |                   ^\nmain.c:3:18: note: declared here\n    3 | size_t count(int a[]) {\n      |              ~~~~^~~\n"
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "2\n"
+          },
+          "target": "linux-aarch64-gcc"
+        },
         "linux-x86_64-clang22": {
           "compile": {
             "diagnostics": [
@@ -343,6 +439,52 @@
           },
           "target": "linux-x86_64-gcc13"
         },
+        "macos-arm64-appleclang": {
+          "compile": {
+            "diagnostics": [
+              {
+                "col": 19,
+                "file": "main.c",
+                "flag": "-Wsizeof-array-argument",
+                "line": 4,
+                "message": "sizeof on array function parameter will return size of 'int *' instead of 'int[]'",
+                "severity": "warning"
+              },
+              {
+                "col": 18,
+                "file": "main.c",
+                "line": 3,
+                "message": "declared here",
+                "severity": "note"
+              },
+              {
+                "col": 21,
+                "file": "main.c",
+                "flag": "-Wsizeof-pointer-div",
+                "line": 4,
+                "message": "'sizeof a' will return the size of the pointer, not the array itself",
+                "severity": "warning"
+              },
+              {
+                "col": 18,
+                "file": "main.c",
+                "line": 3,
+                "message": "pointer 'a' declared here",
+                "severity": "note"
+              }
+            ],
+            "ok": true,
+            "raw": "main.c:4:19: warning: sizeof on array function parameter will return size of 'int *' instead of 'int[]' [-Wsizeof-array-argument]\n    4 |     return sizeof a / sizeof a[0];\n      |                   ^\nmain.c:3:18: note: declared here\n    3 | size_t count(int a[]) {\n      |                  ^\nmain.c:4:21: warning: 'sizeof a' will return the size of the pointer, not the array itself [-Wsizeof-pointer-div]\n    4 |     return sizeof a / sizeof a[0];\n      |            ~~~~~~~~ ^\nmain.c:3:18: note: pointer 'a' declared here\n    3 | size_t count(int a[]) {\n      |                  ^\n2 warnings generated.\n"
+          },
+          "compiler": "Apple clang version 17.0.0 (clang-1700.0.13.5)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "2\n"
+          },
+          "target": "macos-arm64-appleclang"
+        },
         "wasm32-clang22": {
           "compile": {
             "diagnostics": [
@@ -388,6 +530,21 @@
             "stdout": "1\n"
           },
           "target": "wasm32-clang22"
+        },
+        "windows-x64-msvc": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "2\n"
+          },
+          "target": "windows-x64-msvc"
         }
       }
     }
