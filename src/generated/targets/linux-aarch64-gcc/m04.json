@@ -1,0 +1,95 @@
+{
+  "generatedBy": "tools/verify --target-run; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "module": "m04",
+  "samples": {
+    "m04-array-fill": {
+      "hash": "c1b345d412dd492b",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "1\n2\n4\n8\n16\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-clear": {
+      "hash": "576b49bd44e8ea6b",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "0 10\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-long-count": {
+      "hash": "728e30d0788c23a1",
+      "result": {
+        "compile": {
+          "diagnostics": [],
+          "ok": true,
+          "raw": ""
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "40 8 5\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    },
+    "m04-param-size": {
+      "hash": "a0e2f3e416750de0",
+      "result": {
+        "compile": {
+          "diagnostics": [
+            {
+              "col": 19,
+              "file": "main.c",
+              "flag": "-Wsizeof-array-argument",
+              "line": 4,
+              "message": "‘sizeof’ on array function parameter ‘a’ will return size of ‘int *’",
+              "severity": "warning"
+            },
+            {
+              "col": 18,
+              "file": "main.c",
+              "line": 3,
+              "message": "declared here",
+              "severity": "note"
+            }
+          ],
+          "ok": true,
+          "raw": "main.c: In function ‘count’:\nmain.c:4:19: warning: ‘sizeof’ on array function parameter ‘a’ will return size of ‘int *’ [-Wsizeof-array-argument]\n    4 |     return sizeof a / sizeof a[0];\n      |                   ^\nmain.c:3:18: note: declared here\n    3 | size_t count(int a[]) {\n      |              ~~~~^~~\n"
+        },
+        "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "run": {
+          "exit": 0,
+          "signal": null,
+          "stderr": "",
+          "stdout": "2\n"
+        },
+        "target": "linux-aarch64-gcc"
+      }
+    }
+  },
+  "target": "linux-aarch64-gcc"
+}
