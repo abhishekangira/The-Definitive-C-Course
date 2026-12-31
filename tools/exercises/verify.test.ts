@@ -58,6 +58,19 @@ describe('verify:exercises on the fixtures', () => {
 });
 
 describe('verify:exercises catches authoring mistakes', () => {
+  it.each([
+    ['ct-sum-digits', 'sampleArgs: "hello"', '"sampleArgs" must be a list of non-empty strings without whitespace'],
+    ['ct-sum-digits', 'sampleArgs: ["hello world"]', '"sampleArgs" must be a list of non-empty strings without whitespace'],
+    ['ct-sum-digits', 'sampleArgs: [""]', '"sampleArgs" must be a list of non-empty strings without whitespace'],
+    ['lt-free-list', 'sampleArgs: []', '"sampleArgs" is only supported on browser CT and FB exercises'],
+    ['pa-swap', 'sampleArgs: []', '"sampleArgs" is only supported on browser CT and FB exercises'],
+  ])('rejects invalid argument metadata for %s (%s)', async (id, sampleArgs, message) => {
+    const root = copy(r => edit(r, `exercises/${id}/exercise.yaml`, s => s.replace(/^sampleArgs:.*\n/m, '') + `\n${sampleArgs}\n`));
+    const report = await run(root, id);
+    expect(report.ok).toBe(false);
+    expect(item(report.items, id).problems).toEqual([`exercise.yaml: ${message}`]);
+  });
+
   it('a starter that already passes, and a solution that fails', async () => {
     const root = copy(r => {
       cpSync(file(r, 'exercises/ct-sum-digits/solution.c'), file(r, 'exercises/ct-sum-digits/starter.c'));
@@ -161,6 +174,13 @@ describe('validateExerciseMeta', () => {
   it('accepts a complete exercise and warns about unknown keys', () => {
     expect(validateExerciseMeta(base, 'x')).toMatchObject({ errors: [], warnings: [] });
     expect(validateExerciseMeta({ ...base, 'runs-in': 'browser' }, 'x').warnings).toEqual(['unknown key "runs-in" (did you mean "runsIn"?)']);
+  });
+  it('accepts non-empty argument words and an empty list', () => {
+    for (const sampleArgs of [['3', 'hi'], []]) {
+      expect(validateExerciseMeta({ ...base, kind: 'fb', sampleArgs }, 'x')).toMatchObject({
+        errors: [], warnings: [], meta: { sampleArgs },
+      });
+    }
   });
   it('variants: no variants of their own, and numeric names must be quoted', () => {
     expect(validateExerciseMeta({ ...base, id: 'x/variants/1', variants: ['2'] }, 'x/variants/1', { variant: true }).errors)
