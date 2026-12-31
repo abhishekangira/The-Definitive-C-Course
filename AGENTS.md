@@ -142,6 +142,12 @@ CI (`.github/workflows/ci.yml`) runs all of these and deploys `dist` to GitHub P
 - **Environment problems are not your ticket.** Spend at most two commands on one (a missing tool, a failed download, no Docker), then stop and report it with the exact error. When the task sandbox blocks bubblewrap or Docker's socket, retry the same command with approved expanded execution permissions where supported; do not infer a missing toolchain or rebuild it. `.cache/environment/status.txt` says what the setup script prepared.
 - **GitHub.** Web and API access is limited to repos attached to the session. `gh repo create` and GraphQL are blocked; use repo-scoped REST. API quirks, local PR review and branch clean-up: the `review-and-merge-pr` skill.
 
+### Codex cloud only
+These rules apply only when the agent runs in the Codex cloud container. Other agents can skip them.
+- Run `npm run doctor`, `npm run env -- <command>` and `tools/environment/cloud-maintain.sh` with expanded permissions, outside the sandbox (`tools/environment/README.md`, "In Codex").
+- In each new worktree, run `npm run env -- npm ci` once. Never run `npm run setup`.
+- This machine can't turn off address randomisation. The LLDB and stack-overflow checks in `npm run verify -- --check` and the native-session test in `npm test` fail here. Don't regenerate or edit recorded debugger output to make them pass. Rely on CI for those, and fix any other failure.
+
 ## Git
 - The lead session works on `main`; everyone else uses a branch and a pull request (see **Start here**). Commit messages are descriptive; add the attribution lines your harness supplies.
 - Pull with rebase before you push (the Targets bot commits to `main`). Never force-push.
