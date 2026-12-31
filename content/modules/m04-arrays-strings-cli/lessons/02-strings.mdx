@@ -1,0 +1,190 @@
+---
+id: m04-l2
+title: Strings are char + NUL
+minutes: 45
+summary: Find where a C string ends, walk and compare its bytes, and format text into a fixed-size buffer.
+---
+
+## Leave a byte for the end
+
+In [Input without magic](#/m/m01/05-input-without-magic), `const char *name = get_line("Name: ");` gave you a C string to print with `%s`. Here is what `%s` reads. A C string is a sequence of bytes in a `char` array, ending at the first zero byte. That byte is called **NUL** and is written `'\0'`.
+
+<Analogy
+  js="string"
+  c="char[]"
+  breaksDown="JavaScript strings are immutable sequences of UTF-16 code units, and equality tests their contents. In C you can edit the bytes of a writable char array. Finding the string length means walking to the first NUL, and == compares where the strings start."
+/>
+
+`"hello"` takes six bytes, including its NUL. Try a shorter word in the viewer and watch the terminator move within the six-byte buffer. Then predict the two values that C reports for `"hello"`: `sizeof` measures the whole array, and `strlen`, from `<string.h>`, counts the bytes before the NUL. Recall from [Widths and sizeof](#/m/m02/02-widths-and-sizeof) that `%zu` prints a `size_t` value.
+
+<ByteViewer mode="text" text="hello" size={6} />
+
+```c id=m04-hello-size
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    printf("%zu %zu\n", sizeof "hello", strlen("hello"));
+    return 0;
+}
+```
+
+The array holds five letters and the NUL, so `sizeof` gives 6. `strlen` stops at the NUL without counting it, so it gives 5. A buffer for a string needs at least one byte more than its `strlen`.
+
+## Walk to the first NUL
+
+For a short string `s`, start at index zero and test each byte before using it. A function with a parameter such as `const char s[]` can use this loop to print the bytes one at a time:
+
+```c fragment=partial
+for (int i = 0; s[i] != '\0'; i++) {
+    putchar(s[i]);
+}
+```
+
+The first NUL ends the string for functions that read it as a string. Writing a NUL in the middle shortens the string without changing the size of the array. In the diagram, the first assignment has run and the second is about to run. Fill in the three cells, then follow what happens when `word[2]` becomes zero.
+
+<MemoryDiagram ask={['main.word[0]', 'main.word[2]', 'main.word[3]']} line={6}>
+
+```c id=m04-cat trace predict=none
+#include <stdio.h>
+
+int main(void) {
+    char word[6] = "cat";
+    word[0] = 'b';
+    word[2] = '\0';
+    printf("%s\n", word);
+    return 0;
+}
+```
+
+</MemoryDiagram>
+
+## Save a length you will reuse
+
+After the second assignment in the diagram, `%s` reads only the bytes before the new NUL. `strlen` stops at that same byte and returns the number of bytes before it as a `size_t`.
+
+`strlen` walks the whole string every time you call it. If the string stays unchanged during a loop, get its length once with `size_t len = strlen(s);` and use `len` in the loop condition, with a `size_t` counter so that both sides have the same type. Recall [Unsigned and two's complement](#/m/m02/03-unsigned-and-twos-complement): subtracting one from an unsigned zero wraps. Predict what the comparison below prints for an empty string.
+
+```c id=m04-strlen-wrap
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    const char *s = "";
+    printf("%d\n", strlen(s) - 1 > 100);
+    return 0;
+}
+```
+
+The length is 0, and `size_t` is unsigned, so `0 - 1` wraps to the largest `size_t` value. That is greater than 100, and the comparison prints 1. To ask whether a string has more than 101 bytes, write `strlen(s) > 101` and leave out the subtraction.
+
+## Compare text with strcmp
+
+When you use `==` on two strings in C, the question is whether they start at the same location. For text, use `strcmp` from `<string.h>`. It compares the bytes of the two strings and returns zero when the text matches.
+
+Recall from [Read the compiler](#/m/m01/06-read-the-compiler) that a warning points to the code the compiler wants you to inspect. Use this warning to identify what to fix.
+
+<CompilerError
+  question="What does the compiler warn about?"
+  options={[
+    "`yes` isn't declared",
+    "`==` compares where the two strings are stored, so it cannot check their text",
+    "`answer` has no value",
+    "A string needs single quotes",
+  ]}
+  answer={1}
+  explain={'Use `strcmp(answer, "yes") == 0` to test whether the text matches.'}
+>
+
+```c id=m04-eq-literal predict=none expect=warning warn.gcc=-Waddress warn.clang=-Wstring-compare warn.wasm=-Wstring-compare
+#include <stdio.h>
+
+int main(void) {
+    char answer[] = "yes";
+    if (answer == "yes") {
+        printf("equal\n");
+    } else {
+        printf("different\n");
+    }
+    return 0;
+}
+```
+
+```c id=m04-eq-literal-fixed predict=none
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    char answer[] = "yes";
+    if (strcmp(answer, "yes") == 0) {
+        printf("equal\n");
+    } else {
+        printf("different\n");
+    }
+    return 0;
+}
+```
+
+</CompilerError>
+
+Now two arrays each hold their own copy of `"tea"`. Predict the results of the location test and the text test, in that order.
+
+```c id=m04-same
+#include <stdio.h>
+#include <string.h>
+
+int same_place(const char a[], const char b[]) {
+    return a == b;
+}
+
+int same_text(const char a[], const char b[]) {
+    return strcmp(a, b) == 0;
+}
+
+int main(void) {
+    char first[] = "tea";
+    char second[] = "tea";
+    printf("%d %d\n", same_place(first, second), same_text(first, second));
+    return 0;
+}
+```
+
+The two arrays are stored in different places, so `==` gives 0 even though they hold the same text. `strcmp` compares the bytes, finds no difference and returns zero, so `same_text` gives 1.
+
+## Count bytes in UTF-8 text
+
+Recall from [Characters as numbers](#/m/m02/07-characters-as-numbers) that one UTF-8 code point can occupy several bytes. `strlen` counts those bytes individually. Predict the lengths of these two strings, each containing one letter.
+
+```c id=m04-utf8-length
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    printf("%zu %zu\n", strlen("e"), strlen("é"));
+    return 0;
+}
+```
+
+UTF-8 stores `e` in one byte and `é` in two, so the lengths are 1 and 2. To C, a string is only bytes: `strlen` tells you how much room the text needs, not how many letters a reader sees.
+
+## Format into a buffer
+
+Use `snprintf(out, sizeof out, ...)` from `<stdio.h>` to build formatted text in an array. The second argument is the available space in bytes. When formatting succeeds and the buffer has room for at least one byte, `snprintf` leaves a NUL at the end of what it wrote.
+
+The return value is the number of bytes the complete text would need before the NUL. Check for a negative result first, which signals a formatting error. After that check, `(size_t)wanted >= sizeof out` means the text was cut. An exact match still leaves no room for the complete text and its NUL.
+
+Predict what the program prints when the full name is too long for the buffer. Work out the displayed text and the length `snprintf` wanted to write.
+
+```c id=m04-snprintf-cut
+#include <stdio.h>
+
+int main(void) {
+    char name[] = "Montgomery";
+    char out[8];
+    int wanted = snprintf(out, sizeof out, "%s", name);
+    printf("%s %d\n", out, wanted);
+    return 0;
+}
+```
+
+`out` has eight bytes, so `snprintf` writes the first seven letters, `Montgom`, and then the NUL. It still returns 10, the length of the full name. Since 10 is at least `sizeof out`, the program can tell that the text was cut.

@@ -75,6 +75,80 @@
         }
       }
     },
+    "m04-cat": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "ba\n"
+        },
+        "outcome": "runs",
+        "stdout": "ba\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char word[6] = \"cat\";\n    word[0] = 'b';\n    word[2] = '\\0';\n    printf(\"%s\\n\", word);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "e4279387b0f66aee",
+      "id": "m04-cat",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-cat",
+        "predict": "none",
+        "trace": true
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ba\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ba\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "ba\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
     "m04-clear": {
       "answer": {
         "native": {
@@ -144,6 +218,253 @@
             "signal": null,
             "stderr": "",
             "stdout": "0 10\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-eq-literal": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "different\n"
+        },
+        "outcome": "runs",
+        "stdout": "different\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char answer[] = \"yes\";\n    if (answer == \"yes\") {\n        printf(\"equal\\n\");\n    } else {\n        printf(\"different\\n\");\n    }\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "f82c97266b1c466b",
+      "id": "m04-eq-literal",
+      "lesson": "02-strings",
+      "meta": {
+        "expect": "warning",
+        "id": "m04-eq-literal",
+        "predict": "none"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [
+              {
+                "col": 16,
+                "file": "main.c",
+                "flag": "-Wstring-compare",
+                "line": 5,
+                "message": "result of comparison against a string literal is unspecified (use an explicit string comparison function instead)",
+                "severity": "warning"
+              }
+            ],
+            "ok": true,
+            "raw": "main.c:5:16: warning: result of comparison against a string literal is unspecified (use an explicit string comparison function instead) [-Wstring-compare]\n    5 |     if (answer == \"yes\") {\n      |                ^  ~~~~~\n1 warning generated.\n"
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "different\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [
+              {
+                "col": 16,
+                "file": "main.c",
+                "flag": "-Waddress",
+                "line": 5,
+                "message": "comparison with string literal results in unspecified behavior",
+                "severity": "warning"
+              }
+            ],
+            "ok": true,
+            "raw": "main.c: In function 'main':\nmain.c:5:16: warning: comparison with string literal results in unspecified behavior [-Waddress]\n    5 |     if (answer == \"yes\") {\n      |                ^~\n"
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "different\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [
+              {
+                "col": 16,
+                "file": "main.c",
+                "flag": "-Wstring-compare",
+                "line": 5,
+                "message": "result of comparison against a string literal is unspecified (use an explicit string comparison function instead)",
+                "severity": "warning"
+              }
+            ],
+            "ok": true,
+            "raw": "main.c:5:16: warning: result of comparison against a string literal is unspecified (use an explicit string comparison function instead) [-Wstring-compare]\n    5 |     if (answer == \"yes\") {\n      |                ^  ~~~~~\n1 warning generated.\n"
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "different\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-eq-literal-fixed": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "equal\n"
+        },
+        "outcome": "runs",
+        "stdout": "equal\n"
+      },
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char answer[] = \"yes\";\n    if (strcmp(answer, \"yes\") == 0) {\n        printf(\"equal\\n\");\n    } else {\n        printf(\"different\\n\");\n    }\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "ad57113f8835bcd7",
+      "id": "m04-eq-literal-fixed",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-eq-literal-fixed",
+        "predict": "none"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "equal\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "equal\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "equal\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-hello-size": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "6 5\n"
+        },
+        "outcome": "runs",
+        "stdout": "6 5\n"
+      },
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    printf(\"%zu %zu\\n\", sizeof \"hello\", strlen(\"hello\"));\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "dc79d19024700635",
+      "id": "m04-hello-size",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-hello-size",
+        "predict": "output"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "6 5\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "6 5\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "6 5\n"
           },
           "target": "wasm32-clang22"
         }
@@ -545,6 +866,298 @@
             "stdout": "2\n"
           },
           "target": "windows-x64-msvc"
+        }
+      }
+    },
+    "m04-same": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "0 1\n"
+        },
+        "outcome": "runs",
+        "stdout": "0 1\n"
+      },
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint same_place(const char a[], const char b[]) {\n    return a == b;\n}\n\nint same_text(const char a[], const char b[]) {\n    return strcmp(a, b) == 0;\n}\n\nint main(void) {\n    char first[] = \"tea\";\n    char second[] = \"tea\";\n    printf(\"%d %d\\n\", same_place(first, second), same_text(first, second));\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "6dd11a78dc2a290d",
+      "id": "m04-same",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-same",
+        "predict": "output"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "0 1\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "0 1\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "0 1\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-snprintf-cut": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "Montgom 10\n"
+        },
+        "outcome": "runs",
+        "stdout": "Montgom 10\n"
+      },
+      "code": "#include <stdio.h>\n\nint main(void) {\n    char name[] = \"Montgomery\";\n    char out[8];\n    int wanted = snprintf(out, sizeof out, \"%s\", name);\n    printf(\"%s %d\\n\", out, wanted);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "70580842eb78208a",
+      "id": "m04-snprintf-cut",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-snprintf-cut",
+        "predict": "output"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "Montgom 10\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "Montgom 10\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "Montgom 10\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-strlen-wrap": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "1\n"
+        },
+        "outcome": "runs",
+        "stdout": "1\n"
+      },
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    const char *s = \"\";\n    printf(\"%d\\n\", strlen(s) - 1 > 100);\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "18275437483e0970",
+      "id": "m04-strlen-wrap",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-strlen-wrap",
+        "predict": "output"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1\n"
+          },
+          "target": "wasm32-clang22"
+        }
+      }
+    },
+    "m04-utf8-length": {
+      "answer": {
+        "native": {
+          "outcome": "runs",
+          "stdout": "1 2\n"
+        },
+        "outcome": "runs",
+        "stdout": "1 2\n"
+      },
+      "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    printf(\"%zu %zu\\n\", strlen(\"e\"), strlen(\"é\"));\n    return 0;\n}\n",
+      "flagged": false,
+      "hash": "7ad58db29103cdf3",
+      "id": "m04-utf8-length",
+      "lesson": "02-strings",
+      "meta": {
+        "id": "m04-utf8-length",
+        "predict": "output"
+      },
+      "module": "m04",
+      "results": {
+        "linux-x86_64-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1 2\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-clang22"
+        },
+        "linux-x86_64-gcc13": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1 2\n"
+          },
+          "sanitizer": {
+            "ok": true
+          },
+          "target": "linux-x86_64-gcc13"
+        },
+        "wasm32-clang22": {
+          "compile": {
+            "diagnostics": [],
+            "ok": true,
+            "raw": ""
+          },
+          "compiler": "yowasp-clang 22.0.0-git20542-10",
+          "run": {
+            "exit": 0,
+            "signal": null,
+            "stderr": "",
+            "stdout": "1 2\n"
+          },
+          "target": "wasm32-clang22"
         }
       }
     }

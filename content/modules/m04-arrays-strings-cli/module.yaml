@@ -21,6 +21,7 @@ resources:
     detail: 'Chapter 7 "Characters and Strings"'
 lessons:
   - 01-arrays
+  - 02-strings
 problemSet: []
 project: cipher
 coreExercises: [m04-fix-last-reading]
