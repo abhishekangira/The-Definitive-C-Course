@@ -1,0 +1,7 @@
+# Lesson 4.1: a read one past the end of the caller's array, through an array parameter. ASan reports it at the read.
+bug: main.c:6
+steps:
+  all:
+    - run: $CC $CFLAGS -fsanitize=address -fno-omit-frame-pointer main.c -o prog && ./prog
+      as: asan
+      exit: fail

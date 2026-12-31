@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon';
 import { Terminal } from '../../components/Terminal';
 import { STORAGE_PREFIX, useProgress } from '../../progress/store';
 import { getRuntime } from '../../runtime/CRuntime';
+import { splitWords } from '../../runtime/args';
 import { useCRun, useToolchainState } from '../../runtime/useCRun';
 import ix from '../../interactions/Interaction.module.css';
 import styles from './Playground.module.css';
@@ -107,7 +108,7 @@ export function PlaygroundPage() {
   const doRun = () => {
     const d = latest.current;
     if (lowMemory || busy) return;
-    const words = d.args.trim() === '' ? [] : d.args.trim().split(/\s+/);
+    const words = splitWords(d.args);
     void runner.run({
       files: { 'main.c': d.code },
       // Typed input is fed to the program as is; with none, the program can wait for typing in the terminal.

@@ -344,6 +344,10 @@ export async function completeExercise(page: Page, mod: ModuleInfo, box: Locator
     await expect(box.getByText('Hint 1 · Nudge')).toBeVisible();
   }
   await setEditor(page, box, solutionOf(mod, key));
+  if (await box.getByLabel('Command-line arguments', { exact: true }).count()) {
+    await box.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(box.getByText('Program exited with status 0.', { exact: true })).toBeVisible({ timeout: RUN_TIMEOUT });
+  }
   await box.getByRole('button', { name: 'Check my code' }).click();
   await expect(box.getByText(/^(\d+) of \1 checks passed\.$/)).toBeVisible({ timeout: RUN_TIMEOUT });
 }

@@ -1,5 +1,5 @@
 // <Exercise id> — CT (write code), FB (fix the bug), PA (Parsons) and LT (local task) exercises.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { exercises, folderFiles, isSupportFile, starterOf, type ExerciseEntry } from '../content-runtime/course';
 import type { TestsSpec } from '../content-model/types';
 import { runTests, type TestResult } from '../testing/runner';
@@ -7,6 +7,7 @@ import { CodeEditor } from '../components/CodeEditor';
 import { Terminal } from '../components/Terminal';
 import { DiagnosticsList } from '../components/DiagnosticsList';
 import { MiniMarkdown } from '../components/MiniMarkdown';
+import { splitWords } from '../runtime/args';
 import { useCRun } from '../runtime/useCRun';
 import { useCardDone } from '../lesson/LessonContext';
 import { useProgress } from '../progress/store';
@@ -74,6 +75,8 @@ function BrowserExercise({ entry, parentId, onPassed, assessment, onGiveUp, allo
   const [snapshot, setSnapshot] = useState<TutorCheckSnapshot | null>(null);
   const [checking, setChecking] = useState(false);
   const [stdin, setStdin] = useState(entry.meta.sampleStdin ?? '');
+  const [argLine, setArgLine] = useState(() => entry.meta.sampleArgs?.join(' ') ?? '');
+  const argsId = useId();
 
   useEffect(() => {
     if (files && spec && code === null) setCode((assessment ? undefined : ep.code) ?? starterOf(files, spec.sources[0]));
@@ -100,6 +103,7 @@ function BrowserExercise({ entry, parentId, onPassed, assessment, onGiveUp, allo
     return <Parsons entry={entry} files={files} spec={spec} fileName={fileName} isVariant={isVariant} parentId={parentId} assessment={assessment} allowTutor={allowTutor} onGiveUp={onGiveUp} onPassed={() => { markDone(); onPassed?.(); }} />;
   }
 
+  const args = entry.meta.sampleArgs === undefined ? undefined : splitWords(argLine);
   return (
     <div className={styles.box} data-interaction={entry.meta.kind} data-exercise={entry.id}>
       <div className={styles.kicker}>{KIND_LABEL[entry.meta.kind]}{isVariant ? ' · variant' : ''}</div>
@@ -108,11 +112,19 @@ function BrowserExercise({ entry, parentId, onPassed, assessment, onGiveUp, allo
       <CodeEditor value={code} onChange={v => { setCode(v); if (!assessment) touch(v); }} label={`${entry.meta.title}: ${fileName}`} fileName={fileName} diagnostics={runner.diagnostics} minLines={8} />
       <div className={styles.actions}>
         <button type="button" className="btn btn-primary" onClick={check} disabled={checking}>{checking ? 'Checking…' : 'Check my code'}</button>
-        <button type="button" className="btn" onClick={() => void runner.run({ files: { ...supportFiles, [fileName]: code }, sources: spec.sources, stdin: stdin || undefined })}
+        <button type="button" className="btn" onClick={() => void runner.run({ files: { ...supportFiles, [fileName]: code }, sources: spec.sources, stdin: stdin || undefined, args, guardrail: spec.guardrail })}
           disabled={runner.phase === 'compiling' || runner.phase === 'running'}>Run</button>
         <button type="button" className="btn btn-ghost" onClick={() => { setCode(starterOf(files, fileName)); setResults([]); setSnapshot(null); }}>Reset</button>
         {assessment ? <GiveUp onGiveUp={onGiveUp} disabled={passedNow} /> : ep.passed && <span className="badge badge-ok">Passed</span>}
       </div>
+      {args !== undefined && (
+        <div className={styles.field}>
+          <label htmlFor={argsId}>Command-line arguments</label>
+          <input id={argsId} aria-describedby={`${argsId}-help`} type="text" value={argLine} onChange={e => setArgLine(e.target.value)} spellCheck={false} className={styles.mono} placeholder="separated by spaces" />
+          <span id={`${argsId}-help`} className={styles.muted}>Separated by spaces; quote marks are not interpreted. Passed to <code>main</code> as <code>argv[1]</code>, <code>argv[2]</code>, and so on.</span>
+          <code className={styles.command}>{[`./${fileName.replace(/\.c$/, '')}`, ...args].join(' ')}</code>
+        </div>
+      )}
       <details className={styles.muted}>
         <summary>Input for Run (optional)</summary>
         <textarea className={styles.mono} value={stdin} onChange={e => setStdin(e.target.value)} rows={3} aria-label="Standard input for Run" style={{ width: '100%' }} />

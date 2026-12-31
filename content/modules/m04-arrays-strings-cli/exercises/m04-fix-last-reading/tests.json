@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "sources": [
+    "readings.c"
+  ],
+  "warnings": "error",
+  "guardrail": true,
+  "tests": [
+    {
+      "name": "six readings",
+      "run": {
+        "stdin": "12\n15\n11\n14\n13\n16\n"
+      },
+      "expect": {
+        "stdout": "Reading: Reading: Reading: Reading: Reading: Reading: reading 1: 12\nreading 2: 15\nreading 3: 11\nreading 4: 14\nreading 5: 13\nreading 6: 16\nsum: 81\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "all readings are zero",
+      "run": {
+        "stdin": "0\n0\n0\n0\n0\n0\n"
+      },
+      "expect": {
+        "stdout": "Reading: Reading: Reading: Reading: Reading: Reading: reading 1: 0\nreading 2: 0\nreading 3: 0\nreading 4: 0\nreading 5: 0\nreading 6: 0\nsum: 0\n",
+        "exit": 0
+      }
+    },
+    {
+      "name": "readings below zero",
+      "run": {
+        "stdin": "-4\n2\n-7\n0\n3\n-1\n"
+      },
+      "expect": {
+        "stdout": "Reading: Reading: Reading: Reading: Reading: Reading: reading 1: -4\nreading 2: 2\nreading 3: -7\nreading 4: 0\nreading 5: 3\nreading 6: -1\nsum: -7\n",
+        "exit": 0
+      }
+    }
+  ]
+}
