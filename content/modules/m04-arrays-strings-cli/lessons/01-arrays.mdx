@@ -34,6 +34,8 @@ int main(void) {
 }
 ```
 
+The first loop starts at index 2, just after the two values you gave. Each new element is twice the one before it, so the three zeros become 4, 8 and 16.
+
 ## Count elements with sizeof
 
 Recall from [Widths and sizeof](#/m/m02/02-widths-and-sizeof) that type sizes can vary by platform and that `%zu` prints the `size_t` result of `sizeof`.
@@ -49,6 +51,8 @@ int main(void) {
     return 0;
 }
 ```
+
+A `long` takes 4 bytes in the browser and 8 on 64-bit Linux or Mac, so the first two numbers double. The count is 5 on both, because the block and the element grow together. So write `sizeof a / sizeof a[0]` instead of dividing by a size you typed yourself.
 
 ## Pass the length too
 
@@ -66,7 +70,7 @@ Here `count` tries to measure the array from inside the function. Use the warnin
   ]}
   answer={1}
   fix={false}
-  explain="Inside count, sizeof a measures the parameter that holds the array's starting location. Pass the element count to the function separately."
+  explain="Inside `count`, `sizeof a` measures the parameter that holds the array's starting location. Pass the element count to the function separately."
 >
 
 ```c id=m04-param-size predict=none expect=warning warn=-Wsizeof-array-argument platform predict64=none reason="the size of the start of an array is 4 bytes in the browser and 8 on 64-bit, and card 2 already asked about sizes"
@@ -130,7 +134,7 @@ As in [Sanitizers](#/m/m03/04-sanitizers), look for the first line in your own c
     "The function returned before the loop could finish",
   ]}
   answer={1}
-  explain="The test i <= n lets the loop run with i equal to n. For n elements, the final valid index is n - 1."
+  explain="The test `i <= n` lets the loop run with `i` equal to `n`. For `n` elements, the final valid index is `n - 1`."
 />
 
 ## Fix a loop's stopping point
