@@ -101,7 +101,7 @@ npm run dev        # prepares the in-browser toolchain, then starts Vite
 
 For **cloud agents and contributors running native verification** (Linux/WSL),
 start with `npm run setup`. It reuses an existing toolchain or prepares the CI
-tools using Docker or Ubuntu installation privileges, installs npm dependencies,
+tools in a plain folder (bubblewrap), with Docker or with Ubuntu installation privileges, installs npm dependencies,
 and checks real compilation and debugging. Later tasks use `npm run doctor`,
 then `npm run env -- npm test` or `npm run env -- npm run verify`. A cloud agent
 environment runs `bash tools/environment/cloud-setup.sh` as its setup script.
@@ -109,9 +109,9 @@ CI and cloud setup use the same native installer. See
 [`tools/environment/README.md`](tools/environment/README.md) for prerequisites,
 browser setup and troubleshooting.
 
-If a cloud task denies access to Docker's socket, retry the doctor with the
-platform's approved expanded execution permissions. That error does not mean
-the prepared image is missing; rebuilding cannot repair a sandbox denial.
+If a cloud task's sandbox blocks bubblewrap or Docker's socket, retry the doctor
+with the platform's approved expanded execution permissions. That error does not
+mean the prepared toolchain is missing; rebuilding cannot repair a sandbox denial.
 
 | Command | What it does |
 |---|---|

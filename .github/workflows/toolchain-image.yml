@@ -40,3 +40,25 @@ jobs:
           docker image inspect "$image" --format 'Image size: {{.Size}} bytes'
       - name: Unit tests inside the image
         run: npm run env -- npm test
+
+  toolchain-folder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Allow bubblewrap (the runner's AppArmor blocks unprivileged user namespaces)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the toolchain folder without root
+        run: |
+          /usr/bin/time -f 'Folder build and setup: %e s' node tools/environment/cli.mjs setup --folder
+          cat .cache/environment/status.txt
+          du -sh .cache/environment/ubuntu-*
+      - name: Unit tests inside the folder
+        run: npm run env -- npm test

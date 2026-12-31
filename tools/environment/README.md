@@ -2,7 +2,8 @@
 
 One way to get CI's native toolchain (Ubuntu 24.04, gcc 13, clang/lldb 22, gdb 15,
 valgrind 3.22, Node 22) on any Linux machine or WSL: use the host when it already
-matches, otherwise a Docker image built from the same installer CI runs. The entry
+matches, otherwise the same Ubuntu packages in a plain folder (bubblewrap) or a Docker image, both built
+with the installer CI runs. The entry
 point, `cli.mjs`, needs only some Node 22 and no npm dependencies. `doctor` checks only the
 backend's Node major version: 22 passes, older fails, newer passes with a warning. CI runs the
 latest 22 and the image ships 22.22.2.
@@ -37,14 +38,15 @@ depends on the provider; `cloud-maintain.sh` and `npm run doctor` show it.
 
 ## What setup does
 
-It picks a backend: the host if `doctor.sh --versions` passes; else Docker, building or
+It picks a backend: the host if `doctor.sh --versions` passes; else a toolchain folder where
+bubblewrap can create user namespaces (next section); else Docker, building or
 reusing `tdcc-dev:<hash>` (the hash covers `Dockerfile`, `install-native.sh`, the base's digest and
 the lockfile's `@playwright/test` version); else, with root or passwordless sudo on Ubuntu
-24.04, `install-native.sh` on the host. `--container` or `--host` forces one. No `docker` on
+24.04, `install-native.sh` on the host. `--container`, `--host` or `--folder` forces one. No `docker` on
 PATH and a daemon it can't reach are reported apart, with `docker info`'s own error (a
 permission error is not a stopped daemon). Then it runs the doctor, `npm ci` (cache in
 `.cache/npm`), `toolchain:prepare` and a Chromium check, and writes
-`.cache/environment/status.txt`: backend, image, tool versions, and one line per capability
+`.cache/environment/status.txt`: backend, image or folder, tool versions, and one line per capability
 (`native`, `npm` with the lockfile hash, `chromium`), then `state: ready` (all three),
 `limited` (npm dependencies, but no native toolchain or no Chromium) or `blocked` (with the
 reason). `doctor` and `env` use the saved backend without probing again, and stop if the
@@ -85,12 +87,30 @@ off address randomisation, as on the CI runner, which has no seccomp filter. No
 `--privileged`, no added capabilities. `CI`, `E2E_PORT`, `GCC`, `CLANG22`, `LLDB22` and
 `CHROMIUM_PATH` are passed through when set.
 
+## The folder backend (no Docker, no root)
+
+`install-folder.sh` unpacks Ubuntu's base archive (version and checksums recorded in the script)
+into `.cache/environment/ubuntu-<hash>` and installs what the Dockerfile installs, as a normal
+user inside bubblewrap; change both together. It takes about a minute and 2.7 GB. `env` runs a
+command there like the Docker one: only the checkout (and a worktree's main `.git`) at its real
+path, your uid, a fresh `/tmp`, a read-only root and only the variables listed below. It uses the
+host's network.
+
+It exists because Codex's Docker uses the `vfs` driver, which keeps a full copy of the image per
+layer and per container, on an 8 GB disk (Plus plan). The folder is one copy, and running a
+command adds none. All worktrees of a checkout share the main checkout's folder: in a new worktree
+run `npm run env -- npm ci`, not `setup`. Setup deletes folders of older versions.
+
+**In Codex, `doctor` and `env` need expanded permissions.** Its command sandbox blocks user
+namespaces (`bwrap: setting up uid map: Read-only file system`), and the error then says so.
+Rerun the same command outside the sandbox; the toolchain is fine and needs no rebuild.
+
 ## CI and container parity
 
 `.github/workflows/toolchain-image.yml` builds the image with `cli.mjs setup --container`
-and runs `npm run env -- npm test` inside it on changes to `tools/environment/**`,
+and the folder with `setup --folder`, and runs `npm run env -- npm test` inside each on changes to `tools/environment/**`,
 `package-lock.json` or the workflow itself (PRs and pushes to `main`), or on manual dispatch.
-It logs build/setup time, image size and the doctor's status, and never publishes the image.
+It logs build/setup time, image size and the doctor's status, and never publishes anything.
 
 `.github/workflows/ci.yml` and the Dockerfile both call `install-native.sh` (CI's e2e jobs
 with `--ffmpeg-only`, and with `TDCC_APT_ARCHIVES=<dir>` so the downloaded `.deb` files land in a
