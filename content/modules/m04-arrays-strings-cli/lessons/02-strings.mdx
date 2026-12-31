@@ -15,7 +15,7 @@ In [Input without magic](#/m/m01/05-input-without-magic), `const char *name = ge
   breaksDown="JavaScript strings are immutable sequences of UTF-16 code units, and equality tests their contents. In C you can edit the bytes of a writable char array. Finding the string length means walking to the first NUL, and == compares where the strings start."
 />
 
-`"hello"` takes six bytes, including its NUL. Try a shorter word in the viewer and watch the terminator move within the six-byte buffer. Then predict the two values that C reports for `"hello"`. Recall from [Widths and sizeof](#/m/m02/02-widths-and-sizeof) that `%zu` prints a `size_t` value.
+`"hello"` takes six bytes, including its NUL. Try a shorter word in the viewer and watch the terminator move within the six-byte buffer. Then predict the two values that C reports for `"hello"`: `sizeof` measures the whole array, and `strlen`, from `<string.h>`, counts the bytes before the NUL. Recall from [Widths and sizeof](#/m/m02/02-widths-and-sizeof) that `%zu` prints a `size_t` value.
 
 <ByteViewer mode="text" text="hello" size={6} />
 
@@ -28,6 +28,8 @@ int main(void) {
     return 0;
 }
 ```
+
+The array holds five letters and the NUL, so `sizeof` gives 6. `strlen` stops at the NUL without counting it, so it gives 5. A buffer for a string needs at least one byte more than its `strlen`.
 
 ## Walk to the first NUL
 
@@ -59,9 +61,9 @@ int main(void) {
 
 ## Save a length you will reuse
 
-After the second assignment in the diagram, `%s` reads only the bytes before the new NUL. `strlen`, from `<string.h>`, stops at that same byte and returns the number of bytes before it as a `size_t`.
+After the second assignment in the diagram, `%s` reads only the bytes before the new NUL. `strlen` stops at that same byte and returns the number of bytes before it as a `size_t`.
 
-`strlen` walks the whole string every time you call it. If the string stays unchanged during a loop, get its length once with `size_t len = strlen(s);` and use `len` in the loop condition. Recall [Unsigned and two's complement](#/m/m02/03-unsigned-and-twos-complement): subtracting one from an unsigned zero wraps. Predict what the comparison below prints for an empty string.
+`strlen` walks the whole string every time you call it. If the string stays unchanged during a loop, get its length once with `size_t len = strlen(s);` and use `len` in the loop condition, with a `size_t` counter so that both sides have the same type. Recall [Unsigned and two's complement](#/m/m02/03-unsigned-and-twos-complement): subtracting one from an unsigned zero wraps. Predict what the comparison below prints for an empty string.
 
 ```c id=m04-strlen-wrap
 #include <stdio.h>
@@ -73,6 +75,8 @@ int main(void) {
     return 0;
 }
 ```
+
+The length is 0, and `size_t` is unsigned, so `0 - 1` wraps to the largest `size_t` value. That is greater than 100, and the comparison prints 1. To ask whether a string has more than 101 bytes, write `strlen(s) > 101` and leave out the subtraction.
 
 ## Compare text with strcmp
 
@@ -145,6 +149,8 @@ int main(void) {
 }
 ```
 
+The two arrays are stored in different places, so `==` gives 0 even though they hold the same text. `strcmp` compares the bytes, finds no difference and returns zero, so `same_text` gives 1.
+
 ## Count bytes in UTF-8 text
 
 Recall from [Characters as numbers](#/m/m02/07-characters-as-numbers) that one UTF-8 code point can occupy several bytes. `strlen` counts those bytes individually. Predict the lengths of these two strings, each containing one letter.
@@ -158,6 +164,8 @@ int main(void) {
     return 0;
 }
 ```
+
+UTF-8 stores `e` in one byte and `é` in two, so the lengths are 1 and 2. To C, a string is only bytes: `strlen` tells you how much room the text needs, not how many letters a reader sees.
 
 ## Format into a buffer
 
@@ -178,3 +186,5 @@ int main(void) {
     return 0;
 }
 ```
+
+`out` has eight bytes, so `snprintf` writes the first seven letters, `Montgom`, and then the NUL. It still returns 10, the length of the full name. Since 10 is at least `sizeof out`, the program can tell that the text was cut.
