@@ -1,0 +1,21 @@
+id: m04-fix-last-reading/variants/1
+kind: fb
+title: One day too many
+prompt: |
+  **Bug report:** "I enter five daily step counts. The program should print the change between each pair of
+  consecutive days. It tries to report a change from day five to a day I haven't entered."
+
+  Find and fix the bug.
+runsIn: browser
+hints:
+  - Which two indexes does the subtraction use on the last pass?
+  - The second index in each pair must be at most `n - 1`.
+  - Stop the comparison loop when `i` reaches `n - 1`.
+file: step-changes.c
+variants: []
+sampleStdin: |
+  4000
+  7500
+  6200
+  8100
+  5400

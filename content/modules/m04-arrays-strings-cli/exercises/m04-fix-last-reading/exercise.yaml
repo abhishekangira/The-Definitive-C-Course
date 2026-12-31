@@ -1,0 +1,21 @@
+id: m04-fix-last-reading
+kind: fb
+title: The extra reading
+prompt: |
+  **Bug report:** "I type six readings. The program reports a seventh reading I never typed, and the sum is wrong."
+
+  Find and fix the bug in the program.
+runsIn: browser
+hints:
+  - Follow the loop that prints the readings. What is its last value of `i`?
+  - With `n` readings, the last valid index is `n - 1`.
+  - Change the printing loop's condition to `i < n`.
+file: readings.c
+variants: ['1']
+sampleStdin: |
+  12
+  15
+  11
+  14
+  13
+  16
